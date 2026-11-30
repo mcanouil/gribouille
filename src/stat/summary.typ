@@ -116,35 +116,31 @@
 }
 
 #let _bivariate-row(data, x-col, y-col, fun, fun-args, mapping, weight-col) = {
-  let xs = data.map(r => r.at(x-col, default: none))
-  let ys = data.map(r => r.at(y-col, default: none))
-  let weights = _weights-of(data, weight-col)
+  let bmap = _with-pass(
+    (x: "x", y: "y", xmin: "xmin", xmax: "xmax", ymin: "ymin", ymax: "ymax"),
+    mapping,
+  )
+  let rows = data.filter(r => (
+    parse-number(r.at(x-col, default: none)) != none
+      and parse-number(r.at(y-col, default: none)) != none
+  ))
+  if rows.len() == 0 { return (data: (), mapping: bmap) }
+  let weights = _weights-of(rows, weight-col)
   let sx = _apply-summary(
     "stat-summary",
     fun,
-    xs,
+    rows.map(r => r.at(x-col)),
     fun-args: fun-args,
     weights: weights,
   )
   let sy = _apply-summary(
     "stat-summary",
     fun,
-    ys,
+    rows.map(r => r.at(y-col)),
     fun-args: fun-args,
     weights: weights,
   )
-  if sx.y == none or sy.y == none {
-    return (data: (), mapping: (x: "x", y: "y", ymin: "ymin", ymax: "ymax"))
-  }
-  let bmap = (
-    x: "x",
-    y: "y",
-    xmin: "xmin",
-    xmax: "xmax",
-    ymin: "ymin",
-    ymax: "ymax",
-  )
-  bmap = _with-pass(bmap, mapping)
+  if sx.y == none or sy.y == none { return (data: (), mapping: bmap) }
   (
     data: (
       (

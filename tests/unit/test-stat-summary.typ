@@ -345,6 +345,18 @@
   (fun: "mean", "fun-args": (:), axis: "centroid"),
 )
 #assert.eq(r-centroid-na.data.at(0).x, 7.5)
+#assert.eq(r-centroid-na.data.at(0).y, 5.5)
+
+// A group with no usable cells keeps the centroid mapping, so the layer still
+// maps xmin and xmax when that group is the last one processed.
+#let r-centroid-empty = apply-stat(
+  "summary",
+  ((x: none, y: 1), (x: none, y: 2)),
+  (x: "x", y: "y"),
+  (fun: "mean", "fun-args": (:), axis: "centroid"),
+)
+#assert.eq(r-centroid-empty.data, ())
+#assert.eq(r-centroid-empty.mapping.xmin, "xmin")
 
 // label is preserved through the per-x bucket path (axis = "y").
 #let r-label-bucket = apply-stat(
