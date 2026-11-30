@@ -15,13 +15,12 @@
 ///   `(x, y, ymin, ymax)` row per bucket.
 /// - `"x"` — transpose: bucket rows by their raw `y` value and emit one
 ///   `(x, xmin, xmax, y)` row per bucket.
-/// - `"both"` (default) — when a grouping aesthetic is set with a continuous
-///   `x` (the data has been pre-partitioned upstream and bucketing would
-///   yield one row per observation), collapse the partition to a single
-///   bivariate row `(x, y, xmin, xmax, ymin, ymax)`. Otherwise the per-x
-///   bucket path is used and `xmin = xmax` is set to the bucket's parsed
-///   `x` whenever it is numeric, so horizontal-error geoms still find valid
-///   keys.
+/// - `"both"` (default) — bucket rows by their raw `x` value as with `"y"`,
+///   and also set `xmin = xmax` to the bucket's parsed `x` whenever it is
+///   numeric, so horizontal-error geoms still find valid keys.
+/// - `"centroid"` — reduce `x` and `y` separately over each group and emit one
+///   bivariate row `(x, y, xmin, xmax, ymin, ymax)` per group, for example a
+///   mean and standard deviation cross per species.
 ///
 /// `fun` accepts a string name dispatched through \@summarise (`"mean-se"`,
 /// `"mean-cl-normal"`, `"mean-cl-boot"`, `"mean-sd"`, `"median-hilow"`,
@@ -41,7 +40,7 @@
 /// \@param fun-args Keyword arguments forwarded to the helper or callable, for
 ///   example `(multiplier: 2)` for `mean-se` or `(conf: 0.5)` for `median-hilow`.
 ///
-/// \@param axis Output axis: `"both"` (default), `"x"`, or `"y"`.
+/// \@param axis Output axis: `"both"` (default), `"x"`, `"y"`, or `"centroid"`.
 ///
 /// \@returns Statistic object with `name: "summary"`, consumed by geom layers.
 ///
@@ -99,8 +98,14 @@
   params: (fun: fun, "fun-args": fun-args, axis: axis),
 )
 
-#let _group-aesthetics = ("group", "colour", "fill", "linetype", "shape")
-#let _pass-aesthetics = _group-aesthetics + ("label",)
+#let _pass-aesthetics = (
+  "group",
+  "colour",
+  "fill",
+  "linetype",
+  "shape",
+  "label",
+)
 
 #let _weights-of(data, weight-col) = {
   if weight-col == none { return none }
@@ -194,36 +199,22 @@
   let fun = params.at("fun", default: "mean-se")
   let fun-args = params.at("fun-args", default: (:))
   let axis = params.at("axis", default: "both")
-  if not ("both", "x", "y").contains(axis) {
-    fail-enum("stat-summary", "axis", axis, ("both", "x", "y"))
+  let axes = ("both", "x", "y", "centroid")
+  if not axes.contains(axis) {
+    fail-enum("stat-summary", "axis", axis, axes)
   }
   let weight-col = mapping.at("weight", default: none)
 
-  let has-grouping = _group-aesthetics.any(a => (
-    mapping.at(a, default: none) != none
-  ))
-
-  // Bivariate collapse: under axis "both" with a grouping aesthetic and
-  // continuous x, the data is pre-partitioned upstream so per-x bucketing
-  // would yield one row per observation. Emit a single bivariate row instead.
-  if axis == "both" and has-grouping {
-    let x-nonnull = data
-      .map(r => r.at(x-col, default: none))
-      .filter(v => v != none)
-    let x-continuous = (
-      x-nonnull.len() > 0 and x-nonnull.all(v => parse-number(v) != none)
+  if axis == "centroid" {
+    return _bivariate-row(
+      data,
+      x-col,
+      y-col,
+      fun,
+      fun-args,
+      mapping,
+      weight-col,
     )
-    if x-continuous {
-      return _bivariate-row(
-        data,
-        x-col,
-        y-col,
-        fun,
-        fun-args,
-        mapping,
-        weight-col,
-      )
-    }
   }
 
   if axis == "x" {

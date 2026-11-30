@@ -285,10 +285,8 @@
   "summary",
   df-pen,
   (x: "fl", y: "bm", colour: "sp"),
-  (fun: "mean-se", "fun-args": (:), axis: "both"),
+  (fun: "mean-se", "fun-args": (:), axis: "centroid"),
 )
-// Grouping + continuous x → bivariate collapse: a single row carrying both
-// axes' uncertainty (penguins use case).
 #assert.eq(r-pen.data.len(), 1)
 #assert("xmin" in r-pen.data.at(0))
 #assert("xmax" in r-pen.data.at(0))
@@ -298,17 +296,46 @@
 #assert.eq(r-pen.data.at(0).y, 3700.0)
 #assert.eq(r-pen.mapping.colour, "sp")
 
-// label aesthetic is preserved through the bivariate-collapse path.
 #let r-pen-label = apply-stat(
   "summary",
   df-pen,
   (x: "fl", y: "bm", colour: "sp", label: "sp"),
-  (fun: "mean", "fun-args": (:), axis: "both"),
+  (fun: "mean", "fun-args": (:), axis: "centroid"),
 )
 #assert.eq(r-pen-label.data.len(), 1)
 #assert.eq(r-pen-label.data.at(0).x, 185.0)
 #assert.eq(r-pen-label.data.at(0).y, 3700.0)
 #assert.eq(r-pen-label.mapping.label, "sp")
+
+// --- stat-summary: grouping + numeric x keeps one row per x -----------------
+
+#let df-grouped = range(12).map(i => (
+  x: calc.rem(i, 3) * 5 + 2.5,
+  g: "a",
+  y: i,
+))
+#let r-grouped = apply-stat(
+  "summary",
+  df-grouped,
+  (x: "x", y: "y", colour: "g"),
+  (fun: "mean", "fun-args": (:), axis: "both"),
+)
+#assert.eq(r-grouped.data.map(r => r.x), (2.5, 7.5, 12.5))
+#assert.eq(r-grouped.data.map(r => r.y), (4.5, 5.5, 6.5))
+#assert.eq(r-grouped.data.map(r => r.xmin), (2.5, 7.5, 12.5))
+#assert.eq(r-grouped.mapping.colour, "g")
+
+// --- stat-summary: centroid without a grouping aesthetic --------------------
+
+#let r-centroid = apply-stat(
+  "summary",
+  df-grouped,
+  (x: "x", y: "y"),
+  (fun: "mean", "fun-args": (:), axis: "centroid"),
+)
+#assert.eq(r-centroid.data.len(), 1)
+#assert.eq(r-centroid.data.at(0).x, 7.5)
+#assert.eq(r-centroid.data.at(0).y, 5.5)
 
 // label is preserved through the per-x bucket path (axis = "y").
 #let r-label-bucket = apply-stat(

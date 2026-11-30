@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking changes
+
+- fix!: With a colour, fill, shape, linetype, or group aesthetic mapped, `stat-summary()` keeps one summary per x value within each group. Use `axis: "centroid"` for the old single cross per group.
+
 ### Changes
 
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
