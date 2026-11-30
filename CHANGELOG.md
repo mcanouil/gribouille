@@ -4,7 +4,7 @@
 
 ### Breaking changes
 
-- fix!: With a colour, fill, shape, linetype, or group aesthetic mapped, `stat-summary()` keeps one summary per x value within each group. Use `axis: "centroid"` for the old single cross per group.
+- fix!: With a colour, fill, shape, linetype, or group aesthetic mapped, `stat-summary()` keeps one summary per x value within each group. Use `axis: "centroid"` for the old single cross per group. (#412)
 
 ### Changes
 

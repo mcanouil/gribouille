@@ -6,7 +6,7 @@
 
 #import "../utils/types.typ": axis-discrete, is-missing, level-key, parse-number
 #import "../utils/summaries.typ": _apply-summary, check-weighted-fun
-#import "../utils/errors.typ": fail-enum
+#import "../utils/errors.typ": fail, fail-enum
 #import "../utils/group.typ": group-aesthetics
 
 /// Per-axis reduction to a central value and an uncertainty band.
@@ -21,7 +21,8 @@
 ///   numeric, so horizontal-error geoms still find valid keys.
 /// - `"centroid"` — reduce `x` and `y` separately over each group and emit one
 ///   bivariate row `(x, y, xmin, xmax, ymin, ymax)` per group, for example a
-///   mean and standard deviation cross per species.
+///   mean and standard deviation cross per species. Both `x` and `y` must be
+///   numeric.
 ///
 /// `fun` accepts a string name dispatched through \@summarise (`"mean-se"`,
 /// `"mean-cl-normal"`, `"mean-cl-boot"`, `"mean-sd"`, `"median-hilow"`,
@@ -205,6 +206,20 @@
   let weight-col = mapping.at("weight", default: none)
 
   if axis == "centroid" {
+    for col in (x-col, y-col) {
+      let discrete = data
+        .map(r => r.at(col, default: none))
+        .find(v => not is-missing(v) and parse-number(v) == none)
+      if discrete != none {
+        fail(
+          "stat-summary",
+          "axis \"centroid\" needs numeric x and y; column \""
+            + str(col)
+            + "\" holds "
+            + repr(discrete),
+        )
+      }
+    }
     return _bivariate-row(
       data,
       x-col,

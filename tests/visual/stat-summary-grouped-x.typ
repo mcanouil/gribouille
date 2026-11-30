@@ -3,8 +3,7 @@
 // Each x (2.5, 7.5, 12.5) has 10 rows of group "a" and 10 rows of group "b",
 // and group "b" sits 5 units higher. The left panel maps colour to the group
 // and draws three point ranges per colour, one at each x. The right panel uses
-// axis "centroid" and draws one cross per colour, at x = 7.5. Before the fix,
-// the left panel also drew one point per colour at x = 7.5.
+// axis "centroid" and draws one cross per colour, at x = 7.5.
 
 #import "../../lib.typ": *
 
