@@ -337,6 +337,15 @@
 #assert.eq(r-centroid.data.at(0).x, 7.5)
 #assert.eq(r-centroid.data.at(0).y, 5.5)
 
+// A placeholder cell in a numeric column drops out, as in the other paths.
+#let r-centroid-na = apply-stat(
+  "summary",
+  df-grouped + ((x: "NA", g: "a", y: 100),),
+  (x: "x", y: "y"),
+  (fun: "mean", "fun-args": (:), axis: "centroid"),
+)
+#assert.eq(r-centroid-na.data.at(0).x, 7.5)
+
 // label is preserved through the per-x bucket path (axis = "y").
 #let r-label-bucket = apply-stat(
   "summary",

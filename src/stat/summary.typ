@@ -207,16 +207,17 @@
 
   if axis == "centroid" {
     for col in (x-col, y-col) {
-      let discrete = data
+      let cells = data
         .map(r => r.at(col, default: none))
-        .find(v => not is-missing(v) and parse-number(v) == none)
-      if discrete != none {
+        .filter(v => not is-missing(v))
+      if cells.len() > 0 and cells.all(v => parse-number(v) == none) {
         fail(
           "stat-summary",
           "axis \"centroid\" needs numeric x and y; column \""
             + str(col)
             + "\" holds "
-            + repr(discrete),
+            + repr(cells.first()),
+          hint: "Use `axis: \"y\"` for one summary per discrete x value.",
         )
       }
     }
