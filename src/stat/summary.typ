@@ -1,12 +1,13 @@
-///! Per-x summary statistic backing \@geom-pointrange and friends.
+///! Summary statistic backing \@geom-pointrange and friends.
 ///!
-///! For every distinct x level in the input data, reduces the y values to a
-///! single `(x, y, ymin, ymax)` row using one of the summary helpers in
-///! `src/utils/summaries.typ`.
+///! Reduces the y values of every distinct x level (or the x values of every
+///! y level, or both axes of a whole group for `axis: "centroid"`) to a centre
+///! and a band, using one of the summary helpers in `src/utils/summaries.typ`.
 
 #import "../utils/types.typ": axis-discrete, is-missing, level-key, parse-number
 #import "../utils/summaries.typ": _apply-summary, check-weighted-fun
 #import "../utils/errors.typ": fail-enum
+#import "../utils/group.typ": group-aesthetics
 
 /// Per-axis reduction to a central value and an uncertainty band.
 ///
@@ -98,14 +99,15 @@
   params: (fun: fun, "fun-args": fun-args, axis: axis),
 )
 
-#let _pass-aesthetics = (
-  "group",
-  "colour",
-  "fill",
-  "linetype",
-  "shape",
-  "label",
-)
+#let _pass-aesthetics = group-aesthetics + ("label",)
+
+#let _with-pass(target, mapping) = {
+  for aes in _pass-aesthetics {
+    let col = mapping.at(aes, default: none)
+    if col != none { target.insert(aes, col) }
+  }
+  target
+}
 
 #let _weights-of(data, weight-col) = {
   if weight-col == none { return none }
@@ -141,10 +143,7 @@
     ymin: "ymin",
     ymax: "ymax",
   )
-  for aes in _pass-aesthetics {
-    let col = mapping.at(aes, default: none)
-    if col != none { bmap.insert(aes, col) }
-  }
+  bmap = _with-pass(bmap, mapping)
   (
     data: (
       (
@@ -219,10 +218,7 @@
 
   if axis == "x" {
     let xmap = (x: "x", y: "y", xmin: "xmin", xmax: "xmax")
-    for aes in _pass-aesthetics {
-      let col = mapping.at(aes, default: none)
-      if col != none { xmap.insert(aes, col) }
-    }
+    xmap = _with-pass(xmap, mapping)
     let bucketed = _bucket-by(
       data,
       y-col,
@@ -257,10 +253,7 @@
   // Per-x bucket path. Buckets are emitted in first-appearance order so the
   // downstream x scale keeps the input's level ordering.
   let out-mapping = base-mapping
-  for aes in _pass-aesthetics {
-    let col = mapping.at(aes, default: none)
-    if col != none { out-mapping.insert(aes, col) }
-  }
+  out-mapping = _with-pass(out-mapping, mapping)
   let emit-x-band = axis == "both"
   if emit-x-band {
     out-mapping.insert("xmin", "xmin")

@@ -274,7 +274,7 @@
 #assert.eq(r-both-num.data.at(1).x, 2.0)
 #assert.eq(r-both-num.data.at(1).xmin, 2.0)
 
-// --- stat-summary: penguins regression (grouping + continuous x) -----------
+// --- stat-summary: axis = "centroid" with a grouping aesthetic -------------
 
 #let df-pen = (
   (sp: "a", fl: 180.0, bm: 3500.0),
