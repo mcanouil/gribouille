@@ -23,10 +23,16 @@
     geom-point(size: 2pt, alpha: 0.25, stroke: 0.5pt, colour: rgb("#ffffff")),
     geom-smooth(method: "lm", se: true, alpha: 0.2),
     geom-mark(method: "hull", expand: 5pt, alpha: 0.25),
-    geom-errorbar(stat: stat-summary(fun: "mean-sd"), width: 5pt),
-    geom-errorbarh(stat: stat-summary(fun: "mean-sd"), height: 5pt),
+    geom-errorbar(
+      stat: stat-summary(fun: "mean-sd", axis: "centroid"),
+      width: 5pt,
+    ),
+    geom-errorbarh(
+      stat: stat-summary(fun: "mean-sd", axis: "centroid"),
+      height: 5pt,
+    ),
     geom-label(
-      stat: stat-summary(fun: "mean"),
+      stat: stat-summary(fun: "mean", axis: "centroid"),
       mapping: aes(label: "species"),
       colour: rgb("#ffffff"),
       size: 8pt,

@@ -73,8 +73,14 @@
   layers: (
     geom-point(size: 2pt, alpha: 0.25, stroke: 0.5pt, colour: rgb("#ffffff")),
     geom-mark(method: "hull", expand: 5pt, alpha: 0.25),
-    geom-errorbar(stat: stat-summary(fun: "mean-sd"), width: 5pt),
-    geom-errorbarh(stat: stat-summary(fun: "mean-sd"), height: 5pt),
+    geom-errorbar(
+      stat: stat-summary(fun: "mean-sd", axis: "centroid"),
+      width: 5pt,
+    ),
+    geom-errorbarh(
+      stat: stat-summary(fun: "mean-sd", axis: "centroid"),
+      height: 5pt,
+    ),
     geom-typst(
       data: (
         (

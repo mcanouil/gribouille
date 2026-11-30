@@ -1,12 +1,13 @@
-///! Per-x summary statistic backing \@geom-pointrange and friends.
+///! Summary statistic backing \@geom-pointrange and friends.
 ///!
-///! For every distinct x level in the input data, reduces the y values to a
-///! single `(x, y, ymin, ymax)` row using one of the summary helpers in
-///! `src/utils/summaries.typ`.
+///! Reduces the y values of every distinct x level (or the x values of every
+///! y level, or both axes of a whole group for `axis: "centroid"`) to a centre
+///! and a band, using one of the summary helpers in `src/utils/summaries.typ`.
 
 #import "../utils/types.typ": axis-discrete, is-missing, level-key, parse-number
 #import "../utils/summaries.typ": _apply-summary, check-weighted-fun
-#import "../utils/errors.typ": fail-enum
+#import "../utils/errors.typ": fail, fail-enum
+#import "../utils/group.typ": group-aesthetics
 
 /// Per-axis reduction to a central value and an uncertainty band.
 ///
@@ -15,13 +16,13 @@
 ///   `(x, y, ymin, ymax)` row per bucket.
 /// - `"x"` — transpose: bucket rows by their raw `y` value and emit one
 ///   `(x, xmin, xmax, y)` row per bucket.
-/// - `"both"` (default) — when a grouping aesthetic is set with a continuous
-///   `x` (the data has been pre-partitioned upstream and bucketing would
-///   yield one row per observation), collapse the partition to a single
-///   bivariate row `(x, y, xmin, xmax, ymin, ymax)`. Otherwise the per-x
-///   bucket path is used and `xmin = xmax` is set to the bucket's parsed
-///   `x` whenever it is numeric, so horizontal-error geoms still find valid
-///   keys.
+/// - `"both"` (default) — bucket rows by their raw `x` value as with `"y"`,
+///   and also set `xmin = xmax` to the bucket's parsed `x` whenever it is
+///   numeric, so horizontal-error geoms still find valid keys.
+/// - `"centroid"` — reduce `x` and `y` separately over each group and emit one
+///   bivariate row `(x, y, xmin, xmax, ymin, ymax)` per group, for example a
+///   mean and standard deviation cross per species. Both `x` and `y` must be
+///   numeric.
 ///
 /// `fun` accepts a string name dispatched through \@summarise (`"mean-se"`,
 /// `"mean-cl-normal"`, `"mean-cl-boot"`, `"mean-sd"`, `"median-hilow"`,
@@ -41,7 +42,7 @@
 /// \@param fun-args Keyword arguments forwarded to the helper or callable, for
 ///   example `(multiplier: 2)` for `mean-se` or `(conf: 0.5)` for `median-hilow`.
 ///
-/// \@param axis Output axis: `"both"` (default), `"x"`, or `"y"`.
+/// \@param axis Output axis: `"both"` (default), `"x"`, `"y"`, or `"centroid"`.
 ///
 /// \@returns Statistic object with `name: "summary"`, consumed by geom layers.
 ///
@@ -99,8 +100,15 @@
   params: (fun: fun, "fun-args": fun-args, axis: axis),
 )
 
-#let _group-aesthetics = ("group", "colour", "fill", "linetype", "shape")
-#let _pass-aesthetics = _group-aesthetics + ("label",)
+#let _pass-aesthetics = group-aesthetics + ("label",)
+
+#let _with-pass(target, mapping) = {
+  for aes in _pass-aesthetics {
+    let col = mapping.at(aes, default: none)
+    if col != none { target.insert(aes, col) }
+  }
+  target
+}
 
 #let _weights-of(data, weight-col) = {
   if weight-col == none { return none }
@@ -108,38 +116,31 @@
 }
 
 #let _bivariate-row(data, x-col, y-col, fun, fun-args, mapping, weight-col) = {
-  let xs = data.map(r => r.at(x-col, default: none))
-  let ys = data.map(r => r.at(y-col, default: none))
-  let weights = _weights-of(data, weight-col)
+  let bmap = _with-pass(
+    (x: "x", y: "y", xmin: "xmin", xmax: "xmax", ymin: "ymin", ymax: "ymax"),
+    mapping,
+  )
+  let rows = data.filter(r => (
+    parse-number(r.at(x-col, default: none)) != none
+      and parse-number(r.at(y-col, default: none)) != none
+  ))
+  if rows.len() == 0 { return (data: (), mapping: bmap) }
+  let weights = _weights-of(rows, weight-col)
   let sx = _apply-summary(
     "stat-summary",
     fun,
-    xs,
+    rows.map(r => r.at(x-col)),
     fun-args: fun-args,
     weights: weights,
   )
   let sy = _apply-summary(
     "stat-summary",
     fun,
-    ys,
+    rows.map(r => r.at(y-col)),
     fun-args: fun-args,
     weights: weights,
   )
-  if sx.y == none or sy.y == none {
-    return (data: (), mapping: (x: "x", y: "y", ymin: "ymin", ymax: "ymax"))
-  }
-  let bmap = (
-    x: "x",
-    y: "y",
-    xmin: "xmin",
-    xmax: "xmax",
-    ymin: "ymin",
-    ymax: "ymax",
-  )
-  for aes in _pass-aesthetics {
-    let col = mapping.at(aes, default: none)
-    if col != none { bmap.insert(aes, col) }
-  }
+  if sx.y == none or sy.y == none { return (data: (), mapping: bmap) }
   (
     data: (
       (
@@ -194,44 +195,42 @@
   let fun = params.at("fun", default: "mean-se")
   let fun-args = params.at("fun-args", default: (:))
   let axis = params.at("axis", default: "both")
-  if not ("both", "x", "y").contains(axis) {
-    fail-enum("stat-summary", "axis", axis, ("both", "x", "y"))
+  let axes = ("both", "x", "y", "centroid")
+  if not axes.contains(axis) {
+    fail-enum("stat-summary", "axis", axis, axes)
   }
   let weight-col = mapping.at("weight", default: none)
 
-  let has-grouping = _group-aesthetics.any(a => (
-    mapping.at(a, default: none) != none
-  ))
-
-  // Bivariate collapse: under axis "both" with a grouping aesthetic and
-  // continuous x, the data is pre-partitioned upstream so per-x bucketing
-  // would yield one row per observation. Emit a single bivariate row instead.
-  if axis == "both" and has-grouping {
-    let x-nonnull = data
-      .map(r => r.at(x-col, default: none))
-      .filter(v => v != none)
-    let x-continuous = (
-      x-nonnull.len() > 0 and x-nonnull.all(v => parse-number(v) != none)
-    )
-    if x-continuous {
-      return _bivariate-row(
-        data,
-        x-col,
-        y-col,
-        fun,
-        fun-args,
-        mapping,
-        weight-col,
-      )
+  if axis == "centroid" {
+    for col in (x-col, y-col) {
+      let cells = data
+        .map(r => r.at(col, default: none))
+        .filter(v => not is-missing(v))
+      if cells.len() > 0 and cells.all(v => parse-number(v) == none) {
+        fail(
+          "stat-summary",
+          "axis \"centroid\" needs numeric x and y; column \""
+            + str(col)
+            + "\" holds "
+            + repr(cells.first()),
+          hint: "Use `axis: \"y\"` for one summary per discrete x value.",
+        )
+      }
     }
+    return _bivariate-row(
+      data,
+      x-col,
+      y-col,
+      fun,
+      fun-args,
+      mapping,
+      weight-col,
+    )
   }
 
   if axis == "x" {
     let xmap = (x: "x", y: "y", xmin: "xmin", xmax: "xmax")
-    for aes in _pass-aesthetics {
-      let col = mapping.at(aes, default: none)
-      if col != none { xmap.insert(aes, col) }
-    }
+    xmap = _with-pass(xmap, mapping)
     let bucketed = _bucket-by(
       data,
       y-col,
@@ -266,10 +265,7 @@
   // Per-x bucket path. Buckets are emitted in first-appearance order so the
   // downstream x scale keeps the input's level ordering.
   let out-mapping = base-mapping
-  for aes in _pass-aesthetics {
-    let col = mapping.at(aes, default: none)
-    if col != none { out-mapping.insert(aes, col) }
-  }
+  out-mapping = _with-pass(out-mapping, mapping)
   let emit-x-band = axis == "both"
   if emit-x-band {
     out-mapping.insert("xmin", "xmin")
