@@ -1,0 +1,15 @@
+title: Reveal.js Code Annotation Fragments
+author: Mickaël Canouil
+version: 1.2.2
+quarto-required: ">=1.9.36"
+contributes:
+  filters:
+    - schema-filter.lua
+  revealjs-plugins:
+    - name: RevealJsCodefrag
+      script:
+        - codefrag.js
+      stylesheet:
+        - codefrag.css
+source: mcanouil/quarto-revealjs-codefrag@1.2.2
+source-type: github

@@ -24,8 +24,6 @@
 		var labels = (window.atelierOptions || {}).labels || {};
 		var hasTippy = typeof window.tippy === "function";
 		var config = {
-			// The `quarto` theme gives the popup surface and the arrow, and `atelier`
-			// the smaller type of a tooltip.
 			theme: "quarto atelier",
 			placement: "bottom",
 			delay: [100, 0],
@@ -36,7 +34,6 @@
 			},
 		};
 
-		// Without tippy, the browser's own tooltip on the control is the fallback.
 		function bind(el, content, extra) {
 			if (!el || !content || el.dataset.tippyBound === "1") return;
 			if (hasTippy) {
@@ -48,12 +45,10 @@
 			}
 		}
 
-		// An icon-only link carries its name on the glyph. Iconify puts it on an
-		// <iconify-icon>, but a glyph is just as often an empty element painted
-		// with a CSS mask or holding an inline SVG, so fall back to the first
-		// empty labelled descendant instead of assuming one element type.
-		// Emptiness is what distinguishes a glyph from a labelled control that
-		// happens to sit inside the link.
+		// An icon-only link carries its name on the glyph. Iconify puts the name on an
+		// <iconify-icon>, but a glyph is just as often an
+		// empty element painted with a CSS mask or holding an inline SVG, so fall
+		// back to the first empty labelled descendant.
 		function glyphOf(link) {
 			var icon = link.querySelector("iconify-icon");
 			if (icon) return icon;
@@ -64,10 +59,23 @@
 			return null;
 		}
 
-		document.querySelectorAll("#quarto-header .navbar a.nav-link").forEach(function (link) {
+		// A tool is an <a class="quarto-navigation-tool">, not a nav-link. The colour
+		// scheme toggle has its own tooltip below.
+		var linkSelector = "#quarto-header .navbar a:is(.nav-link, .quarto-navigation-tool):not(.quarto-color-scheme-toggle)";
+		// Quarto opens a navbar link with `target="_blank"` in a new tab and gives
+		// no sign of it to assistive technology, so the name of the link gets a suffix.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15440
+		// Remove when: the minimum Quarto version includes the fix.
+		var newTabSuffix = labels["opens-in-new-tab"] || "";
+
+		document.querySelectorAll(linkSelector).forEach(function (link) {
 			var icon = glyphOf(link);
 			var visibleText = link.textContent.replace(/\s+/g, " ").trim();
-			var label = (icon && (icon.getAttribute("aria-label") || icon.getAttribute("title"))) || visibleText;
+			// a11y-fixes.html runs first and names an icon-only link from its icon.
+			var label =
+				link.getAttribute("aria-label") ||
+				(icon && (icon.getAttribute("aria-label") || icon.getAttribute("title"))) ||
+				visibleText;
 			// The icon is decorative once the link is named; hiding it avoids a
 			// doubled screen-reader announcement (e.g. "Credits Credits").
 			// The tooltip belongs to the whole link, so the glyph drops its title.
@@ -78,12 +86,11 @@
 				icon.removeAttribute("aria-label");
 			}
 			if (!visibleText && label) {
-				// Icon-only control: give the link a name and a styled tooltip.
 				var ariaLabel = label;
-				if (link.target === "_blank" && !/new tab/i.test(ariaLabel)) {
-					ariaLabel += " (opens in a new tab)";
+				if (newTabSuffix && link.target === "_blank" && !/new tab/i.test(ariaLabel) && ariaLabel.slice(-newTabSuffix.length) !== newTabSuffix) {
+					ariaLabel += newTabSuffix;
 				}
-				if (!link.getAttribute("aria-label")) link.setAttribute("aria-label", ariaLabel);
+				link.setAttribute("aria-label", ariaLabel);
 				bind(link, label);
 			} else if (visibleText && !link.getAttribute("aria-label")) {
 				link.setAttribute("aria-label", visibleText);
@@ -91,7 +98,6 @@
 		});
 
 		document.querySelectorAll(".quarto-color-scheme-toggle").forEach(function (toggle) {
-			// Hover-only and hide on click, so the tooltip does not linger after toggling.
 			bind(toggle, toggle.getAttribute("aria-label") || toggle.getAttribute("title") || labels["toggle-dark-mode"], {
 				trigger: "mouseenter",
 				hideOnClick: true,

@@ -1,0 +1,91 @@
+<script id="atelier-bottom-row" type="text/javascript">
+	/**
+	 * @license MIT
+	 * @copyright 2026 Mickaël Canouil
+	 * @author Mickaël Canouil
+	 */
+	// Reveal.js draws the slide number outside the footer, so the number cannot
+	// be an item of the bottom row. The end slot of the row holds an empty place
+	// for it, between the copyright and licence and the logo. This script gives
+	// that place the width of the number, `--atelier-number-width`, and puts the
+	// number over it with `--atelier-number-right`, the distance from the right
+	// edge of the deck to the place.
+	(() => {
+		const shown = (el) => getComputedStyle(el).display !== "none";
+
+		const measure = () => {
+			const reveal = document.querySelector(".reveal");
+			const number = document.querySelector(".reveal > .slide-number");
+			if (!reveal || !number) return;
+			const visible = shown(number);
+			const places = document.querySelectorAll(".reveal > .footer .atelier-slot-number");
+			places.forEach((place) => {
+				place.hidden = !visible;
+			});
+			const root = document.documentElement.style;
+			if (visible) {
+				root.setProperty("--atelier-number-width", `${number.getBoundingClientRect().width}px`);
+			}
+			const place = [...places].find((el) => shown(el.closest(".footer")));
+			if (!place) return;
+			const edge = reveal.getBoundingClientRect().right;
+			const end = place.closest(".atelier-slot-end");
+			const fixed = [...end.children].filter((el) => !el.classList.contains("atelier-slot-rights") && shown(el));
+			const start = fixed.length ? Math.min(...fixed.map((el) => el.getBoundingClientRect().left)) : edge;
+			root.setProperty("--atelier-end-min", `${edge - start}px`);
+			if (visible) {
+				root.setProperty("--atelier-number-right", `${edge - place.getBoundingClientRect().right}px`);
+			}
+		};
+
+		// A PDF export puts each slide on its own page, but Quarto draws one
+		// fixed footer for the whole deck, and Reveal.js draws the slide number
+		// of each page outside it. This gives each page a copy of the footer of
+		// its slide, or else of the deck, and puts the number of the page in
+		// the place that the end slot keeps for it. A slide with
+		// `data-footer="false"` gets no footer.
+		const paginate = () => {
+			const deckFooter = document.querySelector(".reveal > .footer-default");
+			document.querySelectorAll(".reveal .slides .pdf-page").forEach((page) => {
+				const slide = page.querySelector(":scope > section");
+				if (!slide || page.querySelector(":scope > .footer") || slide.dataset.footer === "false") return;
+				const source = slide.querySelector(".footer") || deckFooter;
+				if (!source) return;
+				const footer = source.cloneNode(true);
+				const number = page.querySelector(":scope > .slide-number-pdf");
+				const place = footer.querySelector(".atelier-slot-number");
+				if (number && place) {
+					place.hidden = false;
+					place.removeAttribute("aria-hidden");
+					place.appendChild(number);
+				}
+				page.appendChild(footer);
+			});
+		};
+
+		const start = () => {
+			if (!window.Reveal) return;
+			// Reveal.js can turn on the print view after this script starts, so
+			// the footers follow its `pdf-ready` event.
+			Reveal.on("pdf-ready", paginate);
+			if (Reveal.isPrintView()) {
+				paginate();
+				return;
+			}
+			const run = () => {
+				measure();
+				Reveal.on("slidechanged", measure);
+				Reveal.on("resize", measure);
+				window.addEventListener("resize", () => requestAnimationFrame(measure));
+				document.fonts.ready.then(measure);
+				document.querySelectorAll(".reveal > .footer .atelier-slot-logo img").forEach((img) => {
+					img.addEventListener("load", measure);
+				});
+			};
+			if (Reveal.isReady()) run();
+			else Reveal.on("ready", run);
+		};
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start);
+	})();
+</script>

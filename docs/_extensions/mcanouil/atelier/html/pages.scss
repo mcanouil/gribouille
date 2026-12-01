@@ -1,10 +1,8 @@
 /*-- scss:rules --*/
 
-// Quarto lightens the about link colour by 20% of the body colour. That passes
-// with its own colours, but the link takes the muted ink here, so it follows the
-// brand and the colour scheme, and the border and hover state match the other
-// controls.
-// The selectors match the strength of Quarto's own, and this file comes last.
+// Quarto lightens the about link colour by 20% of the body colour.
+// The selectors match the strength of Quarto's own, and this file comes after
+// `theme.scss`, `navigation.scss` and `content.scss`, so it wins a tie with them.
 div[class*="quarto-about-"] {
   .about-links .about-link {
     color: var(--atelier-muted);

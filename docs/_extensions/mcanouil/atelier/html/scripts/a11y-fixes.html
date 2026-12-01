@@ -5,7 +5,8 @@
 	 * @author Mickaël Canouil
 	 */
 	document.addEventListener("DOMContentLoaded", () => {
-		const labels = (window.atelierOptions || {}).labels || {};
+		const options = window.atelierOptions || {};
+		const labels = options.labels || {};
 
 		// Logo link: Quarto emits <a class="navbar-brand"> with an inner <img alt>,
 		// but the accessible name is lost when the image is styled away.
@@ -26,14 +27,20 @@
 				if (logoName) a.setAttribute("aria-label", logoName);
 			});
 
-		// Author email link: Quarto emits <a class="quarto-title-author-email"> around an
-		// icon only, so the link has no accessible name. Use the address as the name.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15166
+		// Logo images: with a light and a dark image, Quarto writes `alt=""` on
+		// both and drops `logo-alt`. Each image gets the alt text of the logo.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15165
 		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: the accessible name is an attribute, which CSS cannot set.
-		document.querySelectorAll("a.quarto-title-author-email:not([aria-label])").forEach((a) => {
-			const address = decodeURIComponent((a.getAttribute("href") || "").replace(/^mailto:/i, "").split("?")[0]);
-			if (address) a.setAttribute("aria-label", address);
+		// A site can have a navbar logo and a logo for each sidebar, so each image
+		// takes the alt text of the logo whose path its `src` ends with, at a
+		// folder boundary.
+		const bare = (path) => path.replace(/^(\.{1,2}\/|\/)+/, "");
+		const logos = options.logos || [];
+		document.querySelectorAll('img.navbar-logo[alt=""], img.sidebar-logo[alt=""]').forEach((img) => {
+			const src = bare(img.getAttribute("src") || "");
+			const matches = (path) => src === bare(path) || src.endsWith("/" + bare(path));
+			const logo = logos.find((entry) => [entry.light, entry.dark].some(matches));
+			if (logo) img.setAttribute("alt", logo.alt);
 		});
 
 		// Search input: Quarto labels the field through aria-labelledby, which
@@ -170,9 +177,12 @@
 		// CSL bibliography: Quarto emits role="listitem" without a role="list" parent.
 		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14755 (bibliography)
 		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15171 (appendix cite as)
-		// Remove when: the minimum Quarto version includes the fix.
+		// Remove when: the minimum Quarto version includes both fixes.
 		// Not SCSS: removing an ARIA role is a DOM change, which CSS cannot make.
+		// An item whose parent is a list, such as an entry of a bibliography
+		// that Quarto marks `role="list"`, keeps its role.
 		document.querySelectorAll('[role="listitem"]').forEach((el) => {
+			if (el.parentElement && el.parentElement.getAttribute("role") === "list") return;
 			el.removeAttribute("role");
 		});
 
@@ -205,7 +215,7 @@
 		// Wrap orphan listing landmarks so the region rule passes; skip nodes already
 		// inside a landmark, and the mobile sidebar-toggle clones (non-unique).
 		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/14377
-		// Remove when: the minimum Quarto version includes the fix.
+		// Remove when: Quarto puts the listing landmarks inside a landmark.
 		// Not SCSS: adding a wrapper element and a role is a DOM change, which CSS cannot make.
 		const insideLandmark = (el) =>
 			el &&
@@ -493,8 +503,18 @@
 			}
 		});
 		enhanceTogglesIn(document.body);
+		// Typing in the search box adds many nodes, so collect them and handle them
+		// once per frame.
+		let addedNodes = [];
 		new MutationObserver((mutations) => {
-			mutations.forEach((mutation) => mutation.addedNodes.forEach(enhanceTogglesIn));
+			const first = addedNodes.length === 0;
+			mutations.forEach((mutation) => addedNodes.push(...mutation.addedNodes));
+			if (!first) return;
+			requestAnimationFrame(() => {
+				const nodes = addedNodes;
+				addedNodes = [];
+				nodes.forEach(enhanceTogglesIn);
+			});
 		}).observe(document.body, { childList: true, subtree: true });
 
 		// A link with role="button" does not react to Space as a button does.
@@ -572,20 +592,35 @@
 		});
 
 		// Floating colour scheme toggle: on a page with no navbar and no sidebar
-		// tools, Quarto appends the toggle's container to the end of <body>. It is
-		// drawn at the top right, but focus reaches it last. Move it after the
-		// fixed header that holds the announcement bar, or after the skip link
-		// when there is no header. It stays a direct child of <body>.
+		// tools, Quarto appends the toggle's container to the end of <body> and
+		// draws the toggle with an absolute position at the top right. Focus
+		// reaches it last, the announcement bar covers it, and on a narrow
+		// page it sits on the motif of the title block. When the page has a
+		// title block, move the toggle into the row that html/title-block.html
+		// writes at the start of the title, after the logo, and remove the
+		// empty container.
+		// Otherwise, move the container after the fixed header that holds the
+		// announcement bar, or after the skip link when there is no header. It
+		// stays a direct child of <body>.
 		// The toggle position in theme.scss also depends on this move.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14838
-		// Remove when: the minimum Quarto version includes the fix.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14838 (focus order)
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15294 (announcement bar)
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/1918 (toggle position)
+		// Remove when: the minimum Quarto version includes all three fixes.
 		// Not SCSS: focus order follows the DOM order, which CSS cannot change.
-		const floatingToggle = document.querySelector(".top-right.quarto-color-scheme-toggle")?.closest("body > *");
+		const toggleButton = document.querySelector(".top-right.quarto-color-scheme-toggle");
+		const floatingToggle = toggleButton?.closest(".quarto-color-scheme-toggle-container");
+		const titleRow = document.querySelector("#title-block-header .quarto-title > .atelier-title-tools");
 		if (floatingToggle) {
-			const anchor = document.body.querySelector(":scope > #quarto-header")
-				?? document.body.querySelector(":scope > #quarto-skip-link");
-			if (anchor) anchor.after(floatingToggle);
-			else document.body.prepend(floatingToggle);
+			if (titleRow) {
+				titleRow.append(toggleButton);
+				floatingToggle.remove();
+			} else {
+				const anchor = document.body.querySelector(":scope > #quarto-header")
+					?? document.body.querySelector(":scope > #quarto-skip-link");
+				if (anchor) anchor.after(floatingToggle);
+				else document.body.prepend(floatingToggle);
+			}
 		}
 	});
 </script>

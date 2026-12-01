@@ -1,0 +1,43 @@
+<script id="atelier-scroll-state" type="text/javascript">
+	/**
+	 * @license MIT
+	 * @copyright 2026 Mickaël Canouil
+	 * @author Mickaël Canouil
+	 */
+	(() => {
+		// Reveal.js 5.1.0 to 6.0.2 shows the deck in scroll view below
+		// `scrollActivationWidth`, and the scroll view never adds or removes the
+		// `data-state` classes on the viewport. The classes of the slide before
+		// the scroll view stay on every slide, and no slide gets its own. This
+		// script puts the states of the current slide on the viewport.
+		// Upstream: https://github.com/hakimel/reveal.js/issues/3965
+		// Remove when: the minimum Quarto version includes the fix.
+		const statesOf = (el) => (el.dataset.state || "").split(" ").filter(Boolean);
+
+		const start = () => {
+			if (!window.Reveal) return;
+			const viewport = Reveal.getViewportElement();
+
+			const sync = () => {
+				if (!Reveal.isScrollView()) return;
+				const slide = Reveal.getCurrentSlide();
+				if (!slide) return;
+				const all = new Set(
+					[...Reveal.getSlidesElement().querySelectorAll("section[data-state]")].flatMap(statesOf),
+				);
+				const current = statesOf(slide);
+				all.forEach((state) => viewport.classList.toggle(state, current.includes(state)));
+			};
+
+			const run = () => {
+				sync();
+				Reveal.on("slidechanged", sync);
+				window.addEventListener("resize", () => requestAnimationFrame(sync));
+			};
+			if (Reveal.isReady()) run();
+			else Reveal.on("ready", run);
+		};
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start);
+	})();
+</script>
