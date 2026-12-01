@@ -4,46 +4,56 @@
    * @copyright 2026 Mickaël Canouil
    * @author Mickaël Canouil
    */
-  // Quarto cannot set target on format-links, so sidebar links open in a new tab here.
-  // Upstream: https://github.com/quarto-dev/quarto-cli/issues/10730
-  // Remove when: the minimum Quarto version includes the fix.
-  // Not SCSS: target and rel are attributes, which CSS cannot set.
-  const SIDEBAR_LINK_SELECTOR =
-    '.quarto-alternate-formats a, .quarto-other-links a';
+  (() => {
+    // Quarto cannot set target on format-links, so sidebar links open in a new tab here.
+    // Upstream: https://github.com/quarto-dev/quarto-cli/issues/10730
+    // Remove when: the minimum Quarto version includes the fix.
+    // Not SCSS: target and rel are attributes, which CSS cannot set.
+    const SIDEBAR_LINK_SELECTOR =
+      '.quarto-alternate-formats a, .quarto-other-links a';
 
-  function addSecurityAttributes(link) {
-    if (link.getAttribute('target') === '_blank') {
-      const currentRel = link.getAttribute('rel') || '';
-      const relValues = new Set(currentRel.split(/\s+/).filter(Boolean));
-      relValues.add('noopener');
-      relValues.add('noreferrer');
-      link.setAttribute('rel', Array.from(relValues).join(' '));
+    function addSecurityAttributes(link) {
+      if (link.getAttribute('target') === '_blank') {
+        const currentRel = link.getAttribute('rel') || '';
+        const relValues = new Set(currentRel.split(/\s+/).filter(Boolean));
+        relValues.add('noopener');
+        relValues.add('noreferrer');
+        link.setAttribute('rel', Array.from(relValues).join(' '));
+      }
     }
-  }
 
-  function ensureBlankTarget(link) {
-    link.setAttribute('target', '_blank');
-    addSecurityAttributes(link);
-  }
+    function ensureBlankTarget(link) {
+      link.setAttribute('target', '_blank');
+      addSecurityAttributes(link);
+    }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('a[target="_blank"]').forEach(addSecurityAttributes);
-    document.querySelectorAll(SIDEBAR_LINK_SELECTOR).forEach(ensureBlankTarget);
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('a[target="_blank"]').forEach(addSecurityAttributes);
+      document.querySelectorAll(SIDEBAR_LINK_SELECTOR).forEach(ensureBlankTarget);
 
-    const observer = new MutationObserver(mutations => {
-      mutations.forEach(mutation => {
-        mutation.addedNodes.forEach(node => {
-          if (node.nodeType === 1) {
-            if (node.tagName === 'A') {
-              addSecurityAttributes(node);
-            }
-            node.querySelectorAll('a[target="_blank"]').forEach(addSecurityAttributes);
-            node.querySelectorAll(SIDEBAR_LINK_SELECTOR).forEach(ensureBlankTarget);
-          }
+      // Handle the added nodes once per frame, because typing in the search box
+      // adds many at a time.
+      let addedNodes = [];
+      const handle = (node) => {
+        if (node.nodeType !== 1) return;
+        if (node.tagName === 'A') {
+          addSecurityAttributes(node);
+        }
+        node.querySelectorAll('a[target="_blank"]').forEach(addSecurityAttributes);
+        node.querySelectorAll(SIDEBAR_LINK_SELECTOR).forEach(ensureBlankTarget);
+      };
+      const observer = new MutationObserver(mutations => {
+        const first = addedNodes.length === 0;
+        mutations.forEach(mutation => addedNodes.push(...mutation.addedNodes));
+        if (!first) return;
+        requestAnimationFrame(() => {
+          const nodes = addedNodes;
+          addedNodes = [];
+          nodes.forEach(handle);
         });
       });
-    });
 
-    observer.observe(document.body, { childList: true, subtree: true });
-  });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  })();
 </script>

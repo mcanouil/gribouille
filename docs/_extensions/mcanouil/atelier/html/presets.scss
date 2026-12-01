@@ -1,8 +1,5 @@
 /*-- scss:defaults --*/
 
-// ===========================================================================
-// PRESET
-// ===========================================================================
 // This file is listed second, so Quarto evaluates it after `brand` and before
 // `html/chrome.scss`. A brand value or a project value therefore wins over any
 // `!default` value set here. Set the preset in `_brand.yml`:
@@ -38,7 +35,7 @@ $atelier-terminal-decoration: true !default;
 // value then breaks a site with no preset, so these three are not declared
 // here. A preset sets them with `!global`.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15304
-// Remove when: the minimum Quarto version accepts a `null` value for them.
+// Remove when: the minimum Quarto version includes the fix.
 $blue: null !default;
 $green: null !default;
 $red: null !default;
@@ -65,18 +62,19 @@ $atelier-chrome-dark-accent: null !default;
 $atelier-terminal-bg: null !default;
 $atelier-terminal-prompt: null !default;
 
-// ===========================================================================
-// QUARTO PRESET
-// ===========================================================================
-// A blue tinted page, a filled blue chrome, and two typefaces, with no rules of
-// its own. The chrome values are set here as they are, so the contrast
-// functions in `html/chrome.scss` skip them: each one already passes AA. A
-// brand colour or font wins over every value, because each is a default. A
-// brand primary also drives the chrome accent, so the chrome accent here is
-// only set when the brand has no primary.
+// A brand base font sets `$font-family-base`, and Bootstrap headings take the
+// body font when `$headings-font-family` is `null`.
+$_atelier-brand-base-font: atelier-meta.variable-exists(font-family-base) and $font-family-base != null;
+
+@if $atelier-preset == default {
+  $font-family-sans-serif: "Atkinson Hyperlegible Next", sans-serif !default;
+  @if not $_atelier-brand-base-font {
+    $headings-font-family: "Atkinson Hyperlegible Next", sans-serif !default;
+  }
+  $font-family-monospace: "Atkinson Hyperlegible Mono", monospace !default;
+}
+
 @if $atelier-preset == quarto {
-  // The guard reads `$primary` before this block assigns it, so it sees only a
-  // primary that the brand or the project has set.
   $_quarto-brand-primary: atelier-meta.variable-exists(primary) and $primary != null;
 
   @if $atelier-scheme == dark {
@@ -105,7 +103,7 @@ $atelier-terminal-prompt: null !default;
 
     // The Bootstrap yellow and orange fall under 4.5:1 as callout ink on the
     // tinted page, so the chrome would have to correct them. These two steps
-    // pass without it. A brand colour of the same name wins.
+    // pass without it.
     @if not atelier-meta.variable-exists("brand-yellow") {
       $yellow: #b8860b !default;
     }
@@ -113,26 +111,18 @@ $atelier-terminal-prompt: null !default;
       $orange: #e8590c !default;
     }
 
-    // The derived muted ink reaches 4.5:1 only by correction, so it is set to
-    // a value with a margin. A brand secondary colour wins.
     @if not atelier-meta.variable-exists(secondary) {
       $atelier-text-muted: #55626f !default;
     }
   }
 
-  $font-family-sans-serif: "Alegreya Sans", sans-serif !default;
-  $headings-font-family: "Alegreya Sans", sans-serif !default;
-  $font-family-monospace: "Fira Code", monospace !default;
+  $font-family-sans-serif: "Atkinson Hyperlegible Next", sans-serif !default;
+  @if not $_atelier-brand-base-font {
+    $headings-font-family: "Fraunces 72pt SuperSoft", serif !default;
+  }
+  $font-family-monospace: "Atkinson Hyperlegible Mono", monospace !default;
 }
 
-// ===========================================================================
-// TERMINAL PRESET
-// ===========================================================================
-// A dark, monospace look, pinned: both bundles get the same values, so a
-// reader whose system prefers light still gets the dark look. The chrome is
-// pinned dark, and the terminal block takes the chrome background and the
-// accent. Every value is a default, so a brand colour or font wins. A brand
-// light value in the light bundle is kept, and a warning says so.
 @if $atelier-preset == terminal {
   $_terminal-green: #7ee08a;
   $_terminal-bg: #16191e;
@@ -143,8 +133,6 @@ $atelier-terminal-prompt: null !default;
   $body-color: $_terminal-fg !default !global;
   $primary: $_terminal-green !default !global;
 
-  // `html/chrome.scss` maps a brand palette colour to these names, and it runs
-  // after this file. A name that the brand sets is left unset here.
   @if not atelier-meta.variable-exists("brand-blue") {
     $blue: #6cb6ff !default;
   }
@@ -172,12 +160,14 @@ $atelier-terminal-prompt: null !default;
   $font-size-base: 0.95rem !default;
   $font-family-monospace: $_terminal-font !default;
   $font-family-sans-serif: $_terminal-font !default;
-  $headings-font-family: $_terminal-font !default;
+  @if not $_atelier-brand-base-font {
+    $headings-font-family: $_terminal-font !default;
+  }
 
   // Quarto does not show a Sass `@warn` in the render log, so a reader does
-  // not see this warning yet.
+  // not see this warning yet. When the fix lands, remove only this note.
   // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15307
-  // Remove when: Quarto shows the warning. Then remove only this note.
+  // Remove when: the minimum Quarto version includes the fix.
   @if $atelier-scheme == light and tone($body-bg) == "light" {
     @warn "The terminal preset is dark; brand light values are ignored.";
   }

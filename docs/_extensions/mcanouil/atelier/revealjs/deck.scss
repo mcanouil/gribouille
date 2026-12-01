@@ -1,0 +1,981 @@
+/*-- scss:defaults --*/
+
+// The colours are not Sass values: Quarto gives the deck Sass no brand
+// defaults, so it cannot read the preset.
+$presentation-font-size-root: 32px !default;
+$presentation-line-height: 1.4 !default;
+$presentation-heading-font-weight: 700 !default;
+$presentation-heading-line-height: 1.15 !default;
+$presentation-h1-font-size: 2.2em !default;
+$presentation-h2-font-size: 1.5em !default;
+$presentation-h3-font-size: 1.15em !default;
+$presentation-title-slide-text-align: left !default;
+$code-block-font-size: 0.6em !default;
+
+/*-- scss:rules --*/
+
+:root {
+  --atelier-radius: 8px;
+}
+
+
+.reveal-viewport {
+  background-color: var(--atelier-bg);
+}
+
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides section {
+  color: var(--atelier-fg);
+  font-family: var(--atelier-font-base, var(--r-main-font));
+}
+
+.reveal .slides section :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--atelier-font-headings, var(--r-heading-font));
+}
+
+.reveal .slides section :is(h1, h2) {
+  color: var(--atelier-fg);
+}
+
+.reveal .slides section :is(h3, h4, h5, h6) {
+  color: var(--atelier-heading);
+}
+
+.reveal .slides section a {
+  color: var(--atelier-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.reveal .slides section a:hover {
+  color: var(--atelier-link-hover);
+}
+
+.reveal :focus-visible {
+  outline: 3px solid var(--atelier-focus);
+  outline-offset: 2px;
+}
+
+.reveal .slides section li::marker {
+  color: var(--atelier-accent-text);
+}
+
+.reveal .slides section blockquote {
+  width: auto;
+  margin: var(--r-block-margin) 0;
+  padding: 0.2em 0.8em;
+  border-left: 4px solid var(--atelier-accent-mark);
+  background: transparent;
+  box-shadow: none;
+  color: var(--atelier-fg);
+  font-style: italic;
+}
+
+.reveal .slides section table th,
+.reveal .slides section table td {
+  border-color: var(--atelier-border);
+}
+
+.reveal .slides section table thead th {
+  border-bottom: 2px solid var(--atelier-control-border);
+}
+
+.reveal .slides :not(pre) > code {
+  padding: 0 0.2em;
+  border-radius: 4px;
+  background: var(--atelier-surface-strong);
+  color: var(--atelier-code-ink);
+}
+
+.reveal :is(pre, code, kbd) {
+  font-family: var(--atelier-font-monospace, var(--r-code-font));
+  font-variant-ligatures: none;
+}
+
+.reveal .slides div.sourceCode,
+.reveal .slides pre {
+  border-color: var(--atelier-code-border);
+  border-radius: var(--atelier-radius);
+  background-color: var(--atelier-surface);
+  box-shadow: none;
+  color: var(--atelier-fg);
+}
+
+.reveal .slides pre code {
+  background-color: transparent;
+  color: inherit;
+}
+
+.reveal .code-with-filename {
+  --code-window-bg: var(--atelier-surface);
+  --code-window-title-bg: var(--atelier-surface-strong);
+
+  color: var(--atelier-fg);
+  border-color: var(--atelier-code-border);
+}
+
+// The title bar holds a `pre` for its label, which must not take the code
+// surface.
+.reveal .slides .code-with-filename .code-with-filename-file pre {
+  border: 0;
+  background: transparent;
+  color: var(--atelier-muted);
+}
+
+// Reveal.js puts the `data-state` of the current slide on the viewport, so a
+// section slide and a dark slide give the progress bar, the controls, the slide
+// number and the footer their own colours.
+
+.reveal .progress {
+  color: var(--atelier-accent-fill);
+}
+
+.reveal .controls,
+.reveal .slide-menu-button a,
+.reveal .slide-chalkboard-buttons {
+  color: var(--atelier-accent-text);
+}
+
+// Quarto bakes the Sass link colour into the menu and chalkboard icons, and
+// each icon fills a different part of its box. The icons are drawn again as
+// masks in the colour of their button, each glyph filling its 16px box with
+// the same line weight: three lines for the menu, and the Bootstrap `easel2`
+// and `brush` glyphs for the chalkboard.
+// Remove when: never.
+.reveal.reveal :is(.slide-menu-button .fa-bars, .slide-chalkboard-buttons :is(.fa-easel2, .fa-brush))::before {
+  display: block;
+  width: var(--atelier-icon);
+  height: var(--atelier-icon);
+  background: currentcolor;
+}
+
+.reveal.reveal .slide-menu-button .fa-bars::before {
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.25h13M1.5 8h13M1.5 12.75h13" stroke="black" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>') center / contain no-repeat;
+}
+
+.reveal.reveal .slide-chalkboard-buttons .fa-easel2::before {
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M8 0a.5.5 0 0 1 .447.276L8.81 1h4.69A1.5 1.5 0 0 1 15 2.5V11h.5a.5.5 0 0 1 0 1h-2.86l.845 3.379a.5.5 0 0 1-.97.242L12.11 14H3.89l-.405 1.621a.5.5 0 0 1-.97-.242L3.36 12H.5a.5.5 0 0 1 0-1H1V2.5A1.5 1.5 0 0 1 2.5 1h4.691l.362-.724A.5.5 0 0 1 8 0ZM2 11h12V2.5a.5.5 0 0 0-.5-.5h-11a.5.5 0 0 0-.5.5V11Zm9.61 1H4.39l-.25 1h7.72l-.25-1Z"/></svg>') center / contain no-repeat;
+}
+
+.reveal.reveal .slide-chalkboard-buttons .fa-brush::before {
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M15.825.12a.5.5 0 0 1 .132.584c-1.53 3.43-4.743 8.17-7.095 10.64a6.067 6.067 0 0 1-2.373 1.534c-.018.227-.06.538-.16.868-.201.659-.667 1.479-1.708 1.74a8.118 8.118 0 0 1-3.078.132 3.659 3.659 0 0 1-.562-.135 1.382 1.382 0 0 1-.466-.247.714.714 0 0 1-.204-.288.622.622 0 0 1 .004-.443c.095-.245.316-.38.461-.452.394-.197.625-.453.867-.826.095-.144.184-.297.287-.472l.117-.198c.151-.255.326-.54.546-.848.528-.739 1.201-.925 1.746-.896.126.007.243.025.348.048.062-.172.142-.38.238-.608.261-.619.658-1.419 1.187-2.069 2.176-2.67 6.18-6.206 9.117-8.104a.5.5 0 0 1 .596.04zM4.705 11.912a1.23 1.23 0 0 0-.419-.1c-.246-.013-.573.05-.879.479-.197.275-.355.532-.5.777l-.105.177c-.106.181-.213.362-.32.528a3.39 3.39 0 0 1-.76.861c.69.112 1.736.111 2.657-.12.559-.139.843-.569.993-1.06a3.122 3.122 0 0 0 .126-.75l-.793-.792zm1.44.026c.12-.04.277-.1.458-.183a5.068 5.068 0 0 0 1.535-1.1c1.9-1.996 4.412-5.57 6.052-8.631-2.59 1.927-5.566 4.66-7.302 6.792-.442.543-.795 1.243-1.042 1.826-.121.288-.214.54-.275.72v.001l.575.575zm-4.973 3.04.007-.005a.031.031 0 0 1-.007.004zm3.582-3.043.002.001h-.002z"/></svg>') center / contain no-repeat;
+}
+
+.reveal .slide-number,
+.reveal .slide-number a {
+  background: transparent;
+  color: var(--atelier-muted);
+  font-family: var(--atelier-font-base, var(--r-main-font));
+}
+
+// THE BOTTOM ROW
+// The menu button, the chalkboard buttons and the footer sit in one row for
+// the whole deck: each item is a box of the row height at the same bottom,
+// so all items have the same centre line. `atelier-revealjs.lua` writes
+// `--atelier-row-buttons`, the number of buttons that the format options
+// turn on, and the title slot starts after them.
+// The plugin stylesheets of Quarto load after the theme, so the rules of the
+// row repeat `.reveal` to win over them.
+// Remove when: never.
+:root {
+  --atelier-row-height: 40px;
+  --atelier-row-bottom: 12px;
+  --atelier-row-edge: 12px;
+  --atelier-hit: 32px;
+  --atelier-icon: 22px;
+  --atelier-row-gap: 4px;
+  --atelier-end-gap: 16px;
+  --atelier-row-left: calc(var(--atelier-row-edge) + var(--atelier-row-buttons, 1) * (var(--atelier-hit) + var(--atelier-row-gap)) + 12px);
+  --atelier-row-side: max(var(--atelier-row-left), var(--atelier-end-min, 0px));
+}
+
+// A PDF export hides the buttons, so the title slot starts at the edge.
+html.print-pdf:root {
+  --atelier-row-buttons: 0;
+}
+
+@media screen and (max-width: 800px) {
+  :root {
+    --atelier-row-height: 32px;
+    --atelier-row-bottom: 10px;
+    --atelier-row-edge: 10px;
+    --atelier-hit: 26px;
+    --atelier-icon: 18px;
+  }
+}
+
+.reveal.reveal :is(.slide-menu-button, .slide-chalkboard-buttons) {
+  position: fixed;
+  bottom: var(--atelier-row-bottom);
+  left: var(--atelier-row-edge);
+  display: flex;
+  align-items: center;
+  gap: var(--atelier-row-gap);
+  height: var(--atelier-row-height);
+  margin: 0;
+  line-height: 0;
+}
+
+.reveal.reveal .slide-chalkboard-buttons.slide-menu-offset {
+  left: calc(var(--atelier-row-edge) + var(--atelier-hit) + var(--atelier-row-gap));
+}
+
+.reveal.reveal .slide-menu-button a,
+.reveal.reveal .slide-chalkboard-buttons > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--atelier-hit);
+  height: var(--atelier-hit);
+  margin: 0;
+}
+
+// Quarto sets `display` inline on the footer, to show the footer of the deck
+// or the footer of a slide. The row inside the footer of the deck holds the
+// layout, so that toggle works.
+.reveal.reveal > .footer,
+html.print-pdf .reveal.reveal .pdf-page > .footer {
+  left: 0;
+  right: 0;
+  bottom: var(--atelier-row-bottom);
+  width: auto;
+  height: var(--atelier-row-height);
+  margin: 0;
+  pointer-events: none;
+}
+
+.reveal.reveal > .footer:not(.atelier-footer) {
+  line-height: var(--atelier-row-height);
+  text-align: center;
+}
+
+// The colour wins over the `.has-dark-background` colour of Quarto, which
+// has the same weight and comes first, and stays under the weight of the
+// section slide rule, so section slides keep their colour.
+.reveal .footer.footer {
+  color: var(--atelier-muted);
+  font-family: var(--atelier-font-base, var(--r-main-font));
+}
+
+.reveal .footer a {
+  pointer-events: auto;
+}
+
+.reveal .footer .atelier-footer-row {
+  display: grid;
+  grid-template-columns: minmax(var(--atelier-row-side), 1fr) fit-content(50%) minmax(var(--atelier-row-side), 1fr);
+  align-items: center;
+  column-gap: 24px;
+  height: 100%;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.reveal .footer .atelier-slot-left {
+  grid-column: 1;
+  box-sizing: border-box;
+  min-width: 0;
+  padding-left: var(--atelier-row-left);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reveal .footer .atelier-slot-centre {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reveal .footer .atelier-slot-text {
+  pointer-events: auto;
+}
+
+.reveal .footer .atelier-slot-centre:empty {
+  visibility: hidden;
+}
+
+.reveal .footer .atelier-slot-end {
+  display: flex;
+  align-items: center;
+  grid-column: 3;
+  justify-content: flex-end;
+  gap: var(--atelier-end-gap);
+  min-width: 0;
+  margin-right: var(--atelier-row-edge);
+}
+
+.reveal .footer .atelier-slot-rights {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reveal .footer .atelier-slot-number {
+  flex: none;
+  width: var(--atelier-number-width, 2ch);
+}
+
+.reveal .footer .atelier-slot-number[hidden] {
+  display: none;
+}
+
+.reveal .footer .atelier-slot-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.reveal .footer .atelier-title-rights {
+  display: none;
+}
+
+// THE CENTRE LINE OF THE TEXT
+// A line box centres the whole height of the font, not its capitals, so
+// text sits a little off the centre line of the icons and the logo. Each text
+// item trims its box to the cap height and the baseline, and the row centres
+// that box. The same padding above and below keeps the centre, and leaves
+// room for accents and descenders in a slot that cuts its text. Figures stay
+// on the baseline and at the cap height, also in a font whose default
+// figures are old-style.
+// Remove when: never.
+.reveal :is(.footer, .slide-number) {
+  font-variant-numeric: lining-nums;
+}
+
+.reveal .footer :is(.atelier-slot-left, .atelier-slot-centre, .atelier-slot-rights) {
+  padding-block: 0.3em;
+  text-box: trim-both cap alphabetic;
+}
+
+// THE LOGO
+// The title slide shows the logo above the title, and the other slides show
+// it at the right end of the bottom row. Each place holds the light and the
+// dark image; `atelier-revealjs.lua` writes the rules that show the dark one
+// on dark surfaces. Quarto's own logo stays in the page, hidden.
+// Remove when: never.
+.reveal.reveal .slide-logo {
+  display: none;
+}
+
+.reveal .atelier-logo-dark {
+  display: none;
+}
+
+.reveal .footer .atelier-slot-logo img {
+  width: auto;
+  max-width: 25vw;
+  height: var(--atelier-hit);
+  margin: 0;
+  object-fit: contain;
+  object-position: right center;
+}
+
+.reveal .slides section .atelier-title-logo {
+  margin-block-end: 0.6em;
+  line-height: 0;
+
+  img {
+    width: auto;
+    max-width: 50%;
+    height: 1.6em;
+    margin: 0;
+    object-fit: contain;
+    object-position: left center;
+  }
+}
+
+// THE SLIDE NUMBER
+// The slide number sits in the bottom row, between the copyright and licence
+// and the logo, also when the deck has a logo: `revealjs/bottom-row.html`
+// writes `--atelier-number-right`, the place that the end slot keeps for it.
+// The rule wins over the `.reveal.has-logo .slide-number` rule of Quarto,
+// which loads later and moves the number to the top-right corner. The link
+// of the number is a flex box of the row height, and its text is trimmed as
+// the text of the footer is.
+// Reveal.js sets `display` inline on the slide number.
+// Remove when: never.
+.reveal.reveal.reveal .slide-number {
+  top: auto;
+  right: var(--atelier-number-right, var(--atelier-row-edge));
+  bottom: var(--atelier-row-bottom);
+  height: var(--atelier-row-height);
+  padding: 0;
+  line-height: normal;
+}
+
+.reveal.reveal .slide-number a {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  line-height: normal;
+}
+
+.reveal.reveal .slide-number a > * {
+  text-box: trim-both cap alphabetic;
+}
+
+// The arrows of the bottom-right layout sit above the row, so the logo slot
+// keeps the corner. The arrows of the edges layout do not move.
+// Remove when: never.
+.reveal.reveal .controls[data-controls-layout="bottom-right"] {
+  right: var(--atelier-row-edge);
+  bottom: calc(var(--atelier-row-bottom) + var(--atelier-row-height) + var(--atelier-row-gap));
+}
+
+// THE SLIDE STATES
+// Reveal.js puts the `data-state` of the current slide on the viewport. A
+// PDF export puts each slide on its own page, and the viewport takes the
+// states of every slide. So on screen a rule keys on the state of the
+// viewport, and in print on the class of the slide of the page.
+// `atelier-revealjs.lua` writes the same pairs for the logo rules.
+// Remove when: never.
+@mixin slide-state($state, $slide) {
+  html:not(.print-pdf) .#{$state} .reveal {
+    @content;
+  }
+
+  html.print-pdf .reveal .pdf-page:has(> section#{$slide}) {
+    @content;
+  }
+}
+
+// The title slide shows only the centre slot of the footer. The title slide
+// and the section slides show no slide number. `visibility: hidden` keeps
+// the place of each item, so the row does not move from slide to slide, and
+// it takes the hidden buttons out of the tab order.
+// Remove when: never.
+@include slide-state("atelier-title-state", ".atelier-title-slide") {
+  :is(.slide-menu-button, .slide-chalkboard-buttons, .slide-number, .footer .atelier-slot-left, .footer .atelier-slot-end) {
+    visibility: hidden;
+  }
+
+  .footer .atelier-title-rights {
+    display: inline;
+  }
+
+  > .footer.footer {
+    height: auto;
+    min-height: var(--atelier-row-height);
+  }
+
+  .footer .atelier-footer-row {
+    grid-template-columns: var(--atelier-row-left) 1fr var(--atelier-row-left);
+    min-height: var(--atelier-row-height);
+  }
+
+  .footer .atelier-slot-centre {
+    overflow: visible;
+    text-wrap: balance;
+    white-space: normal;
+  }
+}
+
+@include slide-state("atelier-no-number-state", ".atelier-section") {
+  .slide-number {
+    visibility: hidden;
+  }
+}
+
+@include slide-state("atelier-section-state", ".atelier-section:not(.dark)") {
+  :is(.footer, .slide-number, .slide-number a, .controls, .slide-menu-button a, .slide-chalkboard-buttons) {
+    color: var(--atelier-navbar-muted);
+  }
+
+  .progress {
+    color: var(--atelier-navbar-accent);
+  }
+}
+
+// THE PDF EXPORT
+// Quarto draws one footer for the whole deck, as a fixed element, so a PDF
+// export shows the same footer on each page, and the footer of a slide on
+// none. `revealjs/bottom-row.html` gives each page a copy of the footer of
+// its slide, or else of the deck, with the slide number of the page in the
+// place that the end slot keeps for it.
+// Remove when: never.
+html.print-pdf .reveal.reveal > .footer {
+  display: none;
+}
+
+html.print-pdf .reveal.reveal .pdf-page > .footer {
+  position: absolute;
+}
+
+html.print-pdf .reveal .pdf-page .atelier-slot-number {
+  width: auto;
+}
+
+html.print-pdf .reveal.reveal .atelier-slot-number > .slide-number {
+  position: static;
+  height: auto;
+  font-size: inherit;
+}
+
+.reveal .slides section.atelier-title-slide h1.title {
+  margin-bottom: 0.2em;
+}
+
+.reveal .slides section.atelier-title-slide h1.title::after,
+.reveal .slides section.atelier-section > h1::after {
+  content: "";
+  display: block;
+  width: 30%;
+  height: 4px;
+  margin-top: 0.3em;
+  border-radius: 2px;
+  background: var(--atelier-accent-mark);
+}
+
+.reveal .slides section.atelier-title-slide :is(.subtitle, .date, .atelier-duration) {
+  color: var(--atelier-muted);
+}
+
+.reveal .slides section.atelier-title-slide {
+  .atelier-meta-group {
+    margin-top: 0.7em;
+  }
+
+  .quarto-title-meta-heading {
+    font-size: 0.4em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--atelier-muted);
+  }
+
+  .atelier-authors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12em, 1fr));
+    gap: 0.5em 1.5em;
+    margin: 0.2em 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .atelier-author {
+    margin: 0;
+    font-size: 0.6em;
+    line-height: 1.3;
+  }
+
+  .atelier-author p {
+    margin: 0;
+  }
+
+  p.author {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.1em 0.3em;
+    font-weight: 700;
+    color: var(--atelier-fg);
+  }
+
+  .atelier-author-photo {
+    flex: none;
+    width: 2.2em;
+    height: 2.2em;
+    margin: 0 0.3em 0 0;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .atelier-author-degrees {
+    font-weight: 400;
+    font-style: italic;
+    color: var(--atelier-muted);
+  }
+
+  .atelier-author-orcid {
+    display: inline-flex;
+    width: 1.1em;
+    height: 1.1em;
+  }
+
+  .atelier-author-orcid svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .atelier-orcid-disc {
+    fill: var(--atelier-accent-text);
+  }
+
+  .atelier-orcid-glyph {
+    fill: var(--atelier-bg);
+  }
+
+  .atelier-author-attributes,
+  .atelier-author-email,
+  p.affiliation {
+    color: var(--atelier-muted);
+  }
+
+  .atelier-title-dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 2em;
+  }
+
+  .atelier-title-dates .atelier-meta-group {
+    margin-top: 0.5em;
+  }
+
+  .atelier-title-dates p {
+    margin: 0;
+    font-size: 0.6em;
+  }
+}
+
+.reveal .slides section.atelier-section {
+  color: var(--atelier-navbar-fg);
+}
+
+.reveal .slides section.atelier-section > h1 {
+  color: var(--atelier-navbar-fg);
+}
+
+.reveal .slides section.atelier-section > h1::after {
+  background: var(--atelier-navbar-accent);
+}
+
+.reveal .slides section.atelier-section a {
+  color: var(--atelier-navbar-accent);
+}
+
+.reveal .slides div.callout.callout {
+  --atelier-c3-pad: 22px;
+  --atelier-c3-border: 2px;
+
+  position: relative;
+  margin-top: 1.2em;
+  padding: var(--atelier-c3-pad) 18px 10px;
+  border: var(--atelier-c3-border) solid var(--atelier-callout-border);
+  border-radius: var(--atelier-radius);
+  background: transparent;
+  box-shadow: none;
+}
+
+@each $name in (note, tip, warning, caution, important) {
+  .reveal .slides div.callout.callout-#{$name} {
+    --atelier-callout-border: var(--atelier-callout-#{$name}-border);
+    --atelier-callout-ink: var(--atelier-callout-#{$name}-ink);
+  }
+
+  .reveal .slides div.callout.callout-#{$name} .callout-icon::before {
+    mask-image: url('data:image/svg+xml,#{map-get(map-get($callouts, $name), "icon")}');
+  }
+}
+
+.reveal .slides div.callout.callout .callout-body {
+  padding: 0;
+}
+
+.reveal .slides div.callout.callout div.callout-title {
+  $_edge: calc(var(--atelier-c3-pad) + var(--atelier-c3-border) / 2);
+
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: fit-content;
+  min-height: 1lh;
+  margin: calc(-1 * #{$_edge} - 0.5lh) 0 calc(#{$_edge} - 0.5lh) -6px;
+  padding: 0 0.45em;
+  background: var(--atelier-bg);
+  color: var(--atelier-callout-ink);
+  font-size: 0.7em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  opacity: 1;
+  text-transform: uppercase;
+}
+
+.reveal .slides div.callout.callout div.callout-title > p {
+  margin: 0;
+  color: inherit;
+  text-box: trim-both cap alphabetic;
+}
+
+.reveal .slides div.callout.callout .callout-icon-container,
+.reveal .slides div.callout.callout .callout-icon {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+}
+
+.reveal .slides div.callout.callout .callout-icon::before {
+  content: "";
+  width: 1.2em;
+  height: 1.2em;
+  background: var(--atelier-callout-ink);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.reveal .slides div.callout.callout div.callout-content {
+  padding: 0;
+}
+
+.reveal .slides div.callout.callout div.callout-content > :first-child {
+  margin-top: 0;
+}
+
+.reveal .slides div.callout.callout-style-simple.no-icon {
+  border-style: dashed;
+}
+
+@media (forced-colors: active) {
+  .reveal .slides .atelier-block-head .bi,
+  .reveal .slides div.callout.callout .callout-icon::before {
+    background: CanvasText;
+  }
+
+  .reveal .slides section.atelier-title-slide h1.title::after,
+  .reveal .slides section.atelier-section > h1::after {
+    display: none;
+  }
+}
+
+.reveal .slides :is(.atelier-prerequisites, .atelier-objectives, .atelier-checkpoint, .atelier-exercise, .atelier-answer) {
+  margin: var(--r-block-margin) 0;
+  overflow: hidden;
+  border: 1px solid var(--atelier-border);
+  border-radius: var(--atelier-block-radius);
+  font-size: 0.8em;
+}
+
+.reveal .slides .atelier-block-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0.4em 0.8em;
+  font-weight: 650;
+}
+
+// A deck loads no Bootstrap Icons font, so the icons of the HTML block heads
+// are masks in the colour of the head.
+.reveal .slides .atelier-block-head .bi {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background: currentcolor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+.reveal .slides .atelier-block-time {
+  margin-left: auto;
+  padding: 0.2em 0.5em;
+  border: 1px solid currentcolor;
+  border-radius: 99px;
+  font-family: var(--atelier-font-monospace, var(--r-code-font));
+  font-size: 0.8em;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.reveal .slides .atelier-block-body {
+  padding: 0.5em 0.8em;
+}
+
+.reveal .slides .atelier-block-body > :first-child {
+  margin-top: 0;
+}
+
+.reveal .slides .atelier-block-body > :last-child {
+  margin-bottom: 0;
+}
+
+.reveal .slides .atelier-objectives > .atelier-block-head {
+  background: var(--atelier-accent-soft);
+  color: var(--atelier-accent-ink);
+}
+
+.reveal .slides .atelier-objectives ul {
+  list-style: none;
+  margin-left: 0;
+}
+
+.reveal .slides .atelier-objectives .atelier-box {
+  color: var(--atelier-accent-text);
+}
+
+.reveal .slides .atelier-exercise > .atelier-block-head {
+  background: var(--atelier-workshop-bar-bg);
+  color: var(--atelier-workshop-bar-fg);
+}
+
+.reveal .slides .atelier-prerequisites > .atelier-block-head {
+  background: var(--atelier-surface-strong);
+  color: var(--atelier-fg);
+}
+
+.reveal .slides .atelier-checkpoint {
+  border-left: var(--atelier-checkpoint-bar) solid var(--atelier-callout-tip-border);
+}
+
+.reveal .slides .atelier-checkpoint > .atelier-block-head {
+  color: var(--atelier-callout-tip-ink);
+}
+
+.reveal .slides .atelier-answer {
+  border-style: dashed;
+  border-color: var(--atelier-control-border);
+}
+
+.reveal .slides .atelier-answer > .atelier-block-head {
+  color: var(--atelier-accent-ink);
+}
+
+// Reveal.js scales the slide to fit the window, centres it, and centres the
+// content of a slide, so a corner of the slide is not a corner of the window.
+// Reveal.js copies the classes of a slide to its background, which covers the
+// window, moves with the slide, and fills each page of the PDF export, so the
+// motif sits on the background of each slide with the class `atelier-motif`.
+
+.reveal .slide-background.atelier-motif::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--slide-width, 1280px) * var(--atelier-motif-size) * var(--slide-scale, 1));
+  aspect-ratio: 1;
+  pointer-events: none;
+  background-color: var(--atelier-motif-paint);
+  opacity: var(--atelier-motif-opacity);
+  mask-image: var(--atelier-motif);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+// The PDF export rasterises a masked box with a hairline along its edges, so
+// print draws the motif as a coloured image instead of a mask.
+html.print-pdf .reveal .slide-background.atelier-motif::after {
+  mask-image: none;
+  background-color: transparent;
+  background-image: var(--atelier-motif-image);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: top right;
+}
+
+// A rule of the Reveal.js theme gives the skip link of the a11y plugin
+// `position: relative`, so the centring of the plugin does not apply and the
+// link sticks out of the right edge of a 320 px window when it has the focus.
+.reveal a.revealjs-a11y-skip-link {
+  position: absolute;
+}
+
+@media (forced-colors: active) {
+  .reveal .slide-background.atelier-motif::after {
+    display: none;
+  }
+}
+
+// The slide clips the part of the empty motif float below its content, so Reveal.js
+// centres the content, not the float.
+
+.reveal .slides section.atelier-motif::before {
+  content: "";
+  float: right;
+  width: calc(var(--slide-width, 1280px) * var(--atelier-motif-size));
+  height: calc(var(--slide-width, 1280px) * var(--atelier-motif-size) + var(--atelier-motif-cut, 0px));
+  margin-top: calc(-1 * var(--atelier-slide-top, 0px));
+  margin-right: calc(-1 * var(--atelier-slide-right, 0px));
+  pointer-events: none;
+  shape-outside: var(--atelier-motif);
+  shape-margin: 16px;
+}
+
+.reveal .slides section.atelier-closing .atelier-closing-links ul {
+  margin-left: 0;
+  list-style: none;
+  font-size: 0.8em;
+}
+
+.reveal .slides section.atelier-closing .atelier-closing-copyright,
+.reveal .slides section.atelier-closing .atelier-closing-licence {
+  font-size: 0.6em;
+  color: var(--atelier-muted);
+}
+
+.reveal .slides section.atelier-closing .atelier-closing-copyright p {
+  margin-bottom: 0;
+}
+
+.reveal .slides .atelier-credit {
+  font-size: 0.5em;
+}
+
+.reveal .slides .atelier-funding {
+  font-size: 0.6em;
+}
+
+.reveal .slides section.atelier-closing h3,
+.reveal .slides section#atelier-end-slide h3 {
+  margin-top: 0.6em;
+  font-size: 0.7em;
+}
+
+.reveal .slides .atelier-credit table {
+  margin: 0;
+}
+
+.reveal .slides .code-with-filename:has(pre.atelier-terminal) {
+  --code-window-bg: var(--atelier-terminal-bg);
+  --code-window-title-bg: var(--atelier-terminal-bg);
+
+  border-color: var(--atelier-terminal-border);
+  color: var(--atelier-terminal-fg);
+}
+
+.reveal .slides .code-with-filename:has(pre.atelier-terminal) .code-with-filename-file {
+  border-bottom-color: var(--atelier-terminal-border);
+}
+
+.reveal .slides .code-with-filename:has(pre.atelier-terminal) .code-with-filename-file pre {
+  color: var(--atelier-terminal-muted);
+}
+
+// The dots are background paint on an empty box, so they have no text for
+// assistive technology.
+.reveal .slides .code-with-filename:has(pre.atelier-terminal) .code-with-filename-file {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 2.8em;
+    height: 0.7em;
+    background-image: radial-gradient(circle at 50% 50%, var(--atelier-terminal-dot) 0 0.35em, transparent 0.36em);
+    background-size: 1.05em 100%;
+    background-repeat: repeat-x;
+  }
+}
+
+.reveal .slides div.sourceCode:has(> pre.atelier-terminal),
+.reveal .slides pre.atelier-terminal {
+  border-color: var(--atelier-terminal-border);
+  background-color: var(--atelier-terminal-bg);
+  color: var(--atelier-terminal-fg);
+}
+
+.reveal .slides pre.atelier-terminal code > span > a::before {
+  color: var(--atelier-terminal-muted);
+}

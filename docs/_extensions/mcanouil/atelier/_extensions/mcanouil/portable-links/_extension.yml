@@ -1,0 +1,10 @@
+title: Portable Links
+author: Mickaël Canouil
+version: 0.3.3
+quarto-required: ">=1.11.9"
+description: Rewrite relative cross-page links to absolute site-url links for non-HTML formats.
+contributes:
+  filters:
+    - portable-links.lua
+source: mcanouil/quarto-portable-links@0.3.3
+source-type: github

@@ -376,25 +376,23 @@
     return link.receiver || Object.keys(link.frames).length > 0;
   }
 
-  function scrollView() {
-    var support = adapter.deck.getPlugin && adapter.deck.getPlugin('quarto-support');
-    if (support && typeof support.toggleScrollView === 'function') {
-      return support.toggleScrollView;
-    }
-    return function () {
-      adapter.deck.toggleScrollView();
-    };
-  }
-
   // Scroll view writes back the HTML that it saved when it started, so a
   // change made in scroll view is lost. Thus the adapter stops scroll view,
-  // makes the change, and starts scroll view again.
+  // makes the change, and starts scroll view again. Reveal.js 5.1.0 starts
+  // scroll view again in `layout()` for a window that is not wider than
+  // `scrollActivationWidth` (hakimel/reveal.js#3688), so the adapter unsets
+  // this width for the time of the change. It sets the field of the live
+  // configuration, because `configure()` would run `layout()`.
   function change(resolved, source) {
     var deck = adapter.deck;
     var ready = deck.isReady();
     var inScroll = ready && deck.isScrollView();
+    var config = ready ? deck.getConfig() : null;
+    var activationWidth = null;
     if (inScroll) {
-      scrollView()();
+      activationWidth = config.scrollActivationWidth;
+      config.scrollActivationWidth = null;
+      deck.toggleScrollView(false);
     }
     var current = ready ? deck.getCurrentSlide() : null;
     moveSlides(hiddenSet(resolved));
@@ -413,8 +411,9 @@
       }
       deck.configure({ autoAnimate: autoAnimate });
     }
-    if (inScroll && !deck.isScrollView()) {
-      scrollView()();
+    if (inScroll) {
+      deck.toggleScrollView(true);
+      config.scrollActivationWidth = activationWidth;
     }
   }
 

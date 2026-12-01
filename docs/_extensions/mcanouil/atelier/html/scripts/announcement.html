@@ -17,6 +17,8 @@
 		if (button) {
 			// Quarto removes the bar on dismissal, and the focused button goes with it,
 			// so focus would fall to the body. This runs before Quarto's handler and only moves focus.
+			// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15439
+			// Remove when: the minimum Quarto version includes the fix.
 			function isVisible(element) {
 				if (typeof element.checkVisibility === "function") {
 					return element.checkVisibility({ visibilityProperty: true });
