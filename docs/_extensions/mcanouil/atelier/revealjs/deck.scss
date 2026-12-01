@@ -104,8 +104,10 @@ $code-block-font-size: 0.6em !default;
   color: var(--atelier-fg);
 }
 
+// Reveal.js stacks one copy of the code per highlight step, and keeps the
+// earlier copies visible: each copy needs the frame colour to hide those below.
 .reveal .slides pre code {
-  background-color: transparent;
+  background-color: inherit;
   color: inherit;
 }
 

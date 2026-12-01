@@ -1,9 +1,9 @@
 title: Collapse Output
 author: Mickaël Canouil
-version: 1.6.3
+version: 1.6.4
 quarto-required: ">=1.11.9"
 contributes:
   filters:
     - collapse-output.lua
-source: mcanouil/quarto-collapse-output@1.6.3
+source: mcanouil/quarto-collapse-output@1.6.4
 source-type: github

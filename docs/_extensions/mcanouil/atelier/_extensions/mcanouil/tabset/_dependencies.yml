@@ -1,0 +1,27 @@
+schema: 1
+sources:
+  quarto-lua-modules:
+    origin: "https://github.com/mcanouil/quarto-lua-modules"
+    fetch: "{origin}/releases/download/{version}/{file}"
+    version: "2.15.0"
+    licence: MIT
+    files:
+      logging.lua:
+        sha256: "5d99ceb89c813fbe4491310e42b4a4cff62e11dda42f01b4f61f969aa58e0706"
+        runtime: any
+      schema-check.lua:
+        sha256: "4c44aec50936c582e19f06ba5787493c948b0ef18bed361cd3926bffa1a12565"
+        runtime: any
+      string.lua:
+        sha256: "7801d2f217e803951313ef86f1f899cb6350a44cbb468b2d7c28dd6911a0fadc"
+        runtime: any
+  quarto-wizard:
+    origin: "https://github.com/mcanouil/quarto-wizard"
+    fetch: "{origin}/releases/download/{version}/{file}"
+    version: "2.5.0"
+    licence: MIT
+    tag-prefix: schema-v
+    files:
+      schema.lua:
+        sha256: "51031ea174ac88b97feb1f65bded1c89668566b07ed9b1a909bdfca3280a8ae7"
+        runtime: any

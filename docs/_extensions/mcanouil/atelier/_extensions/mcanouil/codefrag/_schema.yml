@@ -20,13 +20,11 @@ options:
     description: "Move annotation tooltips to a non-clipping ancestor (typically the enclosing slide section) so they escape inner `overflow: hidden` containers. Set to `false` to keep Quarto's default `appendTo` target."
   on-annotation-shown:
     type: string
-    description: "Optional JavaScript callback invoked when an annotation tooltip is shown. Receives `{ anchor, slide, targetCell, targetAnnotation, tippy }`. Configured in HTML (e.g. via `format.revealjs.include-in-header`) because YAML cannot serialise functions."
+    description: "Name of a global JavaScript function, `window.<name>`, run each time an annotation tooltip shows. It receives `{ anchor, slide, targetCell, targetAnnotation, tippy }`. Define the function in a script, for example through `include-in-header`."
 
 attributes:
-  code-block:
+  CodeBlock:
     code-annotation-fragment-indices:
       type: string
+      pattern: '^[0-9, ]+$'
       description: "Comma-separated fragment indices assigned to each code annotation, in annotation order (e.g. \"2,4,6\"). Non-numeric tokens emit a console warning and the affected slot is left unindexed."
-    code-line-fragment-indices:
-      type: string
-      description: "Comma-separated fragment indices assigned to each line-highlight step, starting with the original code as step 0 (e.g. \"0,2,4,6\"). Requires `code-line-numbers`. Non-numeric tokens emit a console warning and the affected step is left unchanged."

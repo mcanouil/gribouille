@@ -77,9 +77,6 @@
 				if (!pre || header.querySelector(".atelier-code-language")) {
 					return;
 				}
-				if (pre.classList.contains("atelier-terminal")) {
-					codeWindow.classList.add("atelier-terminal");
-				}
 				var code = pre.querySelector(":scope > code.sourceCode");
 				var language = code && Array.prototype.find.call(code.classList, function (name) {
 					return name !== "sourceCode";

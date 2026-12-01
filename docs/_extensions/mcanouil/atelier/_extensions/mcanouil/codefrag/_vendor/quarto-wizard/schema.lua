@@ -3,7 +3,7 @@
 --- @license MIT
 --- @copyright 2026 Mickaël Canouil
 --- @author Mickaël Canouil
---- @version 2.4.0
+--- @version 2.5.0
 ---
 --- Implements the v2 extension schema vocabulary published at
 --- <https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json>.
@@ -206,6 +206,25 @@ local function _lookup(map, key)
   local hyphenated = (key:gsub('_', '-'))
   if hyphenated ~= key and map[hyphenated] ~= nil then
     return map[hyphenated], hyphenated
+  end
+  return nil, nil
+end
+
+--- Read a key from a map as `_lookup` does, then without regard to case.
+--- @param map table|nil Map to read
+--- @param key string|nil Key to read
+--- @return any value The stored value, or nil
+--- @return string|nil found_key The key of the map that matched
+local function _lookup_any_case(map, key)
+  local value, found_key = _lookup(map, key)
+  if value ~= nil or type(map) ~= 'table' or type(key) ~= 'string' then
+    return value, found_key
+  end
+  local wanted = key:lower()
+  for candidate, stored in pairs(map) do
+    if type(candidate) == 'string' and candidate:lower() == wanted then
+      return stored, candidate
+    end
   end
   return nil, nil
 end
@@ -1698,6 +1717,19 @@ local function _report(context, severity, path, keyword, message)
   })
 end
 
+--- Record a key that no descriptor declares, under the `unknown` policy.
+--- @param context table Validation context
+--- @param path string Dotted path of the undeclared key
+--- @param policy string 'error' or 'warn'
+--- @return nil
+local function _report_unknown(context, path, policy)
+  if policy == 'error' then
+    _report(context, 'error', path, 'additionalProperties', 'is not a recognised key.')
+  else
+    _report(context, 'warning', path, 'additionalProperties', 'is not a recognised key and was ignored.')
+  end
+end
+
 --- Split findings into the string arrays the public API returns.
 --- @param findings table Array of findings
 --- @return table errors Array of error strings
@@ -2285,10 +2317,8 @@ _validate_map = function(values, descriptors, base_path, context, options)
           if coerced ~= nil then
             _validate_value(coerced, options.additional, path, context)
           end
-        elseif unknown_policy == 'error' then
-          _report(context, 'error', path, 'additionalProperties', 'is not a recognised key.')
         else
-          _report(context, 'warning', path, 'additionalProperties', 'is not a recognised key and was ignored.')
+          _report_unknown(context, path, unknown_policy)
         end
       end
     end
@@ -2535,11 +2565,54 @@ function M.validate_shortcode(name, args, kwargs, entry, options)
   return _finish(context, merged)
 end
 
---- Validate Pandoc element attributes against one group of the `attributes`
---- section. Undeclared attributes are ignored by default, because a Pandoc
+--- List the spellings a field descriptor accepts: its name and its aliases.
+--- @param field string Declared name of the field
+--- @param descriptor any Field descriptor
+--- @return table spellings Array of names
+local function _spellings(field, descriptor)
+  local spellings = { field }
+  if type(descriptor) == 'table' and type(descriptor.aliases) == 'table' then
+    for _, alias in ipairs(descriptor.aliases) do
+      spellings[#spellings + 1] = alias
+    end
+  end
+  return spellings
+end
+
+--- Tell whether an earlier attribute group owns a field: under its name,
+--- under one of its aliases, or as the `replaceWith` target of its
+--- deprecation, which would forward the value into the owned field.
+--- @param claimed table|nil Set of the spellings that earlier groups accept
+--- @param field string Declared name of the field
+--- @param descriptor any Field descriptor
+--- @return boolean
+local function _is_claimed(claimed, field, descriptor)
+  if claimed == nil then
+    return false
+  end
+  for _, spelling in ipairs(_spellings(field, descriptor)) do
+    if _lookup(claimed, spelling) ~= nil then
+      return true
+    end
+  end
+  local deprecated = type(descriptor) == 'table' and descriptor.deprecated
+  return type(deprecated) == 'table' and _lookup(claimed, deprecated.replaceWith) ~= nil
+end
+
+--- Validate Pandoc element attributes against one or more groups of the
+--- `attributes` section. Group keys match without regard to case. The groups
+--- apply in the order given, and a group named twice applies once. The first
+--- group that declares a field owns it: its default and its constraints apply,
+--- and a later group skips that field, so one attribute gets at most one
+--- finding. A later field whose deprecation forwards to an owned field is
+--- skipped too, and its spellings still count as declared. Undeclared attributes are ignored by default, because a Pandoc
 --- element legitimately carries attributes from Quarto and other filters.
+--- With `unknown = 'warn'` or `'error'`, a key is reported only when no
+--- applied group declares it, under the path of the first group that applied,
+--- and nothing is reported when no group applies.
 --- @param attributes table Map of attribute values
---- @param group string Group key, such as a class, identifier or element name
+--- @param group string|table Group key, such as a class, identifier or
+---   element name, or an array of group keys, most specific first
 --- @param schema table Loaded schema
 --- @param options table|nil {unknown = 'warn'|'error'|'ignore'}
 --- @return boolean valid
@@ -2550,17 +2623,89 @@ end
 --- @usage local valid, errors, warnings, merged = M.validate_attributes(el.attributes, 'callout-note', schema)
 function M.validate_attributes(attributes, group, schema, options)
   options = options or {}
-  local descriptors = schema and schema.attributes and _lookup(schema.attributes, group) or nil
+  attributes = attributes or {}
+  local names = type(group) == 'table' and group or { group }
+  local groups = schema and schema.attributes
 
   local context = _new_context()
-  if descriptors == nil then
-    return _finish(context, attributes or {})
+  local merged = attributes
+  local applied = {}
+  local claimed
+  local first_group
+  for _, name in ipairs(names) do
+    local descriptors, group_key = _lookup_any_case(groups, name)
+    if type(descriptors) == 'table' and not applied[descriptors] then
+      applied[descriptors] = true
+      local unowned = {}
+      local skipped = {}
+      for field, descriptor in pairs(descriptors) do
+        if _is_claimed(claimed, field, descriptor) then
+          for _, spelling in ipairs(_spellings(field, descriptor)) do
+            skipped[#skipped + 1] = spelling
+          end
+        else
+          unowned[field] = descriptor
+        end
+      end
+      local group_merged, _, sources = _validate_map(merged, unowned, group_key, context, { unknown = 'ignore' })
+      merged = group_merged
+      claimed = claimed or {}
+      first_group = first_group or group_key
+      for spelling in pairs(sources) do
+        claimed[spelling] = true
+      end
+      for _, spelling in ipairs(skipped) do
+        claimed[spelling] = true
+      end
+    end
   end
 
-  local merged = _validate_map(attributes or {}, descriptors, group, context, {
-    unknown = options.unknown or 'ignore',
-  })
+  local unknown_policy = options.unknown or 'ignore'
+  if claimed and unknown_policy ~= 'ignore' then
+    for key in pairs(attributes) do
+      if not claimed[key] then
+        _report_unknown(context, first_group .. '.' .. tostring(key), unknown_policy)
+      end
+    end
+  end
+
   return _finish(context, merged)
+end
+
+--- Validate the attributes of one Pandoc element against every group of the
+--- `attributes` section that applies to it. The most specific group applies
+--- first: the group of each class of the element, in the order the element
+--- carries them, then the group named after the identifier prefix (the text
+--- before the first hyphen, so `modal` for `modal-example`), then the group
+--- named after the element type, then `_any`. A class with no group, declared
+--- in `classes` or not, adds nothing. The merging and the `unknown` policy are
+--- those of `validate_attributes` with a list of groups.
+--- @param element_type string|nil Pandoc element type, such as 'Div' or 'CodeBlock'
+--- @param classes table|nil Array of the element's classes
+--- @param identifier string|nil The element's identifier
+--- @param attributes table Map of attribute values
+--- @param schema table Loaded schema
+--- @param options table|nil {unknown = 'warn'|'error'|'ignore'}
+--- @return boolean valid
+--- @return table errors
+--- @return table warnings
+--- @return table merged
+--- @return table findings
+--- @usage local valid, errors, warnings, merged = M.validate_element(el.t, el.classes, el.identifier, el.attributes, schema)
+function M.validate_element(element_type, classes, identifier, attributes, schema, options)
+  local names = {}
+  for _, class in ipairs(classes or {}) do
+    names[#names + 1] = class
+  end
+  local prefix = type(identifier) == 'string' and identifier:match('^([^-]+)%-')
+  if prefix then
+    names[#names + 1] = prefix
+  end
+  if type(element_type) == 'string' then
+    names[#names + 1] = element_type
+  end
+  names[#names + 1] = '_any'
+  return M.validate_attributes(attributes, names, schema, options)
 end
 
 --- Validate the comment-pipe options of one code cell against the `cells`
@@ -2582,16 +2727,7 @@ function M.validate_cells(options, language, schema, opts)
   opts = opts or {}
   local entry
   if schema and type(schema.cells) == 'table' and type(language) == 'string' then
-    entry = _lookup(schema.cells, language)
-    if entry == nil then
-      local wanted = language:lower()
-      for key, candidate in pairs(schema.cells) do
-        if type(key) == 'string' and key:lower() == wanted then
-          entry = candidate
-          break
-        end
-      end
-    end
+    entry = _lookup_any_case(schema.cells, language)
   end
 
   local context = _new_context()

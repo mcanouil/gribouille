@@ -678,8 +678,12 @@ window.RevealjsA11y =
       // document is watched, because the menu, the font dialog, and the
       // transcript sit outside the deck, and a focus in one of them must clear
       // this record.
+      // Quarto 1.11.7 and later (`support.js`, `updateInertSlides`) focus the
+      // deck element itself before they make the slide that is left inert. The
+      // reader is still in the deck, so that focus keeps the record.
       landmarkFocusHandler = (event) => {
         const target = event.target;
+        if (target === revealElement) return;
         lastSlideFocus =
           target instanceof Element && target.closest(".slides section")
             ? target
@@ -1454,7 +1458,7 @@ window.RevealjsA11y =
         role: "option",
         tabindex: "0",
         "data-font": family,
-        style: "font-family: '" + family.replace(/'/g, "\\'") + "'",
+        style: "font-family: '" + family.replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'",
       });
       item.textContent = family;
       item.addEventListener("click", () => onPick(family));

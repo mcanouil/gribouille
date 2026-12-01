@@ -205,7 +205,7 @@ end
 --- Resolve a block's attributes against the schema, then take this
 --- extension's attributes off the block.
 --- The resolved values are copied into a table of their own before anything
---- is removed. checker:attributes hands back the list it was given when it
+--- is removed. checker:element hands back the list it was given when it
 --- has no schema to check against, which is a case this extension carries on
 --- through by design, and the caller would then hold the block's live
 --- attributes. Taking them off would empty the very table every reader below
@@ -215,7 +215,7 @@ end
 --- @return string|nil auto_label Label written by the language module, if any
 local function resolve_and_take(block)
   local resolved = {}
-  for key, value in pairs(checker:attributes(block.attributes, 'CodeBlock')) do
+  for key, value in pairs(checker:element(block)) do
     resolved[key] = value
   end
   return resolved, take_block_attributes(block)
@@ -224,7 +224,7 @@ end
 --- Read the block-level style override from code-window-style attribute.
 --- Returns the validated style value or nil.
 --- An unrecognised value is not warned about here: the schema check this
---- block's caller already ran (checker:attributes, group "CodeBlock") reports
+--- block's caller already ran (checker:element) reports
 --- the same mistake in its own words, and this file's own message added
 --- nothing beyond restating the fallback, which the schema check's
 --- documented policy ("no finding stops a render") already implies for every
@@ -248,7 +248,7 @@ end
 --- Both callers are now covered by a schema check that reports an
 --- unrecognised value in its own words: the "collapse" document option by
 --- checker:options (Meta, below), and the "code-window-collapse" block
---- attribute by checker:attributes on the "CodeBlock" group
+--- attribute by checker:element
 --- (read_block_collapse, below). This function used to warn again for both,
 --- restating the same enum with no remedy, legal alternative, or
 --- format-specific consequence the schema message lacks, so neither call
@@ -1022,7 +1022,7 @@ end
 --- because a plain `CodeBlock` filter entry is not format-scoped the way
 --- CONFIG.enabled or CURRENT_FORMAT are. For a Typst render, the same block
 --- is already checked once by process_typst_block through the Pandoc filter
---- above it in main.lua's filter list, so checker:attributes is called here
+--- above it in main.lua's filter list, so checker:element is called here
 --- only in the two branches that do not overlap with that pass: the
 --- disabled/unconfigured branch (where the Typst pass never runs at all,
 --- because Pandoc() returns before reaching it) and the html branch (where
@@ -1059,7 +1059,7 @@ function CodeBlock(block)
   -- switched off, below, and for a format the extension does not act on, at
   -- the end of this function.
   if not CURRENT_FORMAT or not CONFIG or not CONFIG.enabled then
-    checker:attributes(block.attributes, 'CodeBlock')
+    checker:element(block)
     block.attributes['code-window-auto-label'] = nil
     return block
   end
@@ -1134,8 +1134,8 @@ local function process_typst_block(block, next_block)
     return { block }, false, nil
   end
 
-  -- Check this block's own attributes against the CodeBlock group of the
-  -- schema before anything below reads or rewrites them, in either branch.
+  -- Check this block's own attributes against the schema before anything
+  -- below reads or rewrites them, in either branch.
   local resolved, auto_label = resolve_and_take(block)
 
   -- The output of an executed cell keeps the shape Quarto gave it, annotations

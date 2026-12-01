@@ -213,7 +213,7 @@ local function read_meta(meta)
   resolved = resolve_state(options, known)
   slide_level = tonumber(as_string(meta['slide-level'])) or tonumber(PANDOC_WRITER_OPTIONS.slide_level) or 2
   strings = language.strings(meta)
-  collect.configure(resolved, not has_runtime())
+  collect.configure(resolved, not has_runtime(), checker)
   return meta
 end
 

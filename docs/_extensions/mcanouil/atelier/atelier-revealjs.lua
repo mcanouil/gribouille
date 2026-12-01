@@ -28,14 +28,6 @@ local core = require(quarto.utils.resolve_path('workshop/core.lua'):gsub('%.lua$
 --- @type table<string, string>
 local FALLBACK_FONTS = { base = 'sans-serif', headings = 'sans-serif', monospace = 'monospace' }
 
---- The brand typography roles that set each font role.
---- @type table<string, string[]>
-local BRAND_FONT_ROLES = {
-  base = { 'base' },
-  headings = { 'headings' },
-  monospace = { 'monospace', 'monospace-block', 'monospace-inline' },
-}
-
 --- The Reveal.js, Quarto and a11y plugin properties that the theme paints
 --- from, and the token of each.
 --- @type table<string, string>
@@ -204,38 +196,20 @@ local function scheme_highlighting(scope, scheme, tokens)
   return rules
 end
 
---- Tell whether the brand of a scheme sets a font role. Quarto gives the
---- deck Sass the brand of `brand-mode` only, with no fallback to the light
---- brand, so this reads that brand only.
---- @param scheme string `light` or `dark`
---- @param role string `base`, `headings` or `monospace`
---- @return boolean
-local function brand_sets_font(scheme, role)
-  if not quarto.brand.has_mode(scheme) then
-    return false
-  end
-  for _, name in ipairs(BRAND_FONT_ROLES[role]) do
-    local typography = quarto.brand.get_typography(scheme, name)
-    if typography ~= nil and typography.family ~= nil then
-      return true
-    end
-  end
-  return false
-end
-
 --- The font declarations of the preset, for the roles that the brand does
 --- not set. A brand with a base font and no heading font gets its base font
 --- on the headings, as in HTML and Typst. Quarto gives that brand font to
---- `--r-main-font` only.
+--- `--r-main-font` only. Quarto gives the deck Sass the brand of
+--- `brand-mode` only, with no fallback to the light brand.
 --- @param scheme string `light` or `dark`
 --- @return string[]
 local function font_declarations(scheme)
   local fonts = palette.PRESET_FONTS[palette.preset(palette.painted_scheme(scheme))] or {}
   local lines = {}
   for _, role in ipairs({ 'base', 'headings', 'monospace' }) do
-    if role == 'headings' and brand_sets_font(scheme, 'base') and not brand_sets_font(scheme, 'headings') then
+    if role == 'headings' and palette.brand_sets_font(scheme, 'base') and not palette.brand_sets_font(scheme, 'headings') then
       lines[#lines + 1] = '  --atelier-font-headings: var(--r-main-font);'
-    elseif fonts[role] ~= nil and not brand_sets_font(scheme, role) then
+    elseif fonts[role] ~= nil and not palette.brand_sets_font(scheme, role) then
       lines[#lines + 1] = string.format('  --atelier-font-%s: "%s", %s;', role, fonts[role], FALLBACK_FONTS[role])
     end
   end

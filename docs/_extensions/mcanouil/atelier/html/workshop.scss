@@ -637,7 +637,7 @@ $_atelier-icon-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/20
 }
 
 // Code Window reads its surfaces from the two variables.
-html .code-with-filename.atelier-terminal {
+html .code-with-filename:has(pre.atelier-terminal) {
   --code-window-bg: var(--atelier-terminal-bg);
   --code-window-title-bg: var(--atelier-terminal-bg);
 

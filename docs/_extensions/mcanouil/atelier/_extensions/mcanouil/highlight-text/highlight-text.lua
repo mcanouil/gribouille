@@ -38,7 +38,7 @@ local ATTRIBUTE_SPELLINGS = {
 ---
 --- The `styles` option is checked once from the `Meta` pass, and the
 --- `attributes` section per element. The schema's attribute group is `_any`,
---- which every element takes, so no group is named here.
+--- which every element takes, so the element type and classes pick it up.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -1110,7 +1110,7 @@ local function highlight(span)
   -- Checked before the styles are applied and the aliases are stripped, so the
   -- schema sees what the document wrote on the element. A style value was
   -- already checked once from the `Meta` pass.
-  local checked = checker:attributes(span.attributes)
+  local checked = checker:element(span)
   apply_styles(span)
   local colour, bg_colour, border_colour, border_style = get_colour_attributes(span.attributes)
   local opacity = parse_opacity(span.attributes['opacity'])
@@ -1160,7 +1160,7 @@ end
 --- @param div table The div element from the document
 --- @return table The modified div or div content with appropriate styling
 local function highlight_block(div)
-  checker:attributes(div.attributes)
+  checker:element(div)
   apply_styles(div)
   local colour, bg_colour, border_colour, border_style = get_colour_attributes(div.attributes)
   local opacity = parse_opacity(div.attributes['opacity'])

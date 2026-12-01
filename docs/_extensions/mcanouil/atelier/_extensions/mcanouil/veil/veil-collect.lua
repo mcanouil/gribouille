@@ -44,7 +44,7 @@ M.collected = { used = {}, ids = {} }
 
 --- The resolved state and whether the format removes hidden content.
 --- @type table
-local context = { resolved = nil, static = false }
+local context = { resolved = nil, static = false, checker = nil }
 
 -- ============================================================================
 -- HELPER FUNCTIONS (PRIVATE)
@@ -106,11 +106,18 @@ end
 
 --- Read the groups of a veiled element and record them as used.
 --- @param attr table The element, or its `Attr` for a callout
+--- @param kind string The Pandoc type of the element
 --- @return table|nil groups The groups, or nil when the element has no class `veil`
-local function read_veil(attr)
+local function read_veil(attr, kind)
   if not helpers.has_class(attr.classes, VEIL_CLASS) then
     return nil
   end
+  context.checker:element({
+    t = kind,
+    classes = attr.classes,
+    identifier = attr.identifier,
+    attributes = attr.attributes,
+  })
   local groups = M.parse_groups(attr.attributes[GROUP_ATTRIBUTE])
   for _, name in ipairs(groups) do
     M.collected.used[name] = true
@@ -137,7 +144,7 @@ end
 --- @param content any The content of the element
 --- @return table|nil result `{}` to remove the element, or the element
 local function handle(el, attr, content)
-  local groups = read_veil(attr)
+  local groups = read_veil(attr, el.t)
   if groups == nil then
     return nil
   end
@@ -174,7 +181,7 @@ end
 --- Write the runtime markup on a veiled header, or, in a static format, mark
 --- a hidden header. The `Blocks` handler removes the section of a marked header.
 local function on_header(el)
-  local groups = read_veil(el)
+  local groups = read_veil(el, el.t)
   if groups == nil then
     return nil
   end
@@ -264,7 +271,9 @@ end
 --- Set the resolved state and the kind of format before the handlers run.
 --- @param resolved table The resolved state of `veil-state.lua`
 --- @param static boolean True when the format removes hidden content
-function M.configure(resolved, static)
+--- @param checker table The schema checker that checks the attributes of a veiled element
+function M.configure(resolved, static, checker)
+  context.checker = checker
   context.resolved = resolved
   context.static = static
 end

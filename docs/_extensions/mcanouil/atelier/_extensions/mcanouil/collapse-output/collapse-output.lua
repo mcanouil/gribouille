@@ -89,7 +89,7 @@ reset_config()
 --- Deliberately wider than the schema's own boolean coercion, which accepts
 --- only 'true'/'false': this parser also accepts 'yes'/'no' and '1'/'0', and
 --- stays the source of every boolean value this filter reads, attribute or
---- option, whatever `checker:attributes`/`checker:options` reports about the
+--- option, whatever `checker:element`/`checker:options` reports about the
 --- same value.
 --- @param value any Raw metadata value (Pandoc Inlines, boolean, string, nil).
 --- @return boolean|nil True/false when parseable, nil when value is empty.
@@ -414,15 +414,13 @@ local function process_div(div)
     return nil
   end
 
-  -- Validate this Div's attributes against the `_any` group before any of
-  -- them are read below (`should_fold_cell`, `should_open`,
-  -- `wrap_with_details`) or written back (`annotate_for_javascript`), so an
-  -- invalid value is named once. `output-fold` declares a schema default, so
-  -- the merged table this returns carries that default for a Div that never
-  -- wrote the attribute; nothing here reads that merged table as a VALUE,
-  -- only `parse_boolean` on the raw attribute does, so a Div's own
-  -- `collapse-all-outputs` fallback is never shadowed by the schema default.
-  checker:attributes(div.attributes, nil)
+  -- Validate this Div's attributes before any of them are read below
+  -- (`should_fold_cell`, `should_open`, `wrap_with_details`) or written back
+  -- (`annotate_for_javascript`), so an invalid value is named once. Nothing
+  -- here reads the merged table this returns as a VALUE: only `parse_boolean`
+  -- on the raw attribute does, so a Div's own `collapse-all-outputs`
+  -- fallback is never shadowed by a schema default.
+  checker:element(div)
 
   if not should_fold_cell(div) then
     return nil

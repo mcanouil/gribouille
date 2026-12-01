@@ -317,13 +317,12 @@ local function process_pandoc(doc)
     if original_level == MIN_LEVEL then
       has_level_one = true
     end
-    -- Validates the whole Header group in one call, and merges in the
-    -- schema's own `default:` for every attribute this element did not
-    -- write. That merge is exactly why each read below tests the RAW
-    -- attribute for presence first: the merged table cannot tell "the
-    -- document wrote the default" from "the document wrote nothing", and
-    -- only the latter may fall back to the document-level option.
-    local resolved = checker:attributes(header.attributes, 'Header') or {}
+    -- Checks every attribute group that applies to the heading in one call.
+    -- The schema gives `offset-headings-by` a `default:`, so the merged table
+    -- cannot tell a written 0 from an absent attribute. That is why each read
+    -- below tests the RAW attribute for presence first: only an attribute the
+    -- document wrote may override the document-level option.
+    local resolved = checker:element(header) or {}
 
     local raw_offset = header.attributes[OFFSET_ATTRIBUTE]
     local raw_recursive = header.attributes[RECURSIVE_ATTRIBUTE]
@@ -340,7 +339,7 @@ local function process_pandoc(doc)
       if raw_recursive == nil then
         recursive = document_recursive
       else
-        -- The schema, via checker:attributes above, still validates and
+        -- The schema, via checker:element above, still validates and
         -- reports a non-boolean spelling here, but the VALUE stays
         -- parse_boolean's own, wider than the schema's true/false-only
         -- coercion: "yes" and "1" have always cascaded, and a parser wider
@@ -352,7 +351,7 @@ local function process_pandoc(doc)
 
       local max_level = document_max_level
       if raw_max_level ~= nil then
-        -- A non-integer value is named once, by the checker:attributes call
+        -- A non-integer value is named once, by the checker:element call
         -- above; an integer below 1 still gets clamp_max_level_with_warning's
         -- own message below, because that one names the resulting clamped
         -- value, which the schema's message does not.
@@ -367,7 +366,7 @@ local function process_pandoc(doc)
 
       local depth = document_cascade_depth
       if raw_cascade_depth ~= nil then
-        -- A value the schema rejects is named once, by the checker:attributes
+        -- A value the schema rejects is named once, by the checker:element
         -- call above; no extension-side echo is added here.
         local resolved_depth = resolved[DEPTH_ATTRIBUTE]
         if type(resolved_depth) == 'number' then
@@ -377,7 +376,7 @@ local function process_pandoc(doc)
 
       if offset == nil then
         -- A value the schema rejects is named once, by the
-        -- checker:attributes call above; no extension-side echo is added
+        -- checker:element call above; no extension-side echo is added
         -- here.
         header.level = clamp_level(original_level + document_offset, document_max_level)
         cascade = nil

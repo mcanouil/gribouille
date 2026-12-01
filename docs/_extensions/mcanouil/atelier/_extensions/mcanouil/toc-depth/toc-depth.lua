@@ -117,7 +117,7 @@ end
 --- An explicit toc-depth attribute always overrides the document-wide default.
 --- When toc-depth is 0, the header is hidden from the TOC and unnumbered.
 local function process_header(elem)
-  local toc_depth = get_toc_depth_from_attributes(checker:attributes(elem.attributes, 'Header'))
+  local toc_depth = get_toc_depth_from_attributes(checker:element(elem))
 
   if is_parent and not toc_depth and elem.level <= reference_level then
     is_parent = false

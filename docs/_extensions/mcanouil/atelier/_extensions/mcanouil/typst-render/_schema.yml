@@ -108,8 +108,9 @@ options:
     description: "Summary text for the code-fold <details> block, rendered as Markdown (HTML output only)."
   code-line-numbers:
     type: [boolean, string]
+    pattern: "^(true|false|[0-9][0-9,| -]*)$"
     default: false
-    description: "Highlight lines of the echoed source. Use a string like '1|3-4' for progressive line highlighting in Reveal.js (steps separated by '|', ranges with '-', sets with ','). Requires echo: true."
+    description: "Highlight lines of the echoed source. Use a quoted string like \"1|3-4\" for progressive line highlighting in Reveal.js (steps separated by '|', ranges with '-', sets with ','). Requires echo: true."
   eval:
     type: boolean
     default: true
@@ -224,7 +225,8 @@ cells:
         description: "Summary text for the code-fold <details> block, rendered as Markdown (HTML output only)."
       code-line-numbers:
         type: [boolean, string]
-        description: "Highlight lines of the echoed source. Use a string like '1|3-4' for progressive line highlighting in Reveal.js (steps separated by '|', ranges with '-', sets with ','). Requires echo: true."
+        pattern: "^(true|false|[0-9][0-9,| -]*)$"
+        description: "Highlight lines of the echoed source. Use a quoted string like \"1|3-4\" for progressive line highlighting in Reveal.js (steps separated by '|', ranges with '-', sets with ','). Requires echo: true."
       eval:
         type: boolean
         description: "Compile this block to image."
