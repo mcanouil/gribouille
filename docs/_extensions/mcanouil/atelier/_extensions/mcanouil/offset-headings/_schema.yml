@@ -57,7 +57,6 @@ attributes:
         - -1
     offset-headings-recursive:
       type: boolean
-      default: true
       title: Cascade to descendants
       description: "When true, the offset cascades to every descendant heading until a sibling or ancestor stops it, and a heading inside a nested block such as a div stops it only inside that block; defaults to the document-level recursive option."
     offset-headings-max-level:
@@ -70,7 +69,6 @@ attributes:
         - 6
     offset-headings-depth:
       type: integer
-      default: 0
       title: Cascade depth limit
       description: "Bounds how many descendant heading levels inherit the cascade, relative to this heading's original level; a value of 0 means unlimited depth. Defaults to the document-level depth option."
       examples:

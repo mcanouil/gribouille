@@ -1,6 +1,6 @@
 title: Code Window
 author: Mickaël Canouil
-version: 1.10.3
+version: 1.10.4
 quarto-required: ">=1.10.19"
 contributes:
   filters:
@@ -8,5 +8,5 @@ contributes:
       path: main.lua
     - at: post-render
       path: post-render.lua
-source: mcanouil/quarto-code-window@1.10.3
+source: mcanouil/quarto-code-window@1.10.4
 source-type: github

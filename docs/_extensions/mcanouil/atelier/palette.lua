@@ -837,6 +837,36 @@ M.PRESET_FONTS = {
   terminal = { base = 'JetBrains Mono', headings = 'JetBrains Mono', monospace = 'JetBrains Mono' },
 }
 
+--- The brand typography roles that set each font role.
+--- @type table<string, string[]>
+local BRAND_FONT_ROLES = {
+  base = { 'base' },
+  headings = { 'headings' },
+  monospace = { 'monospace', 'monospace-block', 'monospace-inline' },
+}
+
+--- Tell whether the brand of a scheme sets a font role, so that the font of
+--- the preset gives way to it. Reads the brand of that scheme only, with no
+--- fallback to the light brand.
+--- @param scheme string `light` or `dark`
+--- @param role string `base`, `headings` or `monospace`
+--- @param exact boolean|nil Read only the brand role named `role`. In HTML,
+---   `monospace-block` and `monospace-inline` set code blocks or inline code
+---   only, and the rest of the page keeps the `monospace` font.
+--- @return boolean
+function M.brand_sets_font(scheme, role, exact)
+  if not quarto.brand.has_mode(scheme) then
+    return false
+  end
+  for _, name in ipairs(exact and { role } or BRAND_FONT_ROLES[role]) do
+    local typography = quarto.brand.get_typography(scheme, name)
+    if typography ~= nil and typography.family ~= nil then
+      return true
+    end
+  end
+  return false
+end
+
 --- The shape of the workshop blocks of one preset, in CSS px, for every
 --- format: the corner radius of a block and the width of the start bar of a
 --- checkpoint. The terminal preset has square blocks.

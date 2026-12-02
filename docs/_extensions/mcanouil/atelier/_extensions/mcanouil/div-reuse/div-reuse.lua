@@ -382,7 +382,7 @@ end
 --- @return pandoc.Div The div with replaced content or the original div
 local function replace_divs(el)
   --- @type table<string, any> The div's own attributes, resolved against the schema
-  local resolved = checker:attributes(el.attributes, nil) or {}
+  local resolved = checker:element(el) or {}
   if not resolved['reuse'] then return el end
 
   --- @type string The identifier of the div to reuse

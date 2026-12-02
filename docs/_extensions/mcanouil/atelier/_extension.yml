@@ -1,6 +1,6 @@
 title: Atelier
 author: Mickaël Canouil
-version: 0.16.1
+version: 0.16.2
 quarto-required: ">=1.12.1"
 contributes:
   project:
@@ -239,6 +239,9 @@ contributes:
       height: 720
       slide-number: c/t
       progress: true
+      # codefrag shows each note by a click on its marker, and Quarto adds the
+      # click handler only with `select` (the schema default is `below`).
+      code-annotations: select
       # The colours come from `atelier-revealjs.lua`, which writes the
       # `--atelier-*` tokens of `palette.lua`: Quarto gives the deck Sass no
       # brand defaults, so the Sass cannot read the preset.
@@ -255,7 +258,9 @@ contributes:
         - path: bundled/cascade.lua
           at: pre-ast
         - bundled/codefrag.lua
+        - path: bundled/tabset.lua
+          at: pre-ast
         - path: atelier-revealjs.lua
           at: post-quarto
-source: mcanouil/quarto-atelier@0.16.1
+source: mcanouil/quarto-atelier@0.16.2
 source-type: registry

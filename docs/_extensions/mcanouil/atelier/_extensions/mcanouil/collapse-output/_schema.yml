@@ -38,8 +38,7 @@ attributes:
   _any:
     output-fold:
       type: boolean
-      default: false
-      description: "Wrap cell output in a collapsible details element."
+      description: "Wrap cell output in a collapsible details element. Unset, the cell follows 'collapse-all-outputs'."
     output-summary:
       type: string
       description: "Summary text shown on the collapsed output toggle, taking precedence over both `summaries` and `summary-template`. Unset, the summary comes from `summaries` for the detected output type, then from `summary-template`."

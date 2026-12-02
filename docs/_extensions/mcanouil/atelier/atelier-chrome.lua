@@ -126,29 +126,63 @@ local function resolve_labels()
   return labels
 end
 
---- Font files to preload, by the base font of a preset: the faces of the
---- body text in the announcement bar and the navbar.
---- @type table<string, table<integer, string>>
-local PRELOAD_FILES = {
-  ['Atkinson Hyperlegible Next'] = { 'AtkinsonHyperlegibleNext-Regular', 'AtkinsonHyperlegibleNext-Bold' },
-  ['JetBrains Mono'] = { 'jetbrains-mono-latin-wght-normal' },
+--- Font files to preload, by font family: the regular and the bold face.
+--- A base font takes both, for the body text in the announcement bar and
+--- the navbar. A monospace font takes the regular face on every page, for
+--- the code, the version pill and the workshop badges that most pages have,
+--- and the bold face on a page with code, where the highlighting themes use
+--- it for some tokens. JetBrains Mono is one variable file.
+--- @type table<string, { regular: string, bold: string|nil }>
+local PRELOAD_FACES = {
+  ['Atkinson Hyperlegible Next'] = {
+    regular = 'AtkinsonHyperlegibleNext-Regular',
+    bold = 'AtkinsonHyperlegibleNext-Bold',
+  },
+  ['Atkinson Hyperlegible Mono'] = {
+    regular = 'AtkinsonHyperlegibleMono-Regular',
+    bold = 'AtkinsonHyperlegibleMono-Bold',
+  },
+  ['JetBrains Mono'] = { regular = 'jetbrains-mono-latin-wght-normal' },
 }
 
---- Preload links for the base font of the preset of each colour scheme,
---- unless the brand sets a base font for that scheme. A face that arrives
---- after the first paint can change where the announcement text wraps, which
---- changes the height of the header and moves the page content.
+--- The font files to preload for one colour scheme.
+--- @param scheme string `light` or `dark`
+--- @param has_code boolean Whether the page has a code block
+--- @return table<integer, string> The file names without the `.woff2` extension
+local function preload_files(scheme, has_code)
+  local fonts = palette.PRESET_FONTS[palette.preset(palette.painted_scheme(scheme))] or {}
+  local files = {}
+  local base = not palette.brand_sets_font(scheme, 'base') and PRELOAD_FACES[fonts.base]
+  if base then
+    table.insert(files, base.regular)
+    if base.bold then
+      table.insert(files, base.bold)
+    end
+  end
+  local monospace = not palette.brand_sets_font(scheme, 'monospace', true) and PRELOAD_FACES[fonts.monospace]
+  if monospace then
+    table.insert(files, monospace.regular)
+    if has_code and monospace.bold then
+      table.insert(files, monospace.bold)
+    end
+  end
+  return files
+end
+
+--- Preload links for the base and monospace fonts of the preset of each
+--- colour scheme, unless the brand sets that font for the scheme. A face that
+--- arrives after the first paint moves the text that uses it: the
+--- announcement text can wrap at another place, which changes the height of
+--- the header, and the glyphs of a code line move inside the line.
 --- Quarto writes the path of a dependency stylesheet relative to each page,
 --- and its `rel` attribute is replaced by the `rel` of `attribs`.
+--- @param has_code boolean Whether the page has a code block
 --- @return table<integer, table> The `stylesheets` entries of the preloads
-local function preload_stylesheets()
+local function preload_stylesheets(has_code)
   local entries = {}
   local seen = {}
   for _, scheme in ipairs({ 'light', 'dark' }) do
-    local brand = quarto.brand.has_mode(scheme) and quarto.brand.get_typography(scheme, 'base')
-    local fonts = palette.PRESET_FONTS[palette.preset(palette.painted_scheme(scheme))] or {}
-    local files = not (brand and brand.family) and PRELOAD_FILES[fonts.base] or {}
-    for _, file in ipairs(files) do
+    for _, file in ipairs(preload_files(scheme, has_code)) do
       if not seen[file] then
         seen[file] = true
         local entry = font_entry(file)
@@ -173,10 +207,24 @@ local function add_fonts(stylesheets)
   })
 end
 
---- Add the options block to the head.
---- @param meta table The document metadata
+--- Whether a document has a code block.
+--- @param doc table The document
+--- @return boolean
+local function has_code_block(doc)
+  local found = false
+  doc.blocks:walk({
+    CodeBlock = function()
+      found = true
+    end,
+  })
+  return found
+end
+
+--- Add the options block and the fonts to the head.
+--- @param doc table The document
 --- @return nil
-local function publish_options(meta)
+local function publish_options(doc)
+  local meta = doc.meta
   if quarto.doc.is_format('revealjs') then
     add_fonts({})
     return nil
@@ -185,7 +233,7 @@ local function publish_options(meta)
     return nil
   end
   -- Every page ships the font files of all presets, because a project can also set the preset in its own Sass, which Lua cannot read. The browser downloads a face only when a stylesheet names it or a preload link asks for it.
-  add_fonts(preload_stylesheets())
+  add_fonts(preload_stylesheets(has_code_block(doc)))
   local options = { labels = resolve_labels(), version = read_version(meta), title = logo.site_title() }
   -- With a light and a dark logo, Quarto drops `logo-alt` and writes `alt=""`
   -- on both images. The options carry each logo with its `logo-alt` for
@@ -321,5 +369,5 @@ local function mark_hero_images(div)
 end
 
 return {
-  { Meta = publish_options, CodeBlock = copy_line_spec, Div = mark_hero_images },
+  { Pandoc = publish_options, CodeBlock = copy_line_spec, Div = mark_hero_images },
 }

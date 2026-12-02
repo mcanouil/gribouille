@@ -152,29 +152,23 @@ local function get_shift(meta)
 end
 
 --- Parse a per-heading `cascade-depth` attribute as a non-negative integer.
---- Returns `nil` when the attribute is absent. Emits a warning and returns
---- `nil` when the value is not a non-negative integer.
+--- Returns `nil` when the attribute is absent or the schema check rejected it,
+--- which reports its type once.
 --- @param header pandoc.Header The heading.
 --- @return integer|nil The parsed depth, or `nil` to fall back to the
 ---   document-level setting.
 local function read_heading_depth(header)
-  local resolved = checker:attributes(header.attributes, nil) or {}
+  local resolved = checker:element(header) or {}
   local written = header.attributes[DEPTH_ATTRIBUTE]
   header.attributes[DEPTH_ATTRIBUTE] = nil
   if written == nil then
     return nil
   end
   local value = resolved[DEPTH_ATTRIBUTE]
-  local parsed = type(value) == 'number' and value or nil
-  if parsed == nil or parsed < 0 or parsed ~= math.floor(parsed) then
-    log.log_warning(
-      EXTENSION_NAME,
-      'Ignoring non-integer "' .. DEPTH_ATTRIBUTE .. '" on heading "'
-        .. pandoc.utils.stringify(header.content) .. '": "' .. written .. '".'
-    )
+  if type(value) ~= 'number' or value < 0 or value ~= math.floor(value) then
     return nil
   end
-  return parsed
+  return value
 end
 
 --- Detect the effective slide level in AST coordinates.
