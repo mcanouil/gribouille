@@ -43,6 +43,8 @@
 ///
 /// \@returns Layer dictionary consumed by \@plot.
 ///
+/// The layer counts rows along `x`. A mapping with only a discrete `y` stops with an error; map the category to `x` and add \@coord-flip for horizontal bars.
+///
 /// \@examples Plain count of rows per category.
 /// ```
 /// //| alt: "Bar chart of row counts per category (a, b, c) on the x axis with count on the y axis."

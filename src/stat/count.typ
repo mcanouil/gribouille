@@ -4,6 +4,7 @@
 ///! one row per level with the count as y.
 
 #import "../utils/summaries.typ": read-weight
+#import "../utils/errors.typ": check
 #import "../utils/aes-resolve.typ": stat-output-mapping
 #import "../utils/types.typ": MISSING-KEY, axis-discrete, is-missing, level-key
 
@@ -67,6 +68,22 @@
     none
   }
   if x-col == none {
+    // A discrete `y` alone would be dropped with the rows: say why, since the
+    // empty panel gives no hint.
+    let y-col = if mapping != none { mapping.at("y", default: none) } else {
+      none
+    }
+    check(
+      y-col == none or not axis-discrete(
+        params.at("discrete", default: none),
+        "y",
+        data,
+        y-col,
+      ),
+      "stat-count",
+      "a discrete `y` alone has no `x` to count along",
+      hint: "Map the category to `x`, then add `coord-flip()` for horizontal bars, for example `aes(x: \"g\")` with `coord-flip()`.",
+    )
     return (
       data: (),
       mapping: stat-output-mapping(mapping, (y: "_count")),
