@@ -123,13 +123,14 @@
 ///
 /// \@returns The dodge `width`, or `none` when the position is not dodge.
 #let dodge-width(position) = {
+  let default = position-dodge().params.width
   if type(position) == str {
-    if position == "dodge" { 0.9 } else { none }
+    if position == "dodge" { default } else { none }
   } else if (
     type(position) == dictionary
       and position.at("name", default: none) == "dodge"
   ) {
-    position.at("params", default: (:)).at("width", default: 0.9)
+    position.at("params", default: (:)).at("width", default: default)
   } else { none }
 }
 

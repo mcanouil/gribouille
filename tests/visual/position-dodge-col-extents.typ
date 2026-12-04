@@ -4,7 +4,8 @@
 // Each panel has bars at x = 1, 2, and 3, two groups per x, and no x
 // expansion, so the outer edge of the first and last bars sits on the panel
 // border. Top left: default dodge. Top right: `position-dodge(width: 0.5)`,
-// so the slots span half of each gap while the bars keep `width: 0.9`.
+// so the slot centres span half of each gap while each bar keeps its share
+// of `width: 0.9`, and the two bars of one x overlap, as in ggplot2.
 // Bottom left: per-row widths 0.3 and 0.7, which fill the whole gap. Bottom
 // right: per-row widths 0.2 and 0.3, which pack from the left edge of the
 // gap, so the right border stops at the last bar.
