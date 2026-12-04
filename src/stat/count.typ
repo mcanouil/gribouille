@@ -74,12 +74,13 @@
       none
     }
     check(
-      y-col == none or not axis-discrete(
-        params.at("discrete", default: none),
-        "y",
-        data,
-        y-col,
-      ),
+      y-col == none
+        or not axis-discrete(
+          params.at("discrete", default: none),
+          "y",
+          data,
+          y-col,
+        ),
       "stat-count",
       "a discrete `y` alone has no `x` to count along",
       hint: "Map the category to `x`, then add `coord-flip()` for horizontal bars, for example `aes(x: \"g\")` with `coord-flip()`.",

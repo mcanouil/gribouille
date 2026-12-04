@@ -8,6 +8,7 @@
 
 ### Changes
 
+- fix: With `repel: true`, `geom-text()`, `geom-label()`, and `geom-typst()` start each label at its `nudge-x`/`nudge-y` position and keep the connector and arrow back to the data point. (#418)
 - fix: `geom-bar()` with only a discrete `y` fails and names the fix, where it used to draw an empty panel. Map the category to `x` and add `coord-flip()` for horizontal bars. (#416)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
