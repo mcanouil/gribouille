@@ -44,7 +44,9 @@
 /// \@param vjust Where each row's `y` sits in its stacked segment, from `0`
 ///   (bottom edge) to `1` (top edge, default). `0.5` centres a
 ///   \@geom-text or \@geom-label mark on its segment. The segment edges
-///   `ymin` and `ymax`, and so the bars, do not move.
+///   `ymin` and `ymax` do not move, so \@geom-col bars stay put. A layer that
+///   draws from `y`, such as \@geom-area, changes shape, so use `vjust` on
+///   text and label layers only.
 ///
 /// \@returns Position dictionary with `name: "stack"`, consumed by \@plot.
 ///
