@@ -156,8 +156,9 @@
   ) { return }
   if user-axes(ctx) == none { return }
 
-  let theme-colour = resolve-geom-colour(resolve-geom-defaults(ctx.theme))
-  let font = resolve-geom-defaults(ctx.theme).font
+  let g-defaults = resolve-geom-defaults(ctx.theme)
+  let theme-colour = resolve-geom-colour(g-defaults)
+  let font = g-defaults.font
   let dodge = dodge-geometry(ctx, layer)
   let resolve-shape = make-shape-resolver(layer, mapping, ctx)
 
