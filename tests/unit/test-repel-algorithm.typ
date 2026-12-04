@@ -56,4 +56,15 @@
 )
 #assert(three.len() == 3)
 
+// A nudged start sets where the spring pulls: a lone label clear of every
+// anchor stays at its start, not on its anchor.
+#let nudged = repel(
+  ((0, 0),),
+  ((w: 1, h: 0.4),),
+  starts: ((-3, 2),),
+  params: (seed: 1, max-iter: 200),
+)
+#assert(_approx(nudged.at(0).at(0), -3, eps: 0.05))
+#assert(_approx(nudged.at(0).at(1), 2, eps: 0.05))
+
 empty repel tests passed.

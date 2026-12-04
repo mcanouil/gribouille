@@ -84,13 +84,13 @@
 ///
 /// \@param box-padding Extra cm padding added around each measured box when routing connectors.
 ///
-/// \@param repel Repel boxes off each other (and off their anchor points) via an iterative force-based layout, ggrepel-style. Pair with `segment: true` to keep the visual link to each anchor.
+/// \@param repel Repel boxes off each other (and off their anchor points) via an iterative force-based layout, ggrepel-style. Each box starts at its nudged position, so `nudge-x` and `nudge-y` still apply. Pair with `segment: true` to keep the visual link to each anchor.
 ///
 /// \@param point-padding Minimum clearance (cm) between a box and any anchor point when `repel` is on.
 ///
 /// \@param max-iter Maximum number of repulsion iterations.
 ///
-/// \@param force-pull Strength of the spring pull that keeps each box near its anchor.
+/// \@param force-pull Strength of the spring pull that keeps each box near its nudged position, or near its anchor without a nudge.
 ///
 /// \@param force-push Strength of the repulsion between overlapping boxes.
 ///
