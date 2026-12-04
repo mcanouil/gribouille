@@ -8,7 +8,7 @@
 
 ### Changes
 
-- fix: `geom-bar()` with only a discrete `y` fails and names the fix, where it used to draw an empty panel. Map the category to `x` and add `coord-flip()` for horizontal bars. (#PR)
+- fix: `geom-bar()` with only a discrete `y` fails and names the fix, where it used to draw an empty panel. Map the category to `x` and add `coord-flip()` for horizontal bars. (#416)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
 ## 0.9.0 (2026-11-19)
