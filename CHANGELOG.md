@@ -8,6 +8,8 @@
 
 ### Changes
 
+- feat: `position-stack(vjust:)` places the `y` of each row inside its stacked segment, so `vjust: 0.5` centres `geom-text()` and `geom-label()` marks on the bars. (#415)
+- feat: `position-beeswarm(method: "center", boundary:)` puts a bin edge at a chosen value, so `boundary: 0` keeps negative and positive values out of one stack. (#415)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
 ## 0.9.0 (2026-11-19)
