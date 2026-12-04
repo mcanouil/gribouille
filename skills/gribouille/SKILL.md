@@ -358,7 +358,7 @@ Legend swatches render the pattern:
 - `theme-void()` has no plot inset, so the title and caption touch the edge.
   Use `theme-void(plot-background: element-rect())`.
 - Give `height` a fixed length unless the container has a set height.
-- `geom-col` and `geom-bar` with a discrete `y` fail with an error.
+- `geom-col` with a mapped `x` and a discrete `y` fails with an error, and `geom-bar` fails when a discrete `y` is the only positional mapping.
   For horizontal bars, use a discrete `x` and `coord-flip()`.
 - A layer with its own `data` that lacks the inherited `x` and `y` columns draws nothing, with no error.
   Give the layer its own `x` and `y` mapping, or use `inherit-aes: false` with a full mapping.
