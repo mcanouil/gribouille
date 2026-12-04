@@ -1,8 +1,8 @@
 // Force-based label repulsion used when a text/label/typst geom sets
-// `repel: true`. Pure function: takes anchors and measured label boxes
-// (canvas-cm) plus tuning parameters, returns one `(dx, dy)` offset per
-// row that pushes labels apart while keeping them tethered to their
-// anchor by a spring pull.
+// `repel: true`. Pure function: takes anchors, the nudged label starts and
+// measured label boxes (canvas-cm) plus tuning parameters, returns one
+// `(dx, dy)` offset per row from its anchor. Labels are pushed apart and off
+// the anchors while a spring pulls each one back to its start, as in ggrepel.
 //
 // Determinism matters so Typst's incremental compile does not jitter
 // labels across runs.
@@ -23,14 +23,14 @@
 // to act on from the first iteration.
 #let DEG-RAD = calc.pi / 180
 
-#let _init-centres(anchors, seed, jitter) = {
+#let _init-centres(starts, seed, jitter) = {
   let out = ()
-  for i in range(anchors.len()) {
+  for i in range(starts.len()) {
     let theta = (i * 137.508 + seed * 73.0) * DEG-RAD
     let dx = jitter * calc.cos(theta)
     let dy = jitter * calc.sin(theta)
-    let (ax, ay) = anchors.at(i)
-    out.push((ax + dx, ay + dy))
+    let (sx, sy) = starts.at(i)
+    out.push((sx + dx, sy + dy))
   }
   out
 }
@@ -39,7 +39,7 @@
 // from immutable label sizes plus `box-padding`. Returns the new
 // centres array and the cumulative squared displacement so the caller
 // can detect convergence.
-#let _step(centres, anchors, half, params) = {
+#let _step(centres, anchors, starts, half, params) = {
   let n = centres.len()
   let forces = range(n).map(_ => (0.0, 0.0))
   let boxes = range(n).map(i => {
@@ -50,9 +50,9 @@
 
   for i in range(n) {
     let (cx, cy) = centres.at(i)
-    let (ax, ay) = anchors.at(i)
-    let fx = (ax - cx) * params.force-pull
-    let fy = (ay - cy) * params.force-pull
+    let (sx, sy) = starts.at(i)
+    let fx = (sx - cx) * params.force-pull
+    let fy = (sy - cy) * params.force-pull
 
     for j in range(n) {
       if j == i { continue }
@@ -147,20 +147,22 @@
 }
 
 // Run the repulsion loop and return per-row `(dx, dy)` offsets relative
-// to each anchor.
-#let repel(anchors, sizes, params: (:)) = {
+// to each anchor. `starts` holds the nudged label centres; `none` starts
+// every label on its anchor.
+#let repel(anchors, sizes, starts: none, params: (:)) = {
   let p = merge-params(params)
   let n = anchors.len()
+  let starts = if starts == none { anchors } else { starts }
   let half = sizes.map(s => (
     s.w / 2 + p.box-padding,
     s.h / 2 + p.box-padding,
   ))
-  let centres = _init-centres(anchors, p.seed, p.jitter)
+  let centres = _init-centres(starts, p.seed, p.jitter)
   // Per-label convergence threshold so the early exit fires once every
   // label is moving below ~3% of `step-cap` per iteration.
   let eps-sq = p.epsilon * p.epsilon * n
   for _ in range(p.max-iter) {
-    let next = _step(centres, anchors, half, p)
+    let next = _step(centres, anchors, starts, half, p)
     centres = next.centres
     if next.total-sq < eps-sq { break }
   }
