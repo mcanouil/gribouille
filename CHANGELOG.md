@@ -8,8 +8,8 @@
 
 ### Changes
 
-- fix: `geom-pointrange()` honours the `shape` aesthetic and the `shape` argument, where it drew a filled circle for every group. (#PR)
-- fix: `geom-dotplot()` under `coord-radial(theta: "y")` sizes its dots from the bin width, where they drew several times too wide. (#PR)
+- fix: `geom-pointrange()` honours the `shape` aesthetic and the `shape` argument, where it drew a filled circle for every group. (#419)
+- fix: `geom-dotplot()` under `coord-radial(theta: "y")` sizes its dots from the bin width, where they drew several times too wide. (#419)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
 ## 0.9.0 (2026-11-19)
