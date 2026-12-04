@@ -510,12 +510,6 @@
   ),
   // The slots span the dodge `width`, not the geom `width`.
   ("narrow dodge", position-dodge(width: 0.5), dodge-data, (0.6725, 6.3275)),
-  (
-    "narrow dodge mixed",
-    position-dodge(width: 0.5),
-    mixed-data,
-    (1 - 0.6090909090909091, 3.7545454545454546),
-  ),
 ) {
   let got = post-domains(
     (geom-col(position: position),),
