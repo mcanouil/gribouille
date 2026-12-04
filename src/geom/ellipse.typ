@@ -18,7 +18,7 @@
 // an ellipse with semi-axes `(a, b)` and major-axis rotation `theta` is used,
 // not `max(|a|, |b|)`, which inflates the box by an order of magnitude when
 // the units differ between the axes (for example mm against g).
-#let _extents(params, mapping, data) = {
+#let _extents(params, mapping, data, _) = {
   let none-ext = (x: none, y: none)
   let x0-col = mapping.at("x0", default: none)
   let y0-col = mapping.at("y0", default: none)

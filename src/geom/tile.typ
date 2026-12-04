@@ -23,7 +23,7 @@
 // Outer edges of the drawn tiles, `(lo, hi)` per position axis, or `none`
 // for an axis with no numeric centre. A row is skipped when its width or
 // height is missing, the same as in `draw`.
-#let _extents(params, mapping, data) = {
+#let _extents(params, mapping, data, _) = {
   let col(key) = mapping-ref-col(mapping.at(key, default: none))
   let (x-col, y-col) = (col("x"), col("y"))
   if x-col == none or y-col == none { return (x: none, y: none) }

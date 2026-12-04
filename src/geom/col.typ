@@ -10,7 +10,9 @@
 #import "../position/apply.typ": (
   assert-position, layer-marks-abut, layer-position-name,
 )
-#import "../position/dodge.typ": dodge-centre, dodge-geometry, dodge-half
+#import "../position/dodge.typ": (
+  dodge-centre, dodge-geometry, dodge-half, dodge-width,
+)
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../coord/project.typ": axis-mapper, project-uvs
 #import "../scale/train.typ": discrete-slot-width, mapping-ref-col
@@ -29,12 +31,12 @@
   resolve-geom-linewidth,
 )
 
-// Outer edges of the bars on a continuous `x` axis. A bar spans
-// `width` times the smallest gap between distinct `x` values, the same rule
-// as `draw`. Dodged rows of mixed `width` share out the whole gap, so the
-// outer bars reach half a gap past the outer `x`. `none` when the layer has
-// no numeric `x` or nothing to pad.
-#let _extents(params, mapping, data) = {
+// Outer edges of the bars on a continuous `x` axis, placed by the same rule
+// as `draw`: a bar spans `width` times the smallest gap between distinct `x`
+// values, and under dodge it moves by its offset times the dodge `width` of
+// that gap and shrinks to its slot. `none` when the layer has no numeric `x`
+// or nothing to pad.
+#let _extents(params, mapping, data, position) = {
   let none-ext = (x: none, y: none)
   let x-col = mapping-ref-col(mapping.at("x", default: none))
   if x-col == none { return none-ext }
@@ -52,26 +54,21 @@
     if min-gap == none or gap < min-gap { min-gap = gap }
   }
   if min-gap == none { return none-ext }
-  // Dodge writes its offset on every row, so the first row tells whether
-  // the layer dodged, and the widths are read only when it did. One width
-  // for every row splits each gap evenly, inside `width` of it. A row with
-  // no `width` takes the layer width, as in dodge.
-  let bar-frac = params.at("width", default: 0.9)
-  let fills-gap = (
-    "_dodge-offset" in data.first()
-      and data
-        .map(r => {
-          let w = parse-number(r.at("width", default: none))
-          if w == none { bar-frac } else { w }
-        })
-        .dedup()
-        .len()
-        > 1
-  )
-  let reach = if fills-gap { calc.max(bar-frac, 1) } else { bar-frac }
-  let bar-half = min-gap * reach / 2
-  if bar-half <= 0 { return none-ext }
-  (x: (xs.first() - bar-half, xs.last() + bar-half), y: none)
+  let half = min-gap * params.at("width", default: 0.9) / 2
+  let group-width = dodge-width(position)
+  if group-width == none {
+    return (x: (xs.first() - half, xs.last() + half), y: none)
+  }
+  let (lo, hi) = (float.inf, -float.inf)
+  for row in data {
+    let x = parse-number(row.at(x-col, default: none))
+    if x == none { continue }
+    let centre = x + row.at("_dodge-offset", default: 0) * min-gap * group-width
+    let bar-half = dodge-half(row, half)
+    lo = calc.min(lo, centre - bar-half)
+    hi = calc.max(hi, centre + bar-half)
+  }
+  (x: (lo, hi), y: none)
 }
 
 #let spec = (
