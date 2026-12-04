@@ -105,10 +105,9 @@
       if projected == none { return none }
       let (cx, cy) = projected
       let (dx, dy) = if specs == none { (0.0, 0.0) } else {
-        nudge-cm(ctx, xv, yv, _nudge-raw(specs.x, row), _nudge-raw(
-          specs.y,
-          row,
-        ))
+        let nx = _nudge-raw(specs.x, row)
+        let ny = _nudge-raw(specs.y, row)
+        nudge-cm(ctx, xv, yv, nx, ny)
       }
       (
         anchor: (cx, cy),
