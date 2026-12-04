@@ -521,7 +521,9 @@
     (geom-col(position: position),),
     dodge-mapping,
     data,
-  ).x.domain
+  )
+    .x
+    .domain
   assert(approx-pair(got, want), message: label + ": " + repr(got))
 }
 #let packed-reversed = limited(
@@ -530,8 +532,34 @@
   packed-data,
   (3, 1),
 )
-#assert(approx-pair(packed-reversed, (3.5, 0.5)), message: repr(
-  packed-reversed,
-))
+#assert(
+  approx-pair(packed-reversed, (3.5, 0.5)),
+  message: repr(
+    packed-reversed,
+  ),
+)
+
+// A bar drawn with its shift either way, as a forward or a reversed axis
+// draws it, stays inside the padded domain.
+#for limits in ((auto, auto), (3, 1)) {
+  let packed = limited-post(
+    geom-col(position: "dodge"),
+    dodge-mapping,
+    packed-data,
+    limits,
+  )
+  let (d-lo, d-hi) = packed.trained.x.domain
+  let (lo, hi) = (calc.min(d-lo, d-hi), calc.max(d-lo, d-hi))
+  for row in packed.prepared.first().data {
+    let shift = row.at("_dodge-offset") * 0.9
+    let half = 0.9 / 2 / row.at("_dodge-n")
+    for centre in (row.x + shift, row.x - shift) {
+      assert(
+        centre - half >= lo - 1e-9 and centre + half <= hi + 1e-9,
+        message: "packed bar " + repr(row) + " outside " + repr((lo, hi)),
+      )
+    }
+  }
+}
 
 geom extents tests passed.
