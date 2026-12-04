@@ -290,8 +290,9 @@
   let x-col = mapping.at("x", default: none)
   if x-col == none { return (data: data, mapping: mapping) }
 
-  let bar-frac = params.at("width", default: 0.9)
-  let padding = params.at("padding", default: 0.1)
+  let defaults = position-dodge().params
+  let bar-frac = params.at("width", default: defaults.width)
+  let padding = params.at("padding", default: defaults.padding)
 
   // Alphabetic levels so slot order matches the trained discrete domain
   // and the legend. Dedup is dict-keyed for O(n) instead of array-scan
