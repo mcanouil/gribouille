@@ -17,13 +17,15 @@
 #import "../scale/secondary.typ": dup-axis
 #import "../theme/void.typ": theme-void
 #import "../theme/theme.typ": (
-  _normalise-margin, _text-style, _tick-length, resolve-element,
+  _normalise-margin, _text-style, _theme-size-pt, _tick-length,
+  resolve-element,
 )
 #import "../theme/elements.typ": (
   element-blank, element-rect, element-text, margin,
 )
 #import "../utils/errors.typ": fail-enum, fail-type
 #import "../utils/format.typ": format-break
+#import "../utils/margin.typ": length-to-cm
 
 #let _SIDES = ("top", "bottom")
 
@@ -100,16 +102,17 @@
 }
 
 // The x scale of the axis, with `labels` replaced by a function that keeps the
-// end labels inside the column. A label array, a transformed scale and a label
-// that is not numeric, a date scale and a Typst markup axis text are left as the scale has them, because the position of
-// the break cannot be worked out from the domain alone.
-#let _inside-labels(x, domain, width, inset, typst-labels) = {
+// end labels inside the column. The scale is returned as it is for an array of
+// labels, a transformed scale, a date scale, and an axis text that is Typst
+// markup or turned (`flat` is `false`), because the position of a break cannot
+// be derived from the domain alone, or the label cannot be moved sideways.
+#let _inside-labels(x, domain, width, inset, flat) = {
   let labels = x.at("labels", default: auto)
   let is-linear = x.at("transform", default: "identity") == "identity"
   let is-temporal = x.at("temporal", default: none) != none
-  if (
-    type(labels) == array or not is-linear or is-temporal or typst-labels
-  ) { return x }
+  if type(labels) == array or not is-linear or is-temporal or not flat {
+    return x
+  }
   let (mult-lo, add-lo, mult-hi, add-hi) = normalise-expansion(
     x.at("expand", default: auto),
     "continuous",
@@ -132,6 +135,12 @@
   x
 }
 
+// Whether the tick labels of the axis are plain text that is not turned.
+#let _is-flat(axis-theme, side) = {
+  let style = _text-style(axis-theme, "axis-text-x-" + side)
+  not style.typst and style.angle in (none, 0deg)
+}
+
 // The left and right padding of the plot background, which the data area of
 // the axis, and of each cell, sits inside.
 #let _x-inset(axis-theme) = {
@@ -140,10 +149,9 @@
     _normalise-margin(background.at("inset", default: none)),
     _normalise-margin(background.at("outset", default: none)),
   )
+  let size = _theme-size-pt(axis-theme)
   let side(name) = sides
-    .map(margin => if type(margin.at(name)) == length {
-      margin.at(name).to-absolute()
-    } else { 0pt })
+    .map(margin => length-to-cm(margin.at(name), size) * 1cm)
     .sum()
   (left: side("left"), right: side("right"))
 }
@@ -227,7 +235,7 @@
 /// A mark at the end of the domain is centred on the end, and the part of it past the end is drawn into the cell margin.
 /// To draw whole marks, give keisen's `format-nanoplot` a `domain` that holds them, for example half a bar width past each end, as in `domain: (-0.5, 10.5)` for bars at 0 to 10.
 /// A tick label that would reach past the column edge moves inward until it fits, and its tick stays on the break.
-/// This holds for labels from the default formatter or a label function on an untransformed x scale; an array of labels, a date scale, Typst markup labels or a transformed scale keeps the labels centred on their breaks.
+/// This holds for labels from the default formatter or a label function on an untransformed x scale; an array of labels, a date scale, Typst markup labels, turned labels or a transformed scale keeps the labels centred on their breaks.
 /// It draws the tick labels even when the theme hides them, as \@theme-void does.
 /// The axis draws no axis line and no plot background, even when the theme sets them.
 /// Gribouille does not import keisen: the renderer is a plain dictionary.
@@ -396,7 +404,7 @@
             domain,
             width,
             _x-inset(axis-theme),
-            _text-style(axis-theme, "axis-text-x-" + side).typst,
+            _is-flat(axis-theme, side),
           ),
           pad,
           side,

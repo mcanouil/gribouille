@@ -4,7 +4,7 @@
 
 #import "../../lib.typ": *
 #import "../../src/integration/nanoplot.typ": (
-  _auto-axis-height, _axis-theme, _coord, _x-scale,
+  _auto-axis-height, _axis-theme, _coord, _inside-labels, _x-inset, _x-scale,
 )
 #import "../../src/theme/theme.typ": _rect-style, resolve-element
 
@@ -135,24 +135,47 @@
 #(renderer.axis)(domain: (0, 10), width: 8em, side: "top")
 #(renderer.axis)(domain: (0, 10), width: 8em, side: "bottom")
 
-// A label array and a log scale keep the labels the scale has, and an end
-// label function draws.
+// The end labels stay inside the column only where the break position follows
+// from the domain: the other scales and axis texts are returned as they are.
+#let none-inset = (left: 0pt, right: 0pt)
 #for x in (
   scale-continuous(breaks: (1, 10), labels: ("one", "ten")),
-  scale-continuous(transform: "log10", breaks: (1, 10)),
-  scale-continuous(breaks: (0, 10), labels: v => [#v units]),
+  scale-continuous(transform: "log10"),
+  scale-date(),
 ) {
-  (nanoplot(
-    mapping: aes(x: "salary", y: "y"),
-    layers: (geom-point(),),
-    scales: scales(x: x),
-    domain-field: "salary",
-  ).axis)(domain: (1, 10), width: 4cm, side: "bottom")
+  let bound = _x-scale(scales(x: x))
+  assert.eq(_inside-labels(bound, (1, 10), 4cm, none-inset, true), bound)
 }
+#let linear = _x-scale(scales(x: scale-continuous(breaks: (0, 10))))
+#assert.eq(_inside-labels(linear, (0, 10), 4cm, none-inset, false), linear)
+#assert.eq(
+  type(_inside-labels(linear, (0, 10), 4cm, none-inset, true).labels),
+  function,
+)
 
-// An em inset, an outset and a date scale draw.
+// The inset of the axis is the inset and the outset of its plot background.
+#let framed = _axis-theme(
+  theme-minimal(plot-background: element-rect(
+    inset: margin(left: 1cm, right: 10%),
+    outset: margin(left: 5mm),
+  )),
+  "bottom",
+  4cm,
+)
+#let framed-inset = _x-inset(framed)
+#assert.eq(framed-inset.left, 1.5cm)
+#assert.eq(framed-inset.right, 0.4cm)
+
+// An em inset, an outset, a turned axis text and a date scale draw.
 #for (x, th) in (
-  (scale-continuous(breaks: (0, 10)), theme-minimal(plot-background: element-rect(inset: margin(top: 0pt, bottom: 0pt, left: 0.4em, right: 0.4em), outset: margin(left: 50%)))),
+  (
+    scale-continuous(),
+    theme-minimal(plot-background: element-rect(
+      inset: margin(top: 0pt, bottom: 0pt, left: 0.4em, right: 0.4em),
+      outset: margin(left: 50%),
+    )),
+  ),
+  (scale-continuous(), theme-minimal(axis-text-x-bottom: element-text(angle: 45deg))),
   (scale-date(), none),
 ) {
   (nanoplot(
