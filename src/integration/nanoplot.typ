@@ -23,6 +23,7 @@
   element-blank, element-rect, element-text, margin,
 )
 #import "../utils/errors.typ": fail-enum, fail-type
+#import "../utils/format.typ": format-break
 
 #let _SIDES = ("top", "bottom")
 
@@ -88,6 +89,56 @@
     )
   } else { none })
   x
+}
+
+// The label of one break, as the axis would draw it, moved sideways by the
+// least distance that keeps it within the column. `at` is the x of the break
+// from the left edge of the column, and the tick stays there.
+#let _keep-inside(label, at, width) = context {
+  let half = measure(label).width / 2
+  move(dx: calc.max(0pt, half - at) - calc.max(0pt, at + half - width), label)
+}
+
+// The x scale of the axis, with `labels` replaced by a function that keeps the
+// end labels inside the column. A label array, a transformed scale and a label
+// that is not numeric are left as the scale has them, because the position of
+// the break cannot be worked out from the domain alone.
+#let _inside-labels(x, domain, width, inset) = {
+  let labels = x.at("labels", default: auto)
+  let is-linear = x.at("transform", default: "identity") == "identity"
+  if type(labels) == array or not is-linear { return x }
+  let (mult-lo, add-lo, mult-hi, add-hi) = normalise-expansion(
+    x.at("expand", default: auto),
+    "continuous",
+  )
+  let span = domain.last() - domain.first()
+  if span == 0 { return x }
+  let (add-lo, add-hi) = (add-lo * 1cm, add-hi * 1cm)
+  let unit = (
+    (width - inset.left - inset.right - add-lo - add-hi)
+      / (span * (1 + mult-lo + mult-hi))
+  )
+  x.insert("labels", value => {
+    let label = if labels == auto { format-break(value) } else { labels(value) }
+    if type(value) not in (int, float) or label == none { return label }
+    let at = (
+      inset.left + add-lo + unit * (mult-lo * span + value - domain.first())
+    )
+    _keep-inside(label, at, width)
+  })
+  x
+}
+
+// The left and right padding of the plot background, which the data area of
+// the axis, and of each cell, sits inside.
+#let _x-inset(axis-theme) = {
+  let inset = _normalise-margin(
+    resolve-element(axis-theme, "plot-background").at("inset", default: none),
+  )
+  (
+    left: if type(inset.left) == length { inset.left } else { 0pt },
+    right: if type(inset.right) == length { inset.right } else { 0pt },
+  )
 }
 
 // A ratio side of a margin resolves against the plot canvas, which is wider on
@@ -168,7 +219,8 @@
 /// The cells and the axis set the column domain as the `x-limits` of \@coord-cartesian, so a geom that draws whole marks, such as \@geom-col, \@geom-tile or \@geom-histogram, does not widen the scale of a cell.
 /// A mark at the end of the domain is centred on the end, and the part of it past the end is drawn into the cell margin.
 /// To draw whole marks, give keisen's `format-nanoplot` a `domain` that holds them, for example half a bar width past each end, as in `domain: (-0.5, 10.5)` for bars at 0 to 10.
-/// A tick label at the end of the domain is centred on the end, so half of it can go past the column content into the cell inset.
+/// A tick label that would reach past the column edge moves inward until it fits, and its tick stays on the break.
+/// This holds for labels from the default formatter or a label function on an untransformed x scale; an array of labels or a transformed scale keeps the labels centred on their breaks.
 /// It draws the tick labels even when the theme hides them, as \@theme-void does.
 /// The axis draws no axis line and no plot background, even when the theme sets them.
 /// Gribouille does not import keisen: the renderer is a plain dictionary.
@@ -208,7 +260,7 @@
 /// )
 /// #let cell = (25000, 32000, 41000, 50000, 58000).map(v => (salary: v, y: 0))
 /// #let domain = (20000, 60000)
-/// // The end labels reach past the cell, as they reach into the cell inset in a table.
+/// // The end labels stay inside the width of the cell.
 /// #pad(x: 2em, stack(
 ///   spacing: 2pt,
 ///   (renderer.draw)(cell, domain: domain, width: 9cm, height: 0.6cm),
@@ -331,7 +383,11 @@
         data: ((x: domain.first(), y: 0), (x: domain.last(), y: 0)),
         mapping: aes(x: "x", y: "y"),
         layers: (geom-blank(),),
-        scales: (x: _axis-scale(_x-scale(scales), pad, side)),
+        scales: (x: _axis-scale(
+          _inside-labels(_x-scale(scales), domain, width, _x-inset(axis-theme)),
+          pad,
+          side,
+        )),
         coord: _coord(domain),
         theme: axis-theme,
         labels: labels(x: none, y: none),

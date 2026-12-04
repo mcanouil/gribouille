@@ -134,3 +134,18 @@
 #(renderer.draw)(cell, domain: (0, 10), width: 8em, height: 0.8em)
 #(renderer.axis)(domain: (0, 10), width: 8em, side: "top")
 #(renderer.axis)(domain: (0, 10), width: 8em, side: "bottom")
+
+// A label array and a log scale keep the labels the scale has, and an end
+// label function draws.
+#for x in (
+  scale-continuous(breaks: (1, 10), labels: ("one", "ten")),
+  scale-continuous(transform: "log10", breaks: (1, 10)),
+  scale-continuous(breaks: (0, 10), labels: v => [#v units]),
+) {
+  (nanoplot(
+    mapping: aes(x: "salary", y: "y"),
+    layers: (geom-point(),),
+    scales: scales(x: x),
+    domain-field: "salary",
+  ).axis)(domain: (1, 10), width: 4cm, side: "bottom")
+}
