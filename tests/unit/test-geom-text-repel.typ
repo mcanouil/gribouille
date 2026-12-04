@@ -4,6 +4,10 @@
 // the geom must read the offsets at draw time.
 
 #import "../../src/aes.typ": aes
+#import "../../src/coord/cartesian.typ": coord-cartesian
+#import "../../src/geom/label-draw.typ": (
+  compute-repel-placements, repel-params-of,
+)
 #import "../../src/geom/text.typ": geom-text
 #import "../../src/geom/label.typ": geom-label
 #import "../../src/geom/typst.typ": geom-typst
@@ -51,5 +55,32 @@
   width: 10cm,
   height: 6cm,
 )
+
+// The nudge sets the repel start: a lone label clear of its anchor stays at
+// the nudged centre, and the placement keeps the data anchor for the
+// connector. A `length` nudge is in canvas units, so no scale maths applies.
+#let ctx = (
+  trained: (
+    x: (type: "continuous", domain: (0, 10)),
+    y: (type: "continuous", domain: (0, 10)),
+  ),
+  px-range: (0.0, 10.0),
+  py-range: (0.0, 10.0),
+  coord: coord-cartesian(),
+)
+#let nudged = geom-text(repel: true, nudge-x: -3cm, nudge-y: 2cm)
+#let placements = compute-repel-placements(
+  ctx,
+  nudged,
+  (x: "x", y: "y"),
+  ((x: 5, y: 5),),
+  ((w: 1.0, h: 0.4),),
+  repel-params-of(nudged.params),
+  none,
+)
+#let (ax, ay) = placements.first().anchor
+#let (lx, ly) = placements.first().centre
+#assert(calc.abs(ax - 5) < 1e-6 and calc.abs(ay - 5) < 1e-6)
+#assert(calc.abs(lx - 2) < 0.05 and calc.abs(ly - 7) < 0.05)
 
 geom-text/label/typst repel smoke test passed.
