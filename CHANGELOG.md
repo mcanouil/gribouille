@@ -8,6 +8,7 @@
 
 ### Changes
 
+- fix: With `repel: true`, `geom-text()`, `geom-label()`, and `geom-typst()` start each label at its `nudge-x`/`nudge-y` position and keep the connector and arrow back to the data point. (#418)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
 ## 0.9.0 (2026-11-19)
