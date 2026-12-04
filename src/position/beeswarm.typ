@@ -234,7 +234,7 @@
     bin: if boundary == auto {
       int(calc.round(e.y / binwidth))
     } else {
-      int(calc.floor((e.y - boundary) / binwidth))
+      int(calc.floor((e.y - boundary) / binwidth + 1e-9))
     },
   ))
   let centre-of = bin => if boundary == auto {

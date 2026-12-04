@@ -99,3 +99,7 @@
 #close-all(bd.map(row => row.x - 1), (0.05, -0.05, 0.05, -0.05))
 #let off = run(((x: 1, y: 7.3),), binwidth: 2, spacing: 0.1, boundary: 1).data
 #assert(close(off.at(0).y, 8.0))
+
+// --- a value on a bin edge starts the bin, despite float error ------------------
+#let edge = run(((x: 1, y: 0.3),), binwidth: 0.1, spacing: 0.1, boundary: 0).data
+#assert(close(edge.at(0).y, 0.35))
