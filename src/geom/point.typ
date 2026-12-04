@@ -9,16 +9,12 @@
 #import "../utils/errors.typ": assert-alpha
 #import "../deps.typ": cetz
 #import "../layer.typ": make-layer, split-aes-params
-#import "../utils/palette.typ": default-shapes, palette-at, spec-palette
-#import "../utils/level-resolve.typ": (
-  bin-index, discrete-index, is-missing-index, missing-value-of,
-)
+#import "../utils/shape-resolve.typ": make-shape-resolver
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../utils/aes-pair.typ": resolve-pair-defaults
 #import "../position/dodge.typ": dodge-geometry, project-dodged
 #import "../utils/stroke.typ": resolve-stroke-spec
 #import "../guide/draw-marker.typ": draw-marker
-#import "../utils/late-binding.typ": after-scale-source, apply-after-scale
 #import "../theme/theme.typ": (
   resolve-geom-colour, resolve-geom-defaults, resolve-geom-fill,
   resolve-geom-linewidth,
@@ -209,26 +205,7 @@
     resolve-geom-fill(g-defaults, role: "paper"),
   )
 
-  let shape-param = layer.params.shape
-  let shape-pinned = shape-param != auto
-  let shape-spec = mapping.at("shape", default: none)
-  let shape-col = after-scale-source(shape-spec)
-  let shape-trained = ctx.trained.at("shape", default: none)
-  let shape-palette = spec-palette(shape-trained, default-shapes)
-  let default-shape-kind = if shape-pinned { shape-param } else { "circle" }
-
-  // Hoist layer-constant fields used by the per-row binned-shape resolver.
-  let shape-scale-spec = if shape-trained == none { none } else {
-    shape-trained.at("spec", default: none)
-  }
-  let shape-binned = (
-    shape-scale-spec != none and shape-scale-spec.at("binned", default: false)
-  )
-  let shape-bin-lo = if shape-binned { shape-trained.domain.at(0) } else { 0 }
-  let shape-bin-hi = if shape-binned { shape-trained.domain.at(1) } else { 0 }
-  let shape-bin-n = if shape-binned {
-    shape-scale-spec.at("n-breaks", default: 4)
-  } else { 4 }
+  let resolve-shape = make-shape-resolver(layer, mapping, ctx)
 
   // Resolved once: the dodge slot is a property of the layer, and a per-row
   // call taking the layer would carry the whole row set with it.
@@ -261,36 +238,7 @@
       default-colour,
       default-thickness: default-thickness,
     )
-    let shape-kind = if shape-pinned {
-      shape-param
-    } else if shape-col == none or shape-trained == none {
-      default-shape-kind
-    } else if shape-trained.type == "identity" {
-      let v = row.at(shape-col, default: none)
-      if v == none or v == "" { default-shape-kind } else { str(v) }
-    } else if shape-binned {
-      let raw = row.at(shape-col, default: none)
-      if raw == none { default-shape-kind } else {
-        palette-at(
-          shape-palette,
-          bin-index(raw, shape-bin-lo, shape-bin-hi, shape-bin-n),
-        )
-      }
-    } else {
-      let idx = discrete-index(
-        shape-trained,
-        row.at(shape-col, default: none),
-      )
-      if idx == none { default-shape-kind } else if is-missing-index(
-        shape-trained,
-        idx,
-      ) {
-        missing-value-of(shape-trained, "shape", default-shape-kind)
-      } else {
-        palette-at(shape-palette, idx)
-      }
-    }
-    let final-shape = apply-after-scale(shape-kind, shape-spec, ctx, row)
+    let final-shape = resolve-shape(row)
     draw-marker(
       (cx, cy),
       final-shape,

@@ -39,6 +39,7 @@
     size: if type(_pinned(params, "size")) == length {
       params.size
     } else { _POINTRANGE-SIZE },
+    shape: _pinned(params, "shape"),
     solid: true,
     alpha: _pinned(params, "alpha"),
     colour: _pinned(params, "colour"),

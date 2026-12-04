@@ -2,13 +2,14 @@
 
 #import "../position/apply.typ": assert-position
 #import "../utils/errors.typ": assert-alpha, assert-linetype
-#import "../deps.typ": cetz
 #import "../layer.typ": make-layer, split-aes-params
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../utils/types.typ": parse-number
 #import "../theme/theme.typ": resolve-geom-colour, resolve-geom-defaults
 #import "../position/dodge.typ": dodge-geometry, project-dodged
 #import "../utils/flip.typ": user-axes, user-columns, user-point
+#import "../utils/shape-resolve.typ": make-shape-resolver
+#import "../guide/draw-marker.typ": draw-marker
 #import "linerange.typ": range-line-row
 
 #let spec = (
@@ -23,6 +24,7 @@
     "size",
     "linewidth",
     "linetype",
+    "shape",
   ),
   extents: none,
 )
@@ -48,6 +50,8 @@
 /// \@param stroke Line thickness (a Typst length).
 ///
 /// \@param colour Fixed range-line colour. `auto` resolves via the colour scale.
+///
+/// \@param shape Marker shape keyword (e.g., `"circle"`, `"square"`, `"triangle"`). `auto` honours the shape scale.
 ///
 /// \@param fill Fixed point body fill. `auto` resolves via the fill scale, falling back to the resolved range-line colour.
 ///
@@ -109,6 +113,7 @@
   stroke: auto,
   colour: auto,
   fill: auto,
+  shape: auto,
   alpha: auto,
   linetype: auto,
   stat: "identity",
@@ -129,6 +134,7 @@
       stroke: stroke,
       colour: colour,
       fill: fill,
+      shape: shape,
       alpha: alpha,
       linetype: linetype,
     )
@@ -151,7 +157,9 @@
   if user-axes(ctx) == none { return }
 
   let theme-colour = resolve-geom-colour(resolve-geom-defaults(ctx.theme))
+  let font = resolve-geom-defaults(ctx.theme).font
   let dodge = dodge-geometry(ctx, layer)
+  let resolve-shape = make-shape-resolver(layer, mapping, ctx)
 
   for row in data {
     let xv = row.at(cols.x, default: none)
@@ -187,11 +195,13 @@
       row,
       layer.params.size,
     )
-    cetz.draw.circle(
+    draw-marker(
       (cx-mid, cy-mid),
-      radius: radius,
-      fill: final-fill,
-      stroke: none,
+      resolve-shape(row),
+      radius,
+      final-fill,
+      none,
+      font: font,
     )
   }
 }
