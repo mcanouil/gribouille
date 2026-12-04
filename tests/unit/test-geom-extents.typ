@@ -509,6 +509,13 @@
   ("packed", "dodge", packed-data, (0.5, 3.5)),
   // The slots span the dodge `width`, not the geom `width`.
   ("narrow dodge", position-dodge(width: 0.5), dodge-data, (0.6725, 6.3275)),
+  // A dodge wider than the geom shifts the outer bars past half a gap.
+  (
+    "wide dodge",
+    position-dodge(width: 1.5),
+    dodge-data,
+    (1 - 0.5775, 6 + 0.5775),
+  ),
 ) {
   let got = post-domains(
     (geom-col(position: position),),

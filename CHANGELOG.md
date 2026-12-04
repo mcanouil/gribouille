@@ -8,7 +8,7 @@
 
 ### Changes
 
-- fix: A dodged `geom-col()` on a continuous x axis pads the axis to the outer edge of its bars and no further, also under `position-dodge(width:)`. (#420)
+- fix: A dodged `geom-col()` on a continuous x axis pads the axis by the reach of its furthest bar, and follows `position-dodge(width:)`. A dodge `width` above 1 no longer cuts the outer bars. (#420)
 - fix: `geom-bar()` with only a discrete `y` fails and names the fix, where it used to draw an empty panel. Map the category to `x` and add `coord-flip()` for horizontal bars. (#416)
 - docs: The documentation website uses the atelier layout, with a Home tab, while keeping the Gribouille fonts and colours, with a dark navbar and footer. (#411)
 
