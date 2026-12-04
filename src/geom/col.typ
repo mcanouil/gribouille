@@ -34,8 +34,10 @@
 // Outer edges of the bars on a continuous `x` axis, placed by the same rule
 // as `draw`: a bar spans `width` times the smallest gap between distinct `x`
 // values, and under dodge it moves by its offset times the dodge `width` of
-// that gap and shrinks to its slot. `none` when the layer has no numeric `x`
-// or nothing to pad.
+// that gap and shrinks to its slot. The shift pads both sides, because the
+// draw moves the bar the other way on an axis that runs backwards, which the
+// domain does not show here. `none` when the layer has no numeric `x` or
+// nothing to pad.
 #let _extents(params, mapping, data, position) = {
   let none-ext = (x: none, y: none)
   let x-col = mapping-ref-col(mapping.at("x", default: none))
@@ -63,10 +65,10 @@
   for row in data {
     let x = parse-number(row.at(x-col, default: none))
     if x == none { continue }
-    let centre = x + row.at("_dodge-offset", default: 0) * min-gap * group-width
-    let bar-half = dodge-half(row, half)
-    lo = calc.min(lo, centre - bar-half)
-    hi = calc.max(hi, centre + bar-half)
+    let shift = row.at("_dodge-offset", default: 0) * min-gap * group-width
+    let reach = calc.abs(shift) + dodge-half(row, half)
+    lo = calc.min(lo, x - reach)
+    hi = calc.max(hi, x + reach)
   }
   (x: (lo, hi), y: none)
 }

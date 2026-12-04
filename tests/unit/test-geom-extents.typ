@@ -485,6 +485,9 @@
     ))
     .join()
 )
+#let packed-data = mixed-data.map(r => (
+  r + (width: if r.g == "a" { 0.2 } else { 0.3 })
+))
 #for (label, position, data, want) in (
   // Mixed widths per x fill the whole gap between two x values, so the outer
   // bars reach half a gap past the outer x values.
@@ -500,14 +503,10 @@
     mixed-data.map(r => if r.g == "a" { r } else { (x: r.x, y: r.y, g: r.g) }),
     (0.5, 3.5),
   ),
-  // Mixed widths summing below 1 pack from the left edge of the gap, so the
-  // right side stops at the last packed slot.
-  (
-    "packed",
-    "dodge",
-    mixed-data.map(r => r + (width: if r.g == "a" { 0.2 } else { 0.3 })),
-    (0.5, 3.1),
-  ),
+  // Mixed widths summing below 1 pack from the left edge of the gap. The
+  // pad is the reach of the furthest bar on both sides, because a reversed
+  // axis draws the packing from the other edge.
+  ("packed", "dodge", packed-data, (0.5, 3.5)),
   // The slots span the dodge `width`, not the geom `width`.
   ("narrow dodge", position-dodge(width: 0.5), dodge-data, (0.6725, 6.3275)),
 ) {
@@ -518,5 +517,14 @@
   ).x.domain
   assert(approx-pair(got, want), message: label + ": " + repr(got))
 }
+#let packed-reversed = limited(
+  geom-col(position: "dodge"),
+  dodge-mapping,
+  packed-data,
+  (3, 1),
+)
+#assert(approx-pair(packed-reversed, (3.5, 0.5)), message: repr(
+  packed-reversed,
+))
 
 geom extents tests passed.
