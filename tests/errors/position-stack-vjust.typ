@@ -4,7 +4,7 @@
 // requires the `error:` line to carry every phrase below.
 //
 // expect: position-stack: vjust
-// expect: between 0 and 1
+// expect: must be in [0, 1]
 
 #import "/lib.typ": *
 

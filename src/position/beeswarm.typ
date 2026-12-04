@@ -36,7 +36,7 @@
 ///
 /// \@param method `"quasirandom"` (default) spreads points by local density. `"center"` bins the value axis and stacks the points of each bin side by side, centred on the row, so the width of a stack shows the number of points. `width` caps nothing under `"center"`.
 ///
-/// \@param binwidth `"center"` only. Size of a bin on the value axis, in data units. `auto` is the range of the value column over the layer divided by 30, or 1 when the range is 0. Bins are centred on multiples of `binwidth`, starting from 0. Each point moves to the nearest multiple, so a value already on that grid does not move.
+/// \@param binwidth `"center"` only. Size of a bin on the value axis, in data units. `auto` is the range of the value column over the layer divided by 30, or 1 when the range is 0. When `boundary` is `auto`, bins are centred on multiples of `binwidth`, starting from 0. Each point moves to the nearest multiple, so a value already on that grid does not move.
 ///
 /// \@param boundary `"center"` only. A value on the value axis that is a bin edge, as in ggplot2 `geom_histogram()`. Bins are then `[boundary + k * binwidth, boundary + (k + 1) * binwidth)` and each point moves to the middle of its bin. `boundary: 0` puts an edge at zero, so negative and positive values never share a stack. `auto` (default) keeps the grid centred on multiples of `binwidth`.
 ///

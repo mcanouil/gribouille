@@ -2,7 +2,7 @@
 
 #import "_cumulate.typ": cumulate-by-x
 #import "../utils/radial.typ": is-radial
-#import "../utils/errors.typ": fail, fail-enum
+#import "../utils/errors.typ": fail, fail-enum, fail-range, fail-type
 
 #let _OFFSETS = ("none", "silhouette", "wiggle")
 
@@ -156,10 +156,18 @@
   if offset not in _OFFSETS {
     fail-enum("position-stack", "offset", offset, _OFFSETS)
   }
-  if type(vjust) not in (int, float) or vjust < 0 or vjust > 1 {
-    fail(
+  if type(vjust) not in (int, float) {
+    fail-type("position-stack", "vjust", vjust, "a number")
+  }
+  if vjust < 0 or vjust > 1 {
+    fail-range(
       "position-stack",
-      "vjust must be a number between 0 and 1, got " + repr(vjust),
+      "vjust",
+      vjust,
+      0,
+      1,
+      lo-open: false,
+      hi-open: false,
       hint: "Use 1 for the top edge of each segment, 0.5 for its centre, 0 for its bottom edge.",
     )
   }
