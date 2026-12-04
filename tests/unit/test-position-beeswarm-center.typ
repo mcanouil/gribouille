@@ -82,3 +82,20 @@
 // --- a bin that straddles zero is one stack -----------------------------------
 #let z = run(((x: 1, y: -0.4), (x: 1, y: 0.4)), binwidth: 1, spacing: 0.1).data
 #close-all(z.map(row => row.x - 1), (0.05, -0.05))
+
+// --- boundary puts a bin edge at the given value -------------------------------
+#let bd = run(
+  (
+    (x: 1, y: -0.4),
+    (x: 1, y: -0.2),
+    (x: 1, y: 0.2),
+    (x: 1, y: 0.4),
+  ),
+  binwidth: 1,
+  spacing: 0.1,
+  boundary: 0,
+).data
+#close-all(bd.map(row => row.y), (-0.5, -0.5, 0.5, 0.5))
+#close-all(bd.map(row => row.x - 1), (0.05, -0.05, 0.05, -0.05))
+#let off = run(((x: 1, y: 7.3),), binwidth: 2, spacing: 0.1, boundary: 1).data
+#assert(close(off.at(0).y, 8.0))

@@ -38,6 +38,8 @@
 ///
 /// \@param binwidth `"center"` only. Size of a bin on the value axis, in data units. `auto` is the range of the value column over the layer divided by 30, or 1 when the range is 0. Bins are centred on multiples of `binwidth`, starting from 0. Each point moves to the nearest multiple, so a value already on that grid does not move.
 ///
+/// \@param boundary `"center"` only. A value on the value axis that is a bin edge, as in ggplot2 `geom_histogram()`. Bins are then `[boundary + k * binwidth, boundary + (k + 1) * binwidth)` and each point moves to the middle of its bin. `boundary: 0` puts an edge at zero, so negative and positive values never share a stack. `auto` (default) keeps the grid centred on multiples of `binwidth`.
+///
 /// \@param spacing `"center"` only. Distance between neighbouring points of a stack, in data units of the swarm axis, the same for every row. `auto` is `width / 10`, which keeps points of the default size apart on a panel of ordinary size.
 ///
 /// \@returns Position dictionary with `name: "beeswarm"`, consumed by \@plot.
@@ -102,6 +104,7 @@
   method: "quasirandom",
   binwidth: auto,
   spacing: auto,
+  boundary: auto,
 ) = {
   assert-number("position-beeswarm", "width", width, min: 0)
   assert-number("position-beeswarm", "adjust", adjust, positive: true)
@@ -128,6 +131,9 @@
   if spacing != auto {
     assert-number("position-beeswarm", "spacing", spacing, positive: true)
   }
+  if boundary != auto {
+    assert-number("position-beeswarm", "boundary", boundary)
+  }
   if method == "center" and adjust != 1 {
     fail(
       "position-beeswarm",
@@ -142,11 +148,13 @@
       hint: "Set `spacing`, because `auto` is `width / 10`.",
     )
   }
-  if method == "quasirandom" and (binwidth != auto or spacing != auto) {
+  if method == "quasirandom" and (
+    binwidth != auto or spacing != auto or boundary != auto
+  ) {
     fail(
       "position-beeswarm",
-      "binwidth and spacing apply to method \"center\" only; got method \"quasirandom\"",
-      hint: "Set `method: \"center\"`, or remove `binwidth` and `spacing`.",
+      "binwidth, spacing and boundary apply to method \"center\" only; got method \"quasirandom\"",
+      hint: "Set `method: \"center\"`, or remove `binwidth`, `spacing` and `boundary`.",
     )
   }
   (
@@ -159,6 +167,7 @@
       method: method,
       binwidth: binwidth,
       spacing: spacing,
+      boundary: boundary,
     ),
   )
 }
@@ -204,8 +213,9 @@
   })
 }
 
-// Count-based swarm: bin the value axis on a grid of `binwidth` anchored at 0,
-// move each point to its nearest grid value,
+// Count-based swarm: bin the value axis on a grid of `binwidth` (centred on
+// multiples of it, or with an edge at `boundary`),
+// move each point to its bin centre,
 // and stack the points of a bin side by side around the row.
 #let _apply-center(data, mapping, placed, swarm-col, value-col, params) = {
   if placed.len() == 0 { return (data: data, mapping: mapping) }
@@ -218,10 +228,20 @@
   let spacing = params.at("spacing", default: auto)
   if spacing == auto { spacing = width / 10 }
 
+  let boundary = params.at("boundary", default: auto)
   let binned = placed.map(e => (
     ..e,
-    bin: int(calc.round(e.y / binwidth)),
+    bin: if boundary == auto {
+      int(calc.round(e.y / binwidth))
+    } else {
+      int(calc.floor((e.y - boundary) / binwidth))
+    },
   ))
+  let centre-of = bin => if boundary == auto {
+    bin * binwidth
+  } else {
+    boundary + (bin + 0.5) * binwidth
+  }
   let buckets = bucket-dict(binned, e => str(e.x) + "|" + str(e.bin))
   let moved = (:)
   for bucket in buckets.values() {
@@ -230,7 +250,7 @@
     for (e, offset) in ordered.zip(offsets) {
       moved.insert(str(e.i), (
         x: e.x + offset,
-        y: e.bin * binwidth,
+        y: centre-of(e.bin),
       ))
     }
   }
