@@ -150,12 +150,12 @@
   if bin-width == none { return }
   let first-x = parse-number(first.at(x-col))
   if first-x == none { return }
-  // The radius is a canvas length, and the radial ranges are an angle and a
-  // radius rather than a span of the panel, so radial measures it off the
-  // panel extent.
-  let measure-range = if ctx.at("radial", default: none) == none {
-    axes.x-range
-  } else { ctx.px-range }
+  // The radius is a canvas length. Under theta "x" the x range is an angle,
+  // so the dot is measured off the panel extent. Under theta "y" the x axis is
+  // the radius, whose range is already a span in centimetres.
+  let measure-range = if (
+    ctx.at("radial", default: none) != none and ctx.radial.cat-is-theta
+  ) { ctx.px-range } else { axes.x-range }
   let map-x = axis-mapper(
     ctx,
     user-axis-key("x", ctx),

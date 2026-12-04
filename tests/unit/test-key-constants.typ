@@ -108,3 +108,12 @@
 #assert.eq(c7.size, 2.5pt)
 #assert(c7.solid)
 #assert("stroke" not in c7)
+#assert("shape" not in c7)
+
+#let c7s = key-constants(
+  geom-pointrange(shape: "square"),
+  (colour: "g"),
+  defaults,
+  "point",
+)
+#assert.eq(c7s.shape, "square")
