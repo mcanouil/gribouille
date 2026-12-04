@@ -16,9 +16,9 @@
   (dx / len, dy / len, len)
 }
 
-// Spread each anchor by a deterministic, fixed-magnitude vector. Using
+// Spread each label start by a deterministic, fixed-magnitude vector. Using
 // the golden angle (~137.5 deg) per index plus a seed-dependent rotation
-// guarantees that two coincident anchors start at distinct positions
+// guarantees that two coincident starts begin at distinct positions
 // regardless of `seed`, so the repulsion forces have a non-zero direction
 // to act on from the first iteration.
 #let DEG-RAD = calc.pi / 180
