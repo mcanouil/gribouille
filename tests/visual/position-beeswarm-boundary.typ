@@ -1,8 +1,9 @@
 // `position-beeswarm(method: "center", boundary: 0)` puts a bin edge at zero.
 //
 // One row holds lost (negative) and gained (positive) values. Bins are
-// [k, k + 1), so no stack mixes the two colours: the lost dots sit in one
-// stack on the left of zero and the gained dots in another on the right.
+// [k, k + 1), so no stack mixes the two colours: the lost dots form one stack
+// on the left of zero and the gained dots form two stacks on the right, one
+// per bin.
 
 #import "../../lib.typ": *
 
