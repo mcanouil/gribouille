@@ -84,19 +84,7 @@
   mapping.at(axis, default: none)
 }
 
-// Resolve one row's nudge as canvas-cm deltas from its anchor. `specs` is
-// the `(x, y)` pair of nudge specs, `none` when the layer carries no nudge.
-#let _row-nudge-cm(ctx, specs, row, xv, yv) = {
-  if specs == none { return (0.0, 0.0) }
-  nudge-cm(
-    ctx,
-    xv,
-    yv,
-    _nudge-raw(specs.x, row),
-    _nudge-raw(specs.y, row),
-  )
-}
-
+// The `(x, y)` pair of nudge specs, `none` when the layer carries no nudge.
 #let _nudge-specs(layer, mapping) = {
   let x = _nudge-spec(layer, mapping, "nudge-x")
   let y = _nudge-spec(layer, mapping, "nudge-y")
@@ -116,7 +104,12 @@
       let projected = project-dodged(ctx, dodge, row, xv, yv)
       if projected == none { return none }
       let (cx, cy) = projected
-      let (dx, dy) = _row-nudge-cm(ctx, specs, row, xv, yv)
+      let (dx, dy) = if specs == none { (0.0, 0.0) } else {
+        nudge-cm(ctx, xv, yv, _nudge-raw(specs.x, row), _nudge-raw(
+          specs.y,
+          row,
+        ))
+      }
       (
         anchor: (cx, cy),
         centre: (cx + dx, cy + dy),
@@ -139,33 +132,17 @@
   repel-params,
   dodge,
 ) = {
-  let specs = _nudge-specs(layer, mapping)
-  let live-idx = ()
-  let anchors = ()
-  let starts = ()
-  let live-sizes = ()
-  for (idx, row) in data.enumerate() {
-    let xv = row.at(mapping.x, default: none)
-    let yv = row.at(mapping.y, default: none)
-    let projected = project-dodged(ctx, dodge, row, xv, yv)
-    if projected == none { continue }
-    let (cx, cy) = projected
-    let (dx, dy) = _row-nudge-cm(ctx, specs, row, xv, yv)
-    live-idx.push(idx)
-    anchors.push(projected)
-    starts.push((cx + dx, cy + dy))
-    live-sizes.push(sizes.at(idx, default: (w: 0.0, h: 0.0)))
-  }
-  let offsets = repel(anchors, live-sizes, starts: starts, params: repel-params)
-  let placements = data.map(_ => none)
-  for (i, idx) in live-idx.enumerate() {
-    let (ax, ay) = anchors.at(i)
-    let (dx, dy) = offsets.at(i)
-    placements.at(idx) = (
-      anchor: (ax, ay),
-      centre: (ax + dx, ay + dy),
-      idx: idx,
-    )
+  let placements = compute-placements(ctx, layer, mapping, data, dodge)
+  let live = placements.filter(p => p != none)
+  let offsets = repel(
+    live.map(p => p.anchor),
+    live.map(p => sizes.at(p.idx, default: (w: 0.0, h: 0.0))),
+    starts: live.map(p => p.centre),
+    params: repel-params,
+  )
+  for (p, (dx, dy)) in live.zip(offsets) {
+    let (ax, ay) = p.anchor
+    placements.at(p.idx).centre = (ax + dx, ay + dy)
   }
   placements
 }
@@ -210,9 +187,7 @@
   let segment-on = layer.params.segment
   let repel-on = layer.params.repel
   let needs-placement = (
-    segment-on
-      or repel-on
-      or _nudge-specs(layer, mapping) != none
+    segment-on or repel-on or _nudge-specs(layer, mapping) != none
   )
   let sizes = label-sizes-of(layer)
   // Resolved once for the whole draw: on a continuous category axis the slot
