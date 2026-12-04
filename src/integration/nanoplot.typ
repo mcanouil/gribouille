@@ -101,12 +101,15 @@
 
 // The x scale of the axis, with `labels` replaced by a function that keeps the
 // end labels inside the column. A label array, a transformed scale and a label
-// that is not numeric are left as the scale has them, because the position of
+// that is not numeric, a date scale and a Typst markup axis text are left as the scale has them, because the position of
 // the break cannot be worked out from the domain alone.
-#let _inside-labels(x, domain, width, inset) = {
+#let _inside-labels(x, domain, width, inset, typst-labels) = {
   let labels = x.at("labels", default: auto)
   let is-linear = x.at("transform", default: "identity") == "identity"
-  if type(labels) == array or not is-linear { return x }
+  let is-temporal = x.at("temporal", default: none) != none
+  if (
+    type(labels) == array or not is-linear or is-temporal or typst-labels
+  ) { return x }
   let (mult-lo, add-lo, mult-hi, add-hi) = normalise-expansion(
     x.at("expand", default: auto),
     "continuous",
@@ -132,13 +135,17 @@
 // The left and right padding of the plot background, which the data area of
 // the axis, and of each cell, sits inside.
 #let _x-inset(axis-theme) = {
-  let inset = _normalise-margin(
-    resolve-element(axis-theme, "plot-background").at("inset", default: none),
+  let background = resolve-element(axis-theme, "plot-background")
+  let sides = (
+    _normalise-margin(background.at("inset", default: none)),
+    _normalise-margin(background.at("outset", default: none)),
   )
-  (
-    left: if type(inset.left) == length { inset.left } else { 0pt },
-    right: if type(inset.right) == length { inset.right } else { 0pt },
-  )
+  let side(name) = sides
+    .map(margin => if type(margin.at(name)) == length {
+      margin.at(name).to-absolute()
+    } else { 0pt })
+    .sum()
+  (left: side("left"), right: side("right"))
 }
 
 // A ratio side of a margin resolves against the plot canvas, which is wider on
@@ -220,7 +227,7 @@
 /// A mark at the end of the domain is centred on the end, and the part of it past the end is drawn into the cell margin.
 /// To draw whole marks, give keisen's `format-nanoplot` a `domain` that holds them, for example half a bar width past each end, as in `domain: (-0.5, 10.5)` for bars at 0 to 10.
 /// A tick label that would reach past the column edge moves inward until it fits, and its tick stays on the break.
-/// This holds for labels from the default formatter or a label function on an untransformed x scale; an array of labels or a transformed scale keeps the labels centred on their breaks.
+/// This holds for labels from the default formatter or a label function on an untransformed x scale; an array of labels, a date scale, Typst markup labels or a transformed scale keeps the labels centred on their breaks.
 /// It draws the tick labels even when the theme hides them, as \@theme-void does.
 /// The axis draws no axis line and no plot background, even when the theme sets them.
 /// Gribouille does not import keisen: the renderer is a plain dictionary.
@@ -384,7 +391,13 @@
         mapping: aes(x: "x", y: "y"),
         layers: (geom-blank(),),
         scales: (x: _axis-scale(
-          _inside-labels(_x-scale(scales), domain, width, _x-inset(axis-theme)),
+          _inside-labels(
+            _x-scale(scales),
+            domain,
+            width,
+            _x-inset(axis-theme),
+            _text-style(axis-theme, "axis-text-x-" + side).typst,
+          ),
           pad,
           side,
         )),

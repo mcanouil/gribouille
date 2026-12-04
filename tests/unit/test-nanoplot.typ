@@ -149,3 +149,17 @@
     domain-field: "salary",
   ).axis)(domain: (1, 10), width: 4cm, side: "bottom")
 }
+
+// An em inset, an outset and a date scale draw.
+#for (x, th) in (
+  (scale-continuous(breaks: (0, 10)), theme-minimal(plot-background: element-rect(inset: margin(top: 0pt, bottom: 0pt, left: 0.4em, right: 0.4em), outset: margin(left: 50%)))),
+  (scale-date(), none),
+) {
+  (nanoplot(
+    mapping: aes(x: "salary", y: "y"),
+    layers: (geom-point(),),
+    scales: scales(x: x),
+    theme: th,
+    domain-field: "salary",
+  ).axis)(domain: (19000, 19100), width: 4cm, side: "bottom")
+}
