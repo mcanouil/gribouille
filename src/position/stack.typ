@@ -41,6 +41,10 @@
 ///   minimises the weighted wiggle of the layer boundaries, the classic
 ///   streamgraph look. Both shifted offsets suit \@geom-area over a
 ///   continuous x; neither is supported under `coord-radial`.
+/// \@param vjust Where each row's `y` sits in its stacked segment, from `0`
+///   (bottom edge) to `1` (top edge, default). `0.5` centres a
+///   \@geom-text or \@geom-label mark on its segment. The segment edges
+///   `ymin` and `ymax`, and so the bars, do not move.
 ///
 /// \@returns Position dictionary with `name: "stack"`, consumed by \@plot.
 ///
@@ -126,18 +130,47 @@
 /// )
 /// ```
 ///
+/// \@examples Labels centred in each segment with `vjust: 0.5`.
+/// ```
+/// //| alt: "Stacked bar chart with two quarters on the x-axis; each bar has two coloured segments, and each segment carries its value as a text label centred inside it."
+/// #let d = (
+///   (q: "Q1", grp: "a", y: 3, n: "3"),
+///   (q: "Q1", grp: "b", y: 5, n: "5"),
+///   (q: "Q2", grp: "a", y: 4, n: "4"),
+///   (q: "Q2", grp: "b", y: 2, n: "2"),
+/// )
+/// #plot(
+///   data: d,
+///   mapping: aes(x: "q", y: "y", fill: "grp", label: "n"),
+///   layers: (
+///     geom-col(position: "stack"),
+///     geom-text(position: position-stack(vjust: 0.5)),
+///   ),
+///   width: 10cm,
+///   height: 6cm,
+/// )
+/// ```
+///
 /// \@see \@position-dodge, \@position-fill, \@position-identity
-#let position-stack(offset: "none") = {
+#let position-stack(offset: "none", vjust: 1) = {
   if offset not in _OFFSETS {
     fail-enum("position-stack", "offset", offset, _OFFSETS)
   }
-  (kind: "position", name: "stack", params: (offset: offset))
+  if type(vjust) not in (int, float) or vjust < 0 or vjust > 1 {
+    fail(
+      "position-stack",
+      "vjust must be a number between 0 and 1, got " + repr(vjust),
+      hint: "Use 1 for the top edge of each segment, 0.5 for its centre, 0 for its bottom edge.",
+    )
+  }
+  (kind: "position", name: "stack", params: (offset: offset, vjust: vjust))
 }
 
 #let apply(data, mapping, params: (:), coord: none) = {
   let offset = params.at("offset", default: "none")
   if offset not in _OFFSETS { offset = "none" }
   let levels = params.at("levels", default: none)
+  let vjust = params.at("vjust", default: 1)
   if is-radial(coord) {
     if offset != "none" {
       fail(
@@ -151,7 +184,8 @@
       mapping,
       (cum, yv, tot) => (cum, cum + yv),
       levels: levels,
-    discrete: params.at("discrete", default: none),
+      discrete: params.at("discrete", default: none),
+      vjust: vjust,
     )
   }
   let shift = if offset == "silhouette" {
@@ -167,5 +201,6 @@
     drop-empty: offset != "none",
     levels: levels,
     discrete: params.at("discrete", default: none),
+    vjust: vjust,
   )
 }
