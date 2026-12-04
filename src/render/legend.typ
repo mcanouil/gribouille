@@ -218,7 +218,9 @@
 // structural restriction (the layer contributes if it maps the aesthetic).
 #let _geom-uses-aesthetic(geom, aes-name) = {
   if aes-name == "fill" { return _geom-uses-fill(geom) }
-  if aes-name == "shape" { return geom == "point" or geom == "jitter" }
+  if aes-name == "shape" {
+    return geom == "point" or geom == "jitter" or geom == "pointrange"
+  }
   if aes-name == "stroke" { return geom == "point" or geom == "jitter" }
   if aes-name == "linetype" or aes-name == "linewidth" {
     return not (
@@ -1272,7 +1274,11 @@
         key-consts: key-consts,
         key-late: key-late,
         columns: key-columns,
-        key-diam-cm: _swatch-key-diam-cm(first.key-size, key-diam-cm, key-consts),
+        key-diam-cm: _swatch-key-diam-cm(
+          first.key-size,
+          key-diam-cm,
+          key-consts,
+        ),
         typst-mark: typst-mark,
       )
     } else if aesthetics.contains("colour") or aesthetics.contains("fill") {
