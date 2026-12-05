@@ -8,6 +8,10 @@
 
 ### Changes
 
+- feat: `position-stack(vjust:)` places the `y` of each row inside its stacked segment, so `vjust: 0.5` centres `geom-text()` and `geom-label()` marks on the bars. (#415)
+- feat: `position-beeswarm(method: "center", boundary:)` puts a bin edge at a chosen value, so `boundary: 0` keeps negative and positive values out of one stack. (#415)
+- fix: `geom-pointrange()` honours the `shape` aesthetic and the `shape` argument, where it drew a filled circle for every group. (#419)
+- fix: `geom-dotplot()` under `coord-radial(theta: "y")` sizes its dots from the bin width, where they drew several times too wide. (#419)
 - fix: With `repel: true`, `geom-text()`, `geom-label()`, and `geom-typst()` start each label at its `nudge-x`/`nudge-y` position and keep the connector and arrow back to the data point. (#418)
 - fix: The tick labels at the ends of a `nanoplot()` axis stay inside the column instead of reaching into the cell inset, and the ticks stay on their breaks. (#417)
 - fix: `geom-bar()` with only a discrete `y` fails and names the fix, where it used to draw an empty panel. Map the category to `x` and add `coord-flip()` for horizontal bars. (#416)

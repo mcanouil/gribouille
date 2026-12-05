@@ -79,7 +79,7 @@
 ///
 /// \@param stat Statistical transform name. Usually `"identity"`.
 ///
-/// \@param position Position adjustment name. Usually `"identity"`; pass `"nudge"` to shift labels off their points.
+/// \@param position Position adjustment name. Usually `"identity"`; pass `"nudge"` to shift labels off their points, or `position-stack(vjust: 0.5)` to centre them in stacked segments.
 ///
 /// \@param key Legend glyph override built with a `draw-key-*` helper. `auto` picks the default for the geom.
 ///

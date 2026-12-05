@@ -12,6 +12,9 @@
 // pinch the stream to y = 0 while the bands float elsewhere), so the
 // streamgraph offsets drop them; plain stacking keeps them at zero.
 //
+// `vjust` is where the row's `y` sits in its segment: 1 (default) is the
+// top edge, 0.5 the centre, 0 the bottom edge. `ymin` and `ymax` are untouched.
+//
 // `levels` is `none` or `(col: str, order: array)`: the column of the
 // aesthetic whose discrete scale has explicit limits, and those limits. When
 // set, each bucket sorts by the position of the row's value of `col` in
@@ -33,6 +36,7 @@
   drop-empty: false,
   levels: none,
   discrete: none,
+  vjust: 1,
 ) = {
   let x-col = mapping.at("x", default: none)
   let y-col = mapping.at("y", default: none)
@@ -103,7 +107,7 @@
       let new-row = e.row
       new-row.insert("ymin", base + ymin)
       new-row.insert("ymax", base + ymax)
-      new-row.insert(y-col, base + ymax)
+      new-row.insert(y-col, base + ymin + vjust * (ymax - ymin))
       out.at(e.i) = new-row
     }
   }
