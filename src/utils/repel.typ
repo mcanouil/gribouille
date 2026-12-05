@@ -37,8 +37,7 @@
 
 // One simulation step. `half` carries `(hw, hh)` per row, derived once
 // from immutable label sizes plus `box-padding`. Returns the new
-// centres array and the cumulative squared displacement so the caller
-// can detect convergence.
+// centres array.
 #let _step(centres, anchors, starts, half, params) = {
   let n = centres.len()
   let forces = range(n).map(_ => (0.0, 0.0))
@@ -105,7 +104,6 @@
   }
 
   let step-cap = params.step-cap
-  let total-sq = 0.0
   let new-centres = ()
   for i in range(n) {
     let (cx, cy) = centres.at(i)
@@ -115,9 +113,8 @@
       (fx / mag * step-cap, fy / mag * step-cap)
     }
     new-centres.push((cx + sx, cy + sy))
-    total-sq += sx * sx + sy * sy
   }
-  (centres: new-centres, total-sq: total-sq)
+  new-centres
 }
 
 // Internal stability knobs not exposed to users: changing them re-tunes
@@ -186,9 +183,21 @@
   // label is moving below ~3% of `step-cap` per iteration.
   let eps-sq = p.epsilon * p.epsilon * n
   for _ in range(p.max-iter) {
-    let next = _step(centres, anchors, starts, half, p)
-    centres = _clamp-centres(next.centres, half, bounds)
-    if next.total-sq < eps-sq { break }
+    let next = _clamp-centres(
+      _step(centres, anchors, starts, half, p),
+      half,
+      bounds,
+    )
+    // Measured after the clamp: a label held on an edge does not move, so it
+    // does not keep the loop running.
+    let moved-sq = centres
+      .zip(next)
+      .map((((ax, ay), (bx, by))) => {
+        (bx - ax) * (bx - ax) + (by - ay) * (by - ay)
+      })
+      .sum(default: 0.0)
+    centres = next
+    if moved-sq < eps-sq { break }
   }
   let out = ()
   for i in range(n) {

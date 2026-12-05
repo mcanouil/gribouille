@@ -133,11 +133,14 @@
 ) = {
   let placements = compute-placements(ctx, layer, mapping, data, dodge)
   let live = placements.filter(p => p != none)
+  // Only a clipped panel cuts a label, so only a clipped panel bounds it.
+  let clipped = ctx.coord.clip and layer.at("clip", default: true)
+  let bounds = if clipped { ctx.at("panel-aabb", default: none) }
   let offsets = repel(
     live.map(p => p.anchor),
     live.map(p => p.centre),
     live.map(p => sizes.at(p.idx, default: (w: 0.0, h: 0.0))),
-    ctx.at("panel-aabb", default: none),
+    bounds,
     params: repel-params,
   )
   for (p, (dx, dy)) in live.zip(offsets) {

@@ -83,4 +83,33 @@
 #assert(calc.abs(ax - 5) < 1e-6 and calc.abs(ay - 5) < 1e-6)
 #assert(calc.abs(lx - 2) < 0.05 and calc.abs(ly - 7) < 0.05)
 
+// The panel rectangle on the draw context bounds the repel: the same nudge
+// toward the left edge stops where the padded box meets the edge: half the
+// label width plus the layer's `box-padding`.
+#let bounded-ctx = ctx + (panel-aabb: (x-lo: 0, y-lo: 0, x-hi: 10, y-hi: 10))
+#let to-edge = geom-text(repel: true, nudge-x: -6cm)
+#let edge-placement(draw-ctx, layer) = compute-repel-placements(
+  draw-ctx,
+  layer,
+  (x: "x", y: "y"),
+  ((x: 5, y: 5),),
+  ((w: 1.0, h: 0.4),),
+  repel-params-of(layer.params),
+  none,
+).first().centre
+#assert(
+  calc.abs(
+    edge-placement(bounded-ctx, to-edge).at(0)
+      - (0.5 + to-edge.params.box-padding),
+  )
+    < 1e-6,
+)
+
+// A panel that does not clip leaves the label at its start, past the edge.
+#let unclipped-ctx = bounded-ctx + (coord: coord-cartesian(clip: false))
+#assert(edge-placement(unclipped-ctx, to-edge).at(0) < 0)
+
+// A layer that opts out of the clip also keeps its label past the edge.
+#assert(edge-placement(bounded-ctx, to-edge + (clip: false)).at(0) < 0)
+
 geom-text/label/typst repel smoke test passed.
