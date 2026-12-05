@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.0 (2026-12-05)
+
 ### Breaking changes
 
 - fix!: With a continuous x and a colour, fill, shape, linetype, or group aesthetic mapped, `stat-summary()` keeps one summary per x value within each group. Use `axis: "centroid"` for the old single cross per group. (#412)
