@@ -142,6 +142,7 @@
   scale-continuous(breaks: (1, 10), labels: ("one", "ten")),
   scale-continuous(transform: "log10"),
   scale-date(),
+  scale-continuous(labels: none),
 ) {
   let bound = _x-scale(scales(x: x))
   assert.eq(_inside-labels(bound, (1, 10), 4cm, none-inset, true), bound)

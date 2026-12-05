@@ -95,10 +95,12 @@
 
 // The label of one break, as the axis would draw it, moved sideways by the
 // least distance that keeps it within the column. `at` is the x of the break
-// from the left edge of the column, and the tick stays there.
+// from the left edge of the column, and the tick stays there. A label wider
+// than the column stays centred on its break.
 #let _keep-inside(label, at, width) = context {
   let half = measure(label).width / 2
-  move(dx: calc.max(0pt, half - at) - calc.max(0pt, at + half - width), label)
+  if 2 * half > width { return label }
+  move(dx: calc.min(calc.max(at, half), width - half) - at, label)
 }
 
 // The x scale of the axis, with `labels` replaced by a function that keeps the
@@ -110,9 +112,8 @@
   let labels = x.at("labels", default: auto)
   let is-linear = x.at("transform", default: "identity") == "identity"
   let is-temporal = x.at("temporal", default: none) != none
-  if type(labels) == array or not is-linear or is-temporal or not flat {
-    return x
-  }
+  let is-callable = labels == auto or type(labels) == function
+  if not is-callable or not is-linear or is-temporal or not flat { return x }
   let (mult-lo, add-lo, mult-hi, add-hi) = normalise-expansion(
     x.at("expand", default: auto),
     "continuous",
@@ -125,8 +126,11 @@
       / (span * (1 + mult-lo + mult-hi))
   )
   x.insert("labels", value => {
-    let label = if labels == auto { format-break(value) } else { labels(value) }
-    if type(value) not in (int, float) or label == none { return label }
+    let numeric = type(value) in (int, float)
+    let label = if labels != auto {
+      labels(value)
+    } else if numeric { format-break(value) } else { value }
+    if not numeric or label == none { return label }
     let at = (
       inset.left + add-lo + unit * (mult-lo * span + value - domain.first())
     )
