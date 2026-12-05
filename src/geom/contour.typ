@@ -81,12 +81,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-contour", position)
-  assert-alpha("geom-contour", alpha)
-  assert-linetype("geom-contour", linetype)
+  let scope = args.named().at("_scope", default: "geom-contour")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "path",
-    scope: "geom-contour",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -96,9 +97,9 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-contour", args, path-spec.reads),
+      + split-aes-params(scope, args, path-spec.reads),
     stat: if stat == auto {
-      check-level-params("geom-contour", bins, binwidth, breaks)
+      check-level-params(scope, bins, binwidth, breaks)
       stat-contour(bins: bins, binwidth: binwidth, breaks: breaks)
     } else { stat },
     position: position,

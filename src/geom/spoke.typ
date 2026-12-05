@@ -124,12 +124,14 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-spoke", position)
-  assert-alpha("geom-spoke", alpha)
-  assert-linetype("geom-spoke", linetype)
-  assert-arrow("geom-spoke", arrow)
+  let scope = args.named().at("_scope", default: "geom-spoke")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-arrow(scope, arrow)
   make-layer(
     "spoke",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -141,7 +143,7 @@
       linetype: linetype,
       arrow: arrow,
     )
-      + split-aes-params("geom-spoke", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

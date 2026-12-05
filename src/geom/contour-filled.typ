@@ -88,11 +88,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-contour-filled", position)
-  assert-alpha("geom-contour-filled", alpha)
+  let scope = args.named().at("_scope", default: "geom-contour-filled")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "polygon",
-    scope: "geom-contour-filled",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -101,9 +102,9 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-contour-filled", args, polygon-spec.reads),
+      + split-aes-params(scope, args, polygon-spec.reads),
     stat: if stat == auto {
-      check-level-params("geom-contour-filled", bins, binwidth, breaks)
+      check-level-params(scope, bins, binwidth, breaks)
       stat-contour-filled(bins: bins, binwidth: binwidth, breaks: breaks)
     } else { stat },
     position: position,

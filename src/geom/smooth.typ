@@ -165,11 +165,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-smooth", position)
-  assert-alpha("geom-smooth", alpha)
-  assert-linetype("geom-smooth", linetype)
+  let scope = args.named().at("_scope", default: "geom-smooth")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "smooth",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -184,10 +186,10 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-smooth", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: if stat == auto {
       validate-smooth-params(
-        "geom-smooth",
+        scope,
         (method: method, level: level, span: span, degree: degree),
       )
       stat-smooth(

@@ -91,10 +91,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-hex", position)
-  assert-alpha("geom-hex", alpha)
+  let scope = args.named().at("_scope", default: "geom-hex")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "hex",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -103,9 +105,9 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-hex", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: if stat == auto {
-      check-bin-params("geom-hex", bins, binwidth, pair: true)
+      check-bin-params(scope, bins, binwidth, pair: true)
       stat-bin-hex(bins: bins, binwidth: binwidth)
     } else { stat },
     position: position,

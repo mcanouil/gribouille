@@ -102,14 +102,16 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-rect", position)
-  assert-alpha("geom-rect", alpha)
+  let scope = args.named().at("_scope", default: "geom-rect")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "rect",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (colour: colour, fill: fill, stroke: stroke, alpha: alpha)
-      + split-aes-params("geom-rect", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

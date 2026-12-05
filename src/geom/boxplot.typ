@@ -137,14 +137,16 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-boxplot", position)
-  assert-alpha("geom-boxplot", alpha)
+  let scope = args.named().at("_scope", default: "geom-boxplot")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   if outlier-colour != auto {
-    assert-paint("geom-boxplot", "outlier-colour", outlier-colour)
+    assert-paint(scope, "outlier-colour", outlier-colour)
   }
-  assert-number("geom-boxplot", "width", width, min: 0)
+  assert-number(scope, "width", width, min: 0)
   make-layer(
     "boxplot",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -157,7 +159,7 @@
       outlier-colour: outlier-colour,
       whisker-cap: whisker-cap,
     )
-      + split-aes-params("geom-boxplot", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

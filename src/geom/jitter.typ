@@ -89,8 +89,9 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-jitter", position)
-  assert-alpha("geom-jitter", alpha)
+  let scope = args.named().at("_scope", default: "geom-jitter")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   geom-point(
     mapping: mapping,
     data: data,
@@ -104,7 +105,7 @@
     position: position,
     key: key,
     inherit-aes: inherit-aes,
-    ..split-aes-params("geom-jitter", args, point-spec.reads),
-    _scope: "geom-jitter",
+    ..split-aes-params(scope, args, point-spec.reads),
+    _scope: scope,
   )
 }

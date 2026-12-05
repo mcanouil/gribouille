@@ -169,6 +169,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "text",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -192,7 +193,7 @@
       force-segment: force-segment,
       seed: seed,
     )
-      + split-aes-params("geom-text", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

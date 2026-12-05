@@ -98,12 +98,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-density-2d", position)
-  assert-alpha("geom-density-2d", alpha)
-  assert-linetype("geom-density-2d", linetype)
+  let scope = args.named().at("_scope", default: "geom-density-2d")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "path",
-    scope: "geom-density-2d",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -113,10 +114,10 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-density-2d", args, path-spec.reads),
+      + split-aes-params(scope, args, path-spec.reads),
     stat: if stat == auto {
-      validate-kde-2d-params("geom-density-2d", (bw: bw, adjust: adjust, n: n))
-      check-level-params("geom-density-2d", bins, binwidth, breaks)
+      validate-kde-2d-params(scope, (bw: bw, adjust: adjust, n: n))
+      check-level-params(scope, bins, binwidth, breaks)
       stat-density-2d(
         bw: bw,
         adjust: adjust,

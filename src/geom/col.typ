@@ -167,12 +167,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-alpha("geom-col", alpha)
-  assert-fraction("geom-col", "width", width)
-  assert-position("geom-col", position)
+  let scope = args.named().at("_scope", default: "geom-col")
+  assert-alpha(scope, alpha)
+  assert-fraction(scope, "width", width)
+  assert-position(scope, position)
   make-layer(
     "col",
-    scope: args.named().at("_scope", default: "geom-col"),
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -182,7 +183,7 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-col", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     stat: stat,
     position: position,

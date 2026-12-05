@@ -97,13 +97,15 @@
   inherit-aes: false,
   ..args,
 ) = {
-  assert-alpha("geom-function", alpha)
-  assert-linetype("geom-function", linetype)
+  let scope = args.named().at("_scope", default: "geom-function")
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   if n < 2 {
-    fail("geom-function", "n must be at least 2; got " + repr(n))
+    fail(scope, "n must be at least 2; got " + repr(n))
   }
   make-layer(
     "function",
+    scope: scope,
     data: (),
     params: (
       fun: fun,
@@ -114,7 +116,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-function", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     inherit-aes: inherit-aes,
   )

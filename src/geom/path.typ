@@ -89,12 +89,14 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-path", position)
-  assert-alpha("geom-path", alpha)
-  assert-linetype("geom-path", linetype)
-  assert-arrow("geom-path", arrow)
+  let scope = args.named().at("_scope", default: "geom-path")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-arrow(scope, arrow)
   make-layer(
     "path",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -104,7 +106,7 @@
       linetype: linetype,
       arrow: arrow,
     )
-      + split-aes-params("geom-path", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     stat: stat,
     position: position,

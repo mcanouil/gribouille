@@ -105,11 +105,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-density", position)
-  assert-alpha("geom-density", alpha)
+  let scope = args.named().at("_scope", default: "geom-density")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "area",
-    scope: "geom-density",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -121,10 +122,10 @@
       outline-role: "ink",
       fill-role: none,
     )
-      + split-aes-params("geom-density", args, area-spec.reads),
+      + split-aes-params(scope, args, area-spec.reads),
     stat: if stat == auto {
       validate-kde-params(
-        "geom-density",
+        scope,
         (bw: bw, adjust: adjust, n: n, trim: trim),
       )
       stat-density(bw: bw, adjust: adjust, n: n, trim: trim)

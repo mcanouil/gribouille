@@ -109,11 +109,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-crossbar", position)
-  assert-alpha("geom-crossbar", alpha)
-  assert-number("geom-crossbar", "width", width, min: 0)
+  let scope = args.named().at("_scope", default: "geom-crossbar")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-number(scope, "width", width, min: 0)
   make-layer(
     "crossbar",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -124,7 +126,7 @@
       middle-stroke: middle-stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-crossbar", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

@@ -100,10 +100,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-dotplot", position)
-  assert-alpha("geom-dotplot", alpha)
+  let scope = args.named().at("_scope", default: "geom-dotplot")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "dotplot",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -113,9 +115,9 @@
       alpha: alpha,
       dotsize: dotsize,
     )
-      + split-aes-params("geom-dotplot", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: if stat == auto {
-      check-bin-params("geom-dotplot", bins, binwidth)
+      check-bin-params(scope, bins, binwidth)
       stat-bindot(bins: bins, binwidth: binwidth, stackratio: stackratio)
     } else { stat },
     position: position,

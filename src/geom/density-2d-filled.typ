@@ -101,11 +101,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-density-2d-filled", position)
-  assert-alpha("geom-density-2d-filled", alpha)
+  let scope = args.named().at("_scope", default: "geom-density-2d-filled")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "polygon",
-    scope: "geom-density-2d-filled",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -115,17 +116,17 @@
       alpha: alpha,
     )
       + split-aes-params(
-        "geom-density-2d-filled",
+        scope,
         args,
         polygon-spec.reads,
       ),
     stat: if stat == auto {
-      validate-kde-2d-params("geom-density-2d-filled", (
+      validate-kde-2d-params(scope, (
         bw: bw,
         adjust: adjust,
         n: n,
       ))
-      check-level-params("geom-density-2d-filled", bins, binwidth, breaks)
+      check-level-params(scope, bins, binwidth, breaks)
       stat-density-2d-filled(
         bw: bw,
         adjust: adjust,

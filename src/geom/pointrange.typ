@@ -122,11 +122,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-pointrange", position)
-  assert-alpha("geom-pointrange", alpha)
-  assert-linetype("geom-pointrange", linetype)
+  let scope = args.named().at("_scope", default: "geom-pointrange")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "pointrange",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -138,7 +140,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-pointrange", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

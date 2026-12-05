@@ -99,11 +99,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-count", position)
-  assert-alpha("geom-count", alpha)
+  let scope = args.named().at("_scope", default: "geom-count")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "point",
-    scope: "geom-count",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -114,7 +115,7 @@
       alpha: alpha,
       shape: shape,
     )
-      + split-aes-params("geom-count", args, point-spec.reads),
+      + split-aes-params(scope, args, point-spec.reads),
     stat: stat,
     position: position,
     key: key,
