@@ -1274,7 +1274,11 @@
         key-consts: key-consts,
         key-late: key-late,
         columns: key-columns,
-        key-diam-cm: _swatch-key-diam-cm(first.key-size, key-diam-cm, key-consts),
+        key-diam-cm: _swatch-key-diam-cm(
+          first.key-size,
+          key-diam-cm,
+          key-consts,
+        ),
         typst-mark: typst-mark,
       )
     } else if aesthetics.contains("colour") or aesthetics.contains("fill") {
