@@ -6,12 +6,14 @@
 
 #let mapping = (x: "x", y: "y")
 #let rows = ((x: 1, y: 3), (x: 1, y: 5))
-#let run(..args) = apply-position(
-  "stack",
-  rows,
-  mapping,
-  params: position-stack(..args).params,
-).data
+#let run(..args) = {
+  apply-position(
+    "stack",
+    rows,
+    mapping,
+    params: position-stack(..args).params,
+  ).data
+}
 #let col(d, k) = d.map(r => r.at(k))
 
 #let top = run()

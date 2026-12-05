@@ -36,6 +36,7 @@
     prepared.first().params,
     prepared.first().mapping,
     prepared.first().data,
+    prepared.first().position,
   )
   (view: apply-expand(post), ext: ext)
 }

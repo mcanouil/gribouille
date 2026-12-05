@@ -301,7 +301,12 @@
     }
     let exts = ()
     if spec.extents != none {
-      exts.push((spec.extents)(layer.at("params", default: (:)), mapping, data))
+      exts.push((spec.extents)(
+        layer.at("params", default: (:)),
+        mapping,
+        data,
+        layer.at("position", default: "identity"),
+      ))
     }
     if binned {
       let x-col = mapping-ref-col(mapping.at("x", default: none))

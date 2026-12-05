@@ -10,6 +10,7 @@
 
 - feat: `position-stack(vjust:)` places the `y` of each row inside its stacked segment, so `vjust: 0.5` centres `geom-text()` and `geom-label()` marks on the bars. (#415)
 - feat: `position-beeswarm(method: "center", boundary:)` puts a bin edge at a chosen value, so `boundary: 0` keeps negative and positive values out of one stack. (#415)
+- fix: A dodged `geom-col()` on a continuous x axis pads the axis by the reach of its furthest bar, and follows `position-dodge(width:)`. A dodge `width` above 1 no longer cuts the outer bars. (#420)
 - fix: `geom-pointrange()` honours the `shape` aesthetic and the `shape` argument, where it drew a filled circle for every group. (#419)
 - fix: `geom-dotplot()` under `coord-radial(theta: "y")` sizes its dots from the bin width, where they drew several times too wide. (#419)
 - fix: With `repel: true`, `geom-text()`, `geom-label()`, and `geom-typst()` start each label at its `nudge-x`/`nudge-y` position and keep the connector and arrow back to the data point. (#418)
