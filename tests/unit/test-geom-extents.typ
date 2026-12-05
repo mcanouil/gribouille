@@ -21,7 +21,8 @@
 #import "../../src/geom/line.typ": geom-line, spec as line-spec
 #import "../../src/geom/point.typ": geom-point
 #import "../../src/aes.typ": aes
-#import "../../src/position/dodge.typ": position-dodge
+#import "../../src/position/dodge.typ": dodge-bar-half, position-dodge
+#import "../../src/geom/errorbar.typ": geom-errorbar
 #import "../../src/data.typ": as-factor
 #import "../../src/scales.typ": scales
 #import "../../src/scale/constructors.typ": scale-continuous
@@ -555,6 +556,24 @@
   let got = post-domains((layer,), dodge-mapping, data).x.domain
   assert(approx-pair(got, want), message: label + ": " + repr(got))
 }
+// A length cap span leaves the dodge width to the position, so the mixed
+// rows still pack each x into slots of their own widths.
+#let capped = limited-post(
+  geom-errorbar(
+    mapping: aes(ymin: "y", ymax: "y", group: "g"),
+    position: "dodge",
+    width: 3pt,
+  ),
+  dodge-mapping,
+  mixed-data,
+  (auto, auto),
+)
+#for row in capped.prepared.first().data {
+  assert(
+    approx(dodge-bar-half(row, 0.45, 1), row.width / 1.1 / 2),
+    message: "capped slot " + repr(row),
+  )
+}
 #let packed-reversed = limited(
   geom-col(position: "dodge"),
   dodge-mapping,
@@ -581,7 +600,7 @@
   let (lo, hi) = (calc.min(d-lo, d-hi), calc.max(d-lo, d-hi))
   for row in packed.prepared.first().data {
     let shift = row.at("_dodge-offset") * 0.9
-    let half = 0.9 / 2 / row.at("_dodge-n")
+    let half = dodge-bar-half(row, 0.9 / 2, 1)
     for centre in (row.x + shift, row.x - shift) {
       assert(
         centre - half >= lo - 1e-9 and centre + half <= hi + 1e-9,
