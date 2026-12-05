@@ -147,12 +147,11 @@
 }
 
 // Run the repulsion loop and return per-row `(dx, dy)` offsets relative
-// to each anchor. `starts` holds the nudged label centres; `none` starts
-// every label on its anchor.
-#let repel(anchors, sizes, starts: none, params: (:)) = {
+// to each anchor. `starts` holds the nudged label centres, equal to the
+// anchors when the layer carries no nudge.
+#let repel(anchors, starts, sizes, params: (:)) = {
   let p = merge-params(params)
   let n = anchors.len()
-  let starts = if starts == none { anchors } else { starts }
   let half = sizes.map(s => (
     s.w / 2 + p.box-padding,
     s.h / 2 + p.box-padding,
