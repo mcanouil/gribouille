@@ -40,9 +40,9 @@
 /// \@category Positions
 /// \@stability stable
 ///
-/// \@param width Total width reserved for the dodged group, as a fraction of the category width. With mixed per-row widths, each mark packs the category by its own width and `width` has no effect.
+/// \@param width Total width reserved for the dodged group, as a fraction of the category width. With mixed per-row widths, columns pack the category by their own widths and `width` has no effect on them.
 ///
-/// \@param padding Gap between adjacent dodge slots, in `[0, 0.9]`. With uniform widths it is a fraction of one slot; with mixed widths it is a fraction of the bucket.
+/// \@param padding Gap between adjacent dodge slots, in `[0, 0.9]`. With uniform widths it is a fraction of one slot; with mixed widths it is a fraction of the category.
 ///
 /// \@returns Position dictionary with `name: "dodge"`, consumed by \@plot.
 ///
@@ -310,7 +310,9 @@
   let defaults = position-dodge().params
   let bar-frac = params.at("width", default: defaults.width)
   let mark-width = params.at("mark-width", default: none)
-  let row-default = if mark-width == none { bar-frac } else { mark-width }
+  let row-default = if type(mark-width) in (int, float) { mark-width } else {
+    bar-frac
+  }
   let padding = params.at("padding", default: defaults.padding)
 
   // Alphabetic levels so slot order matches the trained discrete domain

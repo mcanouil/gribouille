@@ -39,6 +39,28 @@
   }
 }
 
+// A row with no `width` takes the geom mark width: slots 0.3 and 0.5 with one
+// 0.1 gap fit in the category, so nothing shrinks.
+#let partial = (rows.at(0), (x: 1, g: "b"))
+#let fallback = apply(
+  partial,
+  mapping,
+  params: (width: 0.9, mark-width: 0.5),
+).data
+#assert-close(fallback.at(0)._dodge-offset * 0.9, -0.35)
+#assert-close(fallback.at(1)._dodge-offset * 0.9, 0.15)
+#assert-close(dodge-bar-half(fallback.at(0), 0.45, 1), 0.15)
+#assert-close(dodge-bar-half(fallback.at(1), 0.45, 1), 0.25)
+
+// A mark width given as a length, as `geom-errorbar` allows, is not a fraction
+// of the category, so the row falls back to the dodge width.
+#let length-mark = apply(
+  partial,
+  mapping,
+  params: (width: 0.9, mark-width: 3pt),
+).data
+#assert-close(dodge-bar-half(length-mark.at(1), 0.45, 1), 0.9 / 1.3 / 2)
+
 // Uniform widths keep their path: a column takes its own width over the
 // padded share of the category, and the dodge width only spreads the centres.
 #let uniform = rows.map(r => r + (width: 0.5))
