@@ -101,6 +101,7 @@
   }
   make-layer(
     "step",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

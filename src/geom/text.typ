@@ -169,6 +169,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "text",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

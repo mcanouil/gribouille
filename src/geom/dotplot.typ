@@ -105,6 +105,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "dotplot",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

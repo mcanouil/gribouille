@@ -115,6 +115,7 @@
   assert-number(scope, "width", width, min: 0)
   make-layer(
     "crossbar",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

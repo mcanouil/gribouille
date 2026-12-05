@@ -145,6 +145,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "ellipse",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

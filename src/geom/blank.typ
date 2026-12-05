@@ -75,6 +75,7 @@
   assert-position(scope, position)
   make-layer(
     "blank",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: split-aes-params(scope, args, spec.reads),

@@ -200,6 +200,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "label",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

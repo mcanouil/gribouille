@@ -231,6 +231,7 @@
   }
   make-layer(
     "mark",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

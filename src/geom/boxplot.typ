@@ -146,6 +146,7 @@
   assert-number(scope, "width", width, min: 0)
   make-layer(
     "boxplot",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

@@ -149,6 +149,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "typst",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

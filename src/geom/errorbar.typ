@@ -107,6 +107,7 @@
   assert-linetype(scope, linetype)
   make-layer(
     "errorbar",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

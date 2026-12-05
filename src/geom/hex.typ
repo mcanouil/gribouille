@@ -96,6 +96,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "hex",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

@@ -104,6 +104,7 @@
   assert-position(scope, position)
   make-layer(
     "linerange",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (stroke: stroke, colour: colour, alpha: alpha, linetype: linetype)

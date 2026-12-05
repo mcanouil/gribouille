@@ -105,6 +105,7 @@
   }
   make-layer(
     "function",
+    scope: scope,
     data: (),
     params: (
       fun: fun,

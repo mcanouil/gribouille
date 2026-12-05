@@ -127,6 +127,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "segment",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

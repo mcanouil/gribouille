@@ -132,6 +132,7 @@
   }
   make-layer(
     "rug",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

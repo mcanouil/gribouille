@@ -109,6 +109,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "line",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

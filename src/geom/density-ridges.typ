@@ -134,6 +134,7 @@
   assert-number(scope, "scale", scale, min: 0)
   make-layer(
     "density-ridges",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

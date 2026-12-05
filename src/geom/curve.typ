@@ -178,6 +178,7 @@
   }
   make-layer(
     "curve",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

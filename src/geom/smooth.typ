@@ -171,6 +171,7 @@
   assert-linetype(scope, linetype)
   make-layer(
     "smooth",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

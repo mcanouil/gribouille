@@ -130,6 +130,7 @@
   assert-linetype(scope, linetype)
   make-layer(
     "abline",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

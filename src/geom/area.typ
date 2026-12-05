@@ -133,6 +133,7 @@
   }
   make-layer(
     "area",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

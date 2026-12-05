@@ -114,6 +114,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "polygon",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (colour: colour, fill: fill, stroke: stroke, alpha: alpha)

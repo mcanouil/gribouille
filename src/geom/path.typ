@@ -96,6 +96,7 @@
   assert-arrow(scope, arrow)
   make-layer(
     "path",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

@@ -133,6 +133,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "ribbon",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (colour: colour, fill: fill, stroke: stroke, alpha: alpha)

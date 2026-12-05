@@ -117,6 +117,7 @@
   assert-linetype(scope, linetype)
   make-layer(
     "vline",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (

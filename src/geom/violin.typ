@@ -139,6 +139,7 @@
   assert-alpha(scope, alpha)
   make-layer(
     "violin",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
