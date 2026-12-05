@@ -309,6 +309,8 @@
 
   let defaults = position-dodge().params
   let bar-frac = params.at("width", default: defaults.width)
+  let mark-width = params.at("mark-width", default: none)
+  let row-default = if mark-width == none { bar-frac } else { mark-width }
   let padding = params.at("padding", default: defaults.padding)
 
   // Alphabetic levels so slot order matches the trained discrete domain
@@ -344,7 +346,7 @@
         i: e.i,
         row: e.row,
         key: e.key,
-        w: _row-width(e.row, bar-frac),
+        w: _row-width(e.row, row-default),
       ))
     let first-w = entries.first().w
     let uniform = entries.all(e => e.w == first-w)

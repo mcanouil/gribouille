@@ -526,6 +526,35 @@
     .domain
   assert(approx-pair(got, want), message: label + ": " + repr(got))
 }
+
+// The geom `width` is the mark width, never the dodge width, under the
+// `"dodge"` string too.
+#for (label, layer, data, want) in (
+  // Mixed widths pack by their own widths whatever the geom `width`.
+  (
+    "mixed, geom width",
+    geom-col(position: "dodge", width: 0.5),
+    mixed-data,
+    (
+      0.5,
+      3.5,
+    ),
+  ),
+  // A row with no `width` takes the geom `width`, here equal to the other
+  // rows, so the group stays uniform: each bar keeps 0.4 of its padded slot
+  // and sits a quarter of the 0.9 dodge width from its x.
+  (
+    "partial, geom width",
+    geom-col(position: "dodge", width: 0.4),
+    mixed-data.map(r => if r.g == "a" { r + (width: 0.4) } else {
+      (x: r.x, y: r.y, g: r.g)
+    }),
+    (1 - 0.315, 3 + 0.315),
+  ),
+) {
+  let got = post-domains((layer,), dodge-mapping, data).x.domain
+  assert(approx-pair(got, want), message: label + ": " + repr(got))
+}
 #let packed-reversed = limited(
   geom-col(position: "dodge"),
   dodge-mapping,

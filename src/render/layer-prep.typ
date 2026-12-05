@@ -231,6 +231,7 @@
   // The string form inherits the geom params, whose `width` is the mark width.
   if position-name == "dodge" {
     position-params.insert("width", dodge-width(position-spec))
+    position-params.insert("mark-width", params.at("width", default: none))
   }
   position-params.insert(
     "discrete",
