@@ -99,7 +99,8 @@
   // `resolve-colour` closures, `theme`, `flipped`, `canvas-w`/`canvas-h`, and
   // the resolved `coord` that projects points. The geom-dispatch copy
   // (`inner-ctx`, below) additionally carries `radial` (`none` on cartesian
-  // panels); read optional keys with `ctx.at(key, default: ...)`.
+  // panels) and `panel-aabb` (the panel rectangle, origin at its south-west
+  // corner); read optional keys with `ctx.at(key, default: ...)`.
   let ctx = (
     trained: trained,
     px-range: px-range,
@@ -214,6 +215,7 @@
   let inner-ctx = ctx
   inner-ctx.px-range = (x-pad-lo, panel-w - x-pad-hi)
   inner-ctx.py-range = (y-pad-lo, panel-h - y-pad-hi)
+  inner-ctx.panel-aabb = (x-lo: 0.0, y-lo: 0.0, x-hi: panel-w, y-hi: panel-h)
   let inner-radial = (coord.frame)(
     x-trained,
     y-trained,

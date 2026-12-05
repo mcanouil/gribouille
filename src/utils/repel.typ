@@ -37,8 +37,7 @@
 
 // One simulation step. `half` carries `(hw, hh)` per row, derived once
 // from immutable label sizes plus `box-padding`. Returns the new
-// centres array and the cumulative squared displacement so the caller
-// can detect convergence.
+// centres array.
 #let _step(centres, anchors, starts, half, params) = {
   let n = centres.len()
   let forces = range(n).map(_ => (0.0, 0.0))
@@ -105,7 +104,6 @@
   }
 
   let step-cap = params.step-cap
-  let total-sq = 0.0
   let new-centres = ()
   for i in range(n) {
     let (cx, cy) = centres.at(i)
@@ -115,9 +113,8 @@
       (fx / mag * step-cap, fy / mag * step-cap)
     }
     new-centres.push((cx + sx, cy + sy))
-    total-sq += sx * sx + sy * sy
   }
-  (centres: new-centres, total-sq: total-sq)
+  new-centres
 }
 
 // Internal stability knobs not exposed to users: changing them re-tunes
@@ -146,24 +143,61 @@
   out
 }
 
+// Keep a padded label box inside `bounds` on one axis: the centre stays
+// `half` away from each edge, and a box wider than the span sits on its
+// middle.
+#let _clamp-axis(c, half, lo, hi) = {
+  if hi - lo <= 2 * half { (lo + hi) / 2 } else {
+    calc.min(calc.max(c, lo + half), hi - half)
+  }
+}
+
+#let _clamp-centres(centres, half, bounds) = {
+  if bounds == none { return centres }
+  centres
+    .zip(half)
+    .map((((cx, cy), (hw, hh))) => (
+      _clamp-axis(cx, hw, bounds.x-lo, bounds.x-hi),
+      _clamp-axis(cy, hh, bounds.y-lo, bounds.y-hi),
+    ))
+}
+
 // Run the repulsion loop and return per-row `(dx, dy)` offsets relative
 // to each anchor. `starts` holds the nudged label centres, equal to the
-// anchors when the layer carries no nudge.
-#let repel(anchors, starts, sizes, params: (:)) = {
+// anchors when the layer carries no nudge. `bounds` is the panel `aabb` that
+// every padded label box stays inside, as ggrepel's default `xlim`/`ylim`, or
+// `none` for no limit.
+#let repel(anchors, starts, sizes, bounds, params: (:)) = {
   let p = merge-params(params)
   let n = anchors.len()
   let half = sizes.map(s => (
     s.w / 2 + p.box-padding,
     s.h / 2 + p.box-padding,
   ))
-  let centres = _init-centres(starts, p.seed, p.jitter)
+  let centres = _clamp-centres(
+    _init-centres(starts, p.seed, p.jitter),
+    half,
+    bounds,
+  )
   // Per-label convergence threshold so the early exit fires once every
   // label is moving below ~3% of `step-cap` per iteration.
   let eps-sq = p.epsilon * p.epsilon * n
   for _ in range(p.max-iter) {
-    let next = _step(centres, anchors, starts, half, p)
-    centres = next.centres
-    if next.total-sq < eps-sq { break }
+    let next = _clamp-centres(
+      _step(centres, anchors, starts, half, p),
+      half,
+      bounds,
+    )
+    // Measured after the clamp: a label held on an edge does not move, so it
+    // does not keep the loop running.
+    let moved-sq = centres
+      .zip(next)
+      .map((((ax, ay), (bx, by))) => {
+        (bx - ax) * (bx - ax) + (by - ay) * (by - ay)
+      })
+      .sum(default: 0.0)
+    centres = next
+    if moved-sq < eps-sq { break }
   }
   let out = ()
   for i in range(n) {

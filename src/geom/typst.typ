@@ -50,7 +50,7 @@
 ///
 /// \@param box-padding Extra cm padding around each measured label when routing connectors.
 ///
-/// \@param repel Repel labels off each other (and off their anchor points) via an iterative force-based layout, ggrepel-style. Each label starts at its nudged position, so `nudge-x` and `nudge-y` still apply. Pair with `segment: true` to keep the visual link to each anchor.
+/// \@param repel Repel labels off each other (and off their anchor points) via an iterative force-based layout, ggrepel-style. Each label starts at its nudged position, so `nudge-x` and `nudge-y` still apply. Pair with `segment: true` to keep the visual link to each anchor. A repelled label stays inside the panel when the panel clips its geoms. The bound uses the measured label box plus `box-padding`, centred on its position, so a larger `box-padding` also moves labels in from the edge, and a label with another `anchor` or an `angle` can still reach past it. A label wider or taller than the panel sits on the middle of the panel on that axis.
 ///
 /// \@param point-padding Minimum clearance (cm) between a label and any anchor point when `repel` is on.
 ///
