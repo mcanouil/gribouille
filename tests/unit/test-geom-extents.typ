@@ -495,7 +495,7 @@
   // One width for every row splits each gap into two slots: each bar sits a
   // quarter of the dodge width from its x and keeps 0.9 of its slot.
   ("uniform", "dodge", mixed-data.map(r => r + (width: 0.5)), (0.5725, 3.4275)),
-  // A row with no `width` takes the layer width in dodge, so one group of
+  // A row with no `width` takes the dodge width, so one group of
   // 0.3 against the default 0.9 still fills the whole gap.
   (
     "partial",
@@ -540,16 +540,16 @@
       3.5,
     ),
   ),
-  // A row with no `width` takes the geom `width`, here equal to the other
-  // rows, so the group stays uniform: each bar keeps 0.4 of its padded slot
-  // and sits a quarter of the 0.9 dodge width from its x.
+  // A row with no `width` takes the dodge width, never the geom `width`, so
+  // every layer of the group packs the same slots: 0.4 and 0.9 with one 0.1
+  // gap fill the whole gap.
   (
     "partial, geom width",
     geom-col(position: "dodge", width: 0.4),
     mixed-data.map(r => if r.g == "a" { r + (width: 0.4) } else {
       (x: r.x, y: r.y, g: r.g)
     }),
-    (1 - 0.315, 3 + 0.315),
+    (0.5, 3.5),
   ),
 ) {
   let got = post-domains((layer,), dodge-mapping, data).x.domain

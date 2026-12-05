@@ -6,8 +6,8 @@
 ///! geom. When every mark at a given x has the same width, the slots split
 ///! the bucket evenly and `padding` shrinks each mark around its own
 ///! centre. When widths differ, slots are packed side-by-side using each
-///! mark's own width, with `padding` between adjacent slots, scaled to fit
-///! the bucket.
+///! row's own width, with `padding` between adjacent slots, scaled to fit
+///! the category.
 
 #import "../utils/errors.typ": assert-number, fail-range
 #import "../utils/bucket.typ": bucket-index
@@ -27,9 +27,9 @@
 /// directly; the constructor exists for symmetry with the other positions.
 /// When all marks at a given x share the same width, they split the bucket
 /// into equal slots and `padding` sets the gap between them. When widths
-/// differ (per-row `width` column), each mark uses its own width as its
+/// differ (per-row `width` column), each row uses its own width as its
 /// slot, with `padding` between slots and a shrink-to-fit if total slot use
-/// would exceed the bucket.
+/// would exceed the category. A row with no `width` takes the dodge `width`.
 ///
 /// Every geom of a dodged group takes the same centre from `width`, so error
 /// bars, boxes, points and ranges line up with the columns of their group. The
@@ -40,7 +40,7 @@
 /// \@category Positions
 /// \@stability stable
 ///
-/// \@param width Total width reserved for the dodged group, as a fraction of the category width. With mixed per-row widths, columns pack the category by their own widths and `width` has no effect on them.
+/// \@param width Total width reserved for the dodged group, as a fraction of the category width. With mixed per-row widths, the slots pack the category by the row widths, and `width` only sizes the slot of a row with no `width`. Each geom draws its own `width` as a fraction of its slot, and a column fills its slot.
 ///
 /// \@param padding Gap between adjacent dodge slots, in `[0, 0.9]`. With uniform widths it is a fraction of one slot; with mixed widths it is a fraction of the category.
 ///
@@ -309,10 +309,6 @@
 
   let defaults = position-dodge().params
   let bar-frac = params.at("width", default: defaults.width)
-  let mark-width = params.at("mark-width", default: none)
-  let row-default = if type(mark-width) in (int, float) { mark-width } else {
-    bar-frac
-  }
   let padding = params.at("padding", default: defaults.padding)
 
   // Alphabetic levels so slot order matches the trained discrete domain
@@ -348,7 +344,7 @@
         i: e.i,
         row: e.row,
         key: e.key,
-        w: _row-width(e.row, row-default),
+        w: _row-width(e.row, bar-frac),
       ))
     let first-w = entries.first().w
     let uniform = entries.all(e => e.w == first-w)
@@ -383,7 +379,7 @@
         offsets.at(entry.i) = if bar-frac == 0 { 0.0 } else {
           centre / bar-frac
         }
-        n-slots.at(entry.i) = if w == 0 { 1 } else { bar-frac / w }
+        n-slots.at(entry.i) = if w == 0 { 1 } else { 1 / w }
         mixed-slots.at(entry.i) = w
       }
     }

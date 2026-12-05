@@ -6,7 +6,8 @@
 // `dodge-bar-half`. The asserts read both on a category width of 1, so they are
 // fractions of the category.
 
-#import "../../src/position/dodge.typ": apply, dodge-bar-half
+#import "../../src/position/dodge.typ": apply, dodge-bar-half, dodge-half
+#import "../../src/position/jitterdodge.typ"
 
 #let assert-close(a, b, tol: 1e-9) = {
   assert(
@@ -39,27 +40,35 @@
   }
 }
 
-// A row with no `width` takes the geom mark width: slots 0.3 and 0.5 with one
-// 0.1 gap fit in the category, so nothing shrinks.
+// A row with no `width` takes the dodge width, the same for every layer of the
+// group: 0.3 and 0.9 with one 0.1 gap need 1.3, so the pack shrinks by 1 / 1.3.
 #let partial = (rows.at(0), (x: 1, g: "b"))
-#let fallback = apply(
-  partial,
-  mapping,
-  params: (width: 0.9, mark-width: 0.5),
-).data
-#assert-close(fallback.at(0)._dodge-offset * 0.9, -0.35)
-#assert-close(fallback.at(1)._dodge-offset * 0.9, 0.15)
-#assert-close(dodge-bar-half(fallback.at(0), 0.45, 1), 0.15)
-#assert-close(dodge-bar-half(fallback.at(1), 0.45, 1), 0.25)
+#let fallback = apply(partial, mapping, params: (width: 0.9)).data
+#assert-close(dodge-bar-half(fallback.at(1), 0.45, 1), 0.9 / 1.3 / 2)
 
-// A mark width given as a length, as `geom-errorbar` allows, is not a fraction
-// of the category, so the row falls back to the dodge width.
-#let length-mark = apply(
-  partial,
-  mapping,
-  params: (width: 0.9, mark-width: 3pt),
+// Other dodged marks take their own width as a fraction of the slot, so an
+// error bar 0.4 wide sits inside its column whatever the dodge width.
+#for dodge-width in (0.3, 0.9) {
+  let row = apply(rows, mapping, params: (width: dodge-width)).data.at(0)
+  assert-close(dodge-half(row, 0.4 / 2), 0.4 * slots.at(0) / 2)
+}
+
+// Jitter-dodge keeps each point inside its packed slot, whatever its dodge
+// width: a jitter far wider than the slot is capped at the slot edge. It packs
+// with no padding, so the slots are 0.3 and 0.7, centred at -0.35 and 0.15.
+#let spread = (
+  range(1, 11).map(x => rows.map(r => r + (x: x, y: 1))).join()
+)
+#let jittered = jitterdodge.apply(
+  spread,
+  mapping + (y: "y"),
+  params: (dodge-width: 1.5, width: 10),
 ).data
-#assert-close(dodge-bar-half(length-mark.at(1), 0.45, 1), 0.9 / 1.3 / 2)
+#for (i, row) in jittered.enumerate() {
+  let k = calc.rem(i, 2)
+  let reach = calc.abs(row.x - (spread.at(i).x + (-0.35, 0.15).at(k)))
+  assert(reach <= (0.3, 0.7).at(k) / 2 + 1e-9, message: repr((i, reach)))
+}
 
 // Uniform widths keep their path: a column takes its own width over the
 // padded share of the category, and the dodge width only spreads the centres.
