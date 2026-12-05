@@ -5,6 +5,10 @@
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable modal."
   size:
     type: string
     default: ""
@@ -57,7 +61,7 @@ shortcodes:
         description: "Button label text."
       classes:
         type: string
-        description: "CSS classes for the button. Defaults to 'btn btn-primary' for toggle buttons."
+        description: "CSS classes for the button. Defaults to 'btn btn-primary' for a toggle button and for a dismiss button with a label, and to 'btn-close' for a dismiss button without one."
       inside:
         type: boolean
         default: false

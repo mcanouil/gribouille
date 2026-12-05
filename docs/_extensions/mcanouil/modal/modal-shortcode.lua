@@ -87,5 +87,5 @@ end
 --- @return table Table with modal function.
 ---
 return {
-  ['modal'] = modal
+  ['modal'] = check.shortcode(checker, modal)
 }

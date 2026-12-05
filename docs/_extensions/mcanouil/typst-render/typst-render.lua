@@ -2688,8 +2688,8 @@ end
 -- FILTER EXPORT
 -- ============================================================================
 
-return {
+return check.guard(checker, {
   { Meta = get_configuration },
   { CodeBlock = process_codeblock, Code = process_inline_code },
   { Pandoc = cleanup_cache },
-}
+})

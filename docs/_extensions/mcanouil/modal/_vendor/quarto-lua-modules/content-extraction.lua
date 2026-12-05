@@ -10,9 +10,24 @@ local M = {}
 --- @param filename string The sibling module filename (e.g., 'string.lua')
 --- @return table The loaded module
 local function load_sibling(filename)
+  local name = filename:gsub('%.lua$', '')
+  if not (debug and debug.getinfo) then
+    -- q2 has no `debug` library, and its `require` looks in the directory of
+    -- the module being loaded first.
+    return require(name)
+  end
   local source = debug.getinfo(1, 'S').source:sub(2)
   local dir = source:match('(.*[/\\])') or ''
-  return require((dir .. filename):gsub('%.lua$', ''))
+  -- Outside a Quarto filter, which adds a searcher for absolute paths,
+  -- `require` reads each dot of a module name as a directory separator, so
+  -- it cannot load from a path such as `.worktrees/` or `../`. The module is
+  -- kept under the key that `require` uses, so a consumer that requires it
+  -- shares the same instance.
+  local key = dir .. name
+  if package.loaded[key] == nil then
+    package.loaded[key] = dofile(dir .. filename)
+  end
+  return package.loaded[key]
 end
 
 --- Load required modules
@@ -22,6 +37,14 @@ local html = load_sibling('html.lua')
 -- ============================================================================
 -- SECTION EXTRACTION
 -- ============================================================================
+
+--- Test if a block ends a section that a header of a given level started.
+--- @param block table Pandoc block
+--- @param level integer Level of the header that started the section
+--- @return boolean True if the block is a header of the same or a higher level
+local function ends_section(block, level)
+  return block.t == 'Header' and block.level <= level
+end
 
 --- Extract section from blocks by header ID.
 --- Finds a header with the specified identifier and extracts all content
@@ -58,7 +81,7 @@ function M.extract_section(blocks, section_id, include_header)
       end
     elseif found then
       -- We're inside the target section
-      if block.t == 'Header' and block.level <= section_level then
+      if ends_section(block, section_level) then
         -- Reached next header of same or higher level, stop
         break
       end
@@ -72,6 +95,50 @@ function M.extract_section(blocks, section_id, include_header)
   end
 
   return section_blocks
+end
+
+--- Remove each section whose header matches a predicate.
+--- A section starts at a matching header. It ends before the next header
+--- with a level equal to or lower than the matching header, or at the end of
+--- the list. The function works on one level only and does not go into a Div.
+--- It calls the predicate for headers only, and not for headers inside a
+--- section that it has already removed. It does not copy blocks.
+---
+--- @param blocks table|nil Pandoc Blocks or a Lua array (one level)
+--- @param predicate function function(header) -> boolean
+--- @return pandoc.Blocks kept A new list, and the input does not change
+--- @return pandoc.Blocks removed The removed blocks, in document order
+--- @usage local kept, removed = M.remove_sections(blocks, function(h) return h.identifier == "draft" end)
+function M.remove_sections(blocks, predicate)
+  if type(predicate) ~= 'function' then
+    error('remove_sections: predicate must be a function', 2)
+  end
+  if blocks ~= nil and type(blocks) ~= 'table' then
+    error('remove_sections: blocks must be a list of Pandoc blocks', 2)
+  end
+
+  --- @type pandoc.Blocks Blocks that stay in the document
+  local kept = pandoc.Blocks({})
+  --- @type pandoc.Blocks Blocks that belong to a removed section
+  local removed = pandoc.Blocks({})
+  --- @type integer|nil Level of the header that started the current removal
+  local removed_level = nil
+
+  for _, block in ipairs(blocks or {}) do
+    if removed_level ~= nil and ends_section(block, removed_level) then
+      removed_level = nil
+    end
+    if removed_level == nil and block.t == 'Header' and predicate(block) then
+      removed_level = block.level
+    end
+    if removed_level ~= nil then
+      removed:insert(block)
+    else
+      kept:insert(block)
+    end
+  end
+
+  return kept, removed
 end
 
 --- Extract div from blocks by div ID.
@@ -91,7 +158,7 @@ function M.extract_div(blocks, div_id, include_div)
   local should_include_div = include_div or false
   local found_div = nil
 
-  pandoc.walk_block(pandoc.Div(blocks), {
+  pandoc.Div(blocks):walk({
     Div = function(div)
       if div.identifier == div_id and found_div == nil then
         found_div = div
