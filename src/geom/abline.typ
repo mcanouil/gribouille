@@ -125,8 +125,9 @@
   inherit-aes: false,
   ..args,
 ) = {
-  assert-alpha("geom-abline", alpha)
-  assert-linetype("geom-abline", linetype)
+  let scope = args.named().at("_scope", default: "geom-abline")
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "abline",
     mapping: mapping,
@@ -139,7 +140,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-abline", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     inherit-aes: inherit-aes,
   )

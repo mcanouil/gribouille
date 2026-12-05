@@ -105,8 +105,9 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-rug", position)
-  assert-alpha("geom-rug", alpha)
+  let scope = args.named().at("_scope", default: "geom-rug")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   if (
     sides != none
       and (
@@ -115,7 +116,7 @@
       )
   ) {
     fail-type(
-      "geom-rug",
+      scope,
       "sides",
       sides,
       "a string of the codes `b`, `t`, `l`, `r`, or `none`",
@@ -123,7 +124,7 @@
   }
   if type(length) != std.length or length < 0cm {
     fail-type(
-      "geom-rug",
+      scope,
       "length",
       length,
       "a non-negative length such as `0.15cm`",
@@ -140,7 +141,7 @@
       colour: colour,
       alpha: alpha,
     )
-      + split-aes-params("geom-rug", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

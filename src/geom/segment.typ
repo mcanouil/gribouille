@@ -120,10 +120,11 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-segment", position)
-  assert-alpha("geom-segment", alpha)
-  assert-linetype("geom-segment", linetype)
-  assert-arrow("geom-segment", arrow)
+  let scope = args.named().at("_scope", default: "geom-segment")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-arrow(scope, arrow)
   make-layer(
     "segment",
     mapping: mapping,
@@ -135,7 +136,7 @@
       linetype: linetype,
       arrow: arrow,
     )
-      + split-aes-params("geom-segment", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

@@ -128,9 +128,10 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-density-ridges", position)
-  assert-alpha("geom-density-ridges", alpha)
-  assert-number("geom-density-ridges", "scale", scale, min: 0)
+  let scope = args.named().at("_scope", default: "geom-density-ridges")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-number(scope, "scale", scale, min: 0)
   make-layer(
     "density-ridges",
     mapping: mapping,
@@ -142,10 +143,10 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-density-ridges", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: if stat == auto {
       validate-kde-params(
-        "geom-density-ridges",
+        scope,
         (bw: bw, adjust: adjust, n: n, trim: trim),
       )
       stat-density-ridges(bw: bw, adjust: adjust, n: n, trim: trim)

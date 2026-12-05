@@ -115,9 +115,10 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-bar", position)
-  assert-alpha("geom-bar", alpha)
-  assert-fraction("geom-bar", "width", width)
+  let scope = args.named().at("_scope", default: "geom-bar")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-fraction(scope, "width", width)
   geom-col(
     mapping: mapping,
     data: data,
@@ -130,7 +131,7 @@
     position: position,
     key: key,
     inherit-aes: inherit-aes,
-    ..split-aes-params("geom-bar", args, col-spec.reads),
-    _scope: "geom-bar",
+    ..split-aes-params(scope, args, col-spec.reads),
+    _scope: scope,
   )
 }

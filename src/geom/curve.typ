@@ -154,16 +154,17 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-curve", position)
-  assert-alpha("geom-curve", alpha)
-  assert-linetype("geom-curve", linetype)
-  assert-arrow("geom-curve", arrow)
+  let scope = args.named().at("_scope", default: "geom-curve")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-arrow(scope, arrow)
   if type(curvature) not in (int, float) {
-    fail-type("geom-curve", "curvature", curvature, "a number in [-1, 1]")
+    fail-type(scope, "curvature", curvature, "a number in [-1, 1]")
   }
   if curvature < -1 or curvature > 1 {
     fail-range(
-      "geom-curve",
+      scope,
       "curvature",
       curvature,
       -1,
@@ -173,7 +174,7 @@
     )
   }
   if type(n) != int or n < 1 {
-    fail-type("geom-curve", "n", n, "a positive integer")
+    fail-type(scope, "n", n, "a positive integer")
   }
   make-layer(
     "curve",
@@ -189,7 +190,7 @@
       linetype: linetype,
       arrow: arrow,
     )
-      + split-aes-params("geom-curve", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

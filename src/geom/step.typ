@@ -91,12 +91,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-step", position)
-  assert-alpha("geom-step", alpha)
-  assert-linetype("geom-step", linetype)
-  assert-arrow("geom-step", arrow)
+  let scope = args.named().at("_scope", default: "geom-step")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-arrow(scope, arrow)
   if direction != "hv" and direction != "vh" {
-    fail-enum("geom-step", "direction", direction, ("hv", "vh"))
+    fail-enum(scope, "direction", direction, ("hv", "vh"))
   }
   make-layer(
     "step",
@@ -110,7 +111,7 @@
       linetype: linetype,
       arrow: arrow,
     )
-      + split-aes-params("geom-step", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

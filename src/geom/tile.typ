@@ -142,8 +142,9 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-tile", position)
-  assert-alpha("geom-tile", alpha)
+  let scope = args.named().at("_scope", default: "geom-tile")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "tile",
     mapping: mapping,
@@ -156,7 +157,7 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-tile", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

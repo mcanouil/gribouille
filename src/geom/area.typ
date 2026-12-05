@@ -125,10 +125,11 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-area", position)
-  assert-alpha("geom-area", alpha)
+  let scope = args.named().at("_scope", default: "geom-area")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   if direction != none and direction != "hv" and direction != "vh" {
-    fail-enum("geom-area", "direction", direction, ("hv", "vh"))
+    fail-enum(scope, "direction", direction, ("hv", "vh"))
   }
   make-layer(
     "area",
@@ -141,7 +142,7 @@
       alpha: alpha,
       direction: direction,
     )
-      + split-aes-params("geom-area", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

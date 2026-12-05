@@ -128,14 +128,15 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-ribbon", position)
-  assert-alpha("geom-ribbon", alpha)
+  let scope = args.named().at("_scope", default: "geom-ribbon")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "ribbon",
     mapping: mapping,
     data: data,
     params: (colour: colour, fill: fill, stroke: stroke, alpha: alpha)
-      + split-aes-params("geom-ribbon", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

@@ -140,8 +140,9 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-ellipse", position)
-  assert-alpha("geom-ellipse", alpha)
+  let scope = args.named().at("_scope", default: "geom-ellipse")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "ellipse",
     mapping: mapping,
@@ -156,7 +157,7 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-ellipse", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

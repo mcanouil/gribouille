@@ -98,15 +98,16 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-alpha("geom-linerange", alpha)
-  assert-linetype("geom-linerange", linetype)
-  assert-position("geom-linerange", position)
+  let scope = args.named().at("_scope", default: "geom-linerange")
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
+  assert-position(scope, position)
   make-layer(
     "linerange",
     mapping: mapping,
     data: data,
     params: (stroke: stroke, colour: colour, alpha: alpha, linetype: linetype)
-      + split-aes-params("geom-linerange", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

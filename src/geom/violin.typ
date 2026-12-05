@@ -134,8 +134,9 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-violin", position)
-  assert-alpha("geom-violin", alpha)
+  let scope = args.named().at("_scope", default: "geom-violin")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "violin",
     mapping: mapping,
@@ -147,10 +148,10 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-violin", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: if stat == auto {
       validate-ydensity-params(
-        "geom-violin",
+        scope,
         (bw: bw, adjust: adjust, n: n, trim: trim, scale: scale),
       )
       stat-ydensity(bw: bw, adjust: adjust, n: n, trim: trim, scale: scale)

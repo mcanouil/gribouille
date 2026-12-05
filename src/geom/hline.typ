@@ -109,8 +109,9 @@
   inherit-aes: false,
   ..args,
 ) = {
-  assert-alpha("geom-hline", alpha)
-  assert-linetype("geom-hline", linetype)
+  let scope = args.named().at("_scope", default: "geom-hline")
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "hline",
     mapping: mapping,
@@ -122,7 +123,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-hline", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     inherit-aes: inherit-aes,
   )

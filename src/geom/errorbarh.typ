@@ -101,9 +101,10 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-errorbarh", position)
-  assert-alpha("geom-errorbarh", alpha)
-  assert-linetype("geom-errorbarh", linetype)
+  let scope = args.named().at("_scope", default: "geom-errorbarh")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "errorbarh",
     mapping: mapping,
@@ -115,7 +116,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-errorbarh", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

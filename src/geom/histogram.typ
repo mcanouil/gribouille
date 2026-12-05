@@ -109,11 +109,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-histogram", position)
-  assert-alpha("geom-histogram", alpha)
+  let scope = args.named().at("_scope", default: "geom-histogram")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "col",
-    scope: "geom-histogram",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -123,9 +124,9 @@
       alpha: alpha,
       width: width,
     )
-      + split-aes-params("geom-histogram", args, col-spec.reads),
+      + split-aes-params(scope, args, col-spec.reads),
     stat: if stat == auto {
-      check-bin-params("geom-histogram", bins, binwidth)
+      check-bin-params(scope, bins, binwidth)
       stat-bin(bins: bins, binwidth: binwidth)
     } else { stat },
     position: position,

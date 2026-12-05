@@ -71,12 +71,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-blank", position)
+  let scope = args.named().at("_scope", default: "geom-blank")
+  assert-position(scope, position)
   make-layer(
     "blank",
     mapping: mapping,
     data: data,
-    params: split-aes-params("geom-blank", args, spec.reads),
+    params: split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

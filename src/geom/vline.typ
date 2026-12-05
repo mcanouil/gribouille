@@ -112,8 +112,9 @@
   inherit-aes: false,
   ..args,
 ) = {
-  assert-alpha("geom-vline", alpha)
-  assert-linetype("geom-vline", linetype)
+  let scope = args.named().at("_scope", default: "geom-vline")
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "vline",
     mapping: mapping,
@@ -125,7 +126,7 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-vline", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     key: key,
     inherit-aes: inherit-aes,
   )

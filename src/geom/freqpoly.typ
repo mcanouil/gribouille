@@ -93,12 +93,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-freqpoly", position)
-  assert-alpha("geom-freqpoly", alpha)
-  assert-linetype("geom-freqpoly", linetype)
+  let scope = args.named().at("_scope", default: "geom-freqpoly")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "line",
-    scope: "geom-freqpoly",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -107,9 +108,9 @@
       alpha: alpha,
       linetype: linetype,
     )
-      + split-aes-params("geom-freqpoly", args, line-spec.reads),
+      + split-aes-params(scope, args, line-spec.reads),
     stat: if stat == auto {
-      check-bin-params("geom-freqpoly", bins, binwidth)
+      check-bin-params(scope, bins, binwidth)
       stat-bin(bins: bins, binwidth: binwidth)
     } else { stat },
     position: position,

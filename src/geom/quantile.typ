@@ -85,12 +85,13 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-quantile", position)
-  assert-alpha("geom-quantile", alpha)
-  assert-linetype("geom-quantile", linetype)
+  let scope = args.named().at("_scope", default: "geom-quantile")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
+  assert-linetype(scope, linetype)
   make-layer(
     "line",
-    scope: "geom-quantile",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -101,9 +102,9 @@
       linetype: linetype,
       linewidth: linewidth,
     )
-      + split-aes-params("geom-quantile", args, line-spec.reads),
+      + split-aes-params(scope, args, line-spec.reads),
     stat: if stat == auto {
-      validate-quantile-params("geom-quantile", quantiles, n-samples)
+      validate-quantile-params(scope, quantiles, n-samples)
       stat-quantile(quantiles: quantiles, n-samples: n-samples)
     } else { stat },
     position: position,

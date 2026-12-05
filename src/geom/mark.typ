@@ -215,14 +215,15 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-mark", position)
-  assert-alpha("geom-mark", alpha)
+  let scope = args.named().at("_scope", default: "geom-mark")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   if method not in _METHODS {
-    fail-enum("geom-mark", "method", method, _METHODS)
+    fail-enum(scope, "method", method, _METHODS)
   }
   if type(expand) != length {
     fail-type(
-      "geom-mark",
+      scope,
       "expand",
       expand,
       "a Typst length (e.g., 5pt, 0.5cm)",
@@ -241,7 +242,7 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-mark", args, spec.reads),
+      + split-aes-params(scope, args, spec.reads),
     stat: stat,
     position: position,
     key: key,

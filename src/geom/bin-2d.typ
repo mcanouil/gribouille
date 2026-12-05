@@ -77,11 +77,12 @@
   inherit-aes: true,
   ..args,
 ) = {
-  assert-position("geom-bin-2d", position)
-  assert-alpha("geom-bin-2d", alpha)
+  let scope = args.named().at("_scope", default: "geom-bin-2d")
+  assert-position(scope, position)
+  assert-alpha(scope, alpha)
   make-layer(
     "rect",
-    scope: "geom-bin-2d",
+    scope: scope,
     mapping: mapping,
     data: data,
     params: (
@@ -90,9 +91,9 @@
       stroke: stroke,
       alpha: alpha,
     )
-      + split-aes-params("geom-bin-2d", args, rect-spec.reads),
+      + split-aes-params(scope, args, rect-spec.reads),
     stat: if stat == auto {
-      check-bin-params("geom-bin-2d", bins, binwidth, pair: true)
+      check-bin-params(scope, bins, binwidth, pair: true)
       stat-bin-2d(bins: bins, binwidth: binwidth)
     } else { stat },
     position: position,
