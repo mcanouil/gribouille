@@ -70,6 +70,19 @@
   assert(reach <= (0.3, 0.7).at(k) / 2 + 1e-9, message: repr((i, reach)))
 }
 
+// A pack narrower than the category sits centred on its x: widths 0.2 and 0.3
+// with one 0.1 gap span 0.6, from -0.3 to 0.3.
+#let narrow = (
+  (x: 1, g: "a", width: 0.2),
+  (x: 1, g: "b", width: 0.3),
+)
+#for dodge-width in (0.5, 0.9) {
+  let out = apply(narrow, mapping, params: (width: dodge-width)).data
+  for (row, centre) in out.zip((-0.2, 0.15)) {
+    assert-close(row._dodge-offset * dodge-width, centre)
+  }
+}
+
 // Uniform widths keep their path: a column takes its own width over the
 // padded share of the category, and the dodge width only spreads the centres.
 #let uniform = rows.map(r => r + (width: 0.5))

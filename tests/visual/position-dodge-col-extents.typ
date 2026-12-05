@@ -7,9 +7,8 @@
 // so the slot centres span half of each gap while each bar keeps its share
 // of `width: 0.9`, and the two bars of one x overlap, as in ggplot2.
 // Bottom left: per-row widths 0.3 and 0.7, which fill the whole gap. Bottom
-// right: per-row widths 0.2 and 0.3 on a reversed x axis, which pack from
-// the right edge of each gap. The left bar at x = 3 touches the border, and
-// the axis keeps the same reach on the right.
+// right: per-row widths 0.2 and 0.3 on a reversed x axis, which pack centred
+// on each x, and the outer bars touch the border on both sides.
 
 #import "../../lib.typ": *
 

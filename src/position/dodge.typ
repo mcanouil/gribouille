@@ -364,6 +364,7 @@
     } else {
       // Mixed-width path walks slots left-to-right via cursor, so entries
       // must be sorted by group key to match the uniform path's slot order.
+      // The pack spans at most the category and is centred on it.
       let sorted-entries = entries.sorted(key: e => missing-last-key(e.key))
       let n = sorted-entries.len()
       let widths-sum = sorted-entries.fold(0.0, (acc, e) => acc + e.w)
@@ -371,7 +372,7 @@
       let total = widths-sum + padding-sum
       let scale = if total > 1 { 1.0 / total } else { 1.0 }
       let eff-pad = padding * scale
-      let cursor = -0.5
+      let cursor = -calc.min(total, 1) / 2
       for entry in sorted-entries {
         let w = entry.w * scale
         let centre = cursor + w / 2
