@@ -504,10 +504,9 @@
     mixed-data.map(r => if r.g == "a" { r } else { (x: r.x, y: r.y, g: r.g) }),
     (0.5, 3.5),
   ),
-  // Mixed widths summing below 1 pack from the left edge of the gap. The
-  // pad is the reach of the furthest bar on both sides, because a reversed
-  // axis draws the packing from the other edge.
-  ("packed", "dodge", packed-data, (0.5, 3.5)),
+  // Mixed widths summing below 1 pack centred on their x: 0.2 and 0.3 with
+  // one 0.1 gap span 0.6, so the outer bars reach 0.3 past the outer x.
+  ("packed", "dodge", packed-data, (0.7, 3.3)),
   // The slots span the dodge `width`, not the geom `width`.
   ("narrow dodge", position-dodge(width: 0.5), dodge-data, (0.6725, 6.3275)),
   // A dodge wider than the geom shifts the outer bars past half a gap.
@@ -581,7 +580,7 @@
   (3, 1),
 )
 #assert(
-  approx-pair(packed-reversed, (3.5, 0.5)),
+  approx-pair(packed-reversed, (3.3, 0.7)),
   message: repr(
     packed-reversed,
   ),
