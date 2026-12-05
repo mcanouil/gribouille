@@ -115,6 +115,25 @@
 /// \@param half Undodged half-width on the canvas.
 #let dodge-half(row, half) = half / row.at("_dodge-n", default: 1)
 
+/// Width a dodge position reserves for its group, as a fraction of the
+/// category width.
+///
+/// \@internal
+/// \@param position Position spec: `none`, a name string, or a position dict.
+///
+/// \@returns The dodge `width`, or `none` when the position is not dodge.
+#let dodge-width(position) = {
+  let default = position-dodge().params.width
+  if type(position) == str {
+    if position == "dodge" { default } else { none }
+  } else if (
+    type(position) == dictionary
+      and position.at("name", default: none) == "dodge"
+  ) {
+    position.at("params", default: (:)).at("width", default: default)
+  } else { none }
+}
+
 /// The dodge geometry a layer draws under: the span one slot covers and which
 /// mapped position the shift lands on.
 ///
@@ -137,15 +156,8 @@
 ///
 /// \@returns `(span, axis)`, or `none` when dodge does not apply. `axis` is the index, `0` or `1`, of the user's x in a mapped `(u, v)` position.
 #let dodge-geometry(ctx, layer) = {
-  let pos = layer.at("position", default: "identity")
-  let name = if type(pos) == str { pos } else if pos == none {
-    "identity"
-  } else { pos.at("name", default: "identity") }
-  if name != "dodge" { return none }
-
-  let width = if type(pos) == dictionary {
-    pos.at("params", default: (:)).at("width", default: 0.9)
-  } else { 0.9 }
+  let width = dodge-width(layer.at("position", default: "identity"))
+  if width == none { return none }
 
   let axes = user-axes(ctx)
   if axes == none { return none }
@@ -278,8 +290,9 @@
   let x-col = mapping.at("x", default: none)
   if x-col == none { return (data: data, mapping: mapping) }
 
-  let bar-frac = params.at("width", default: 0.9)
-  let padding = params.at("padding", default: 0.1)
+  let defaults = position-dodge().params
+  let bar-frac = params.at("width", default: defaults.width)
+  let padding = params.at("padding", default: defaults.padding)
 
   // Alphabetic levels so slot order matches the trained discrete domain
   // and the legend. Dedup is dict-keyed for O(n) instead of array-scan

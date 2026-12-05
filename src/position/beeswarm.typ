@@ -148,8 +148,11 @@
       hint: "Set `spacing`, because `auto` is `width / 10`.",
     )
   }
-  if method == "quasirandom" and (
-    binwidth != auto or spacing != auto or boundary != auto
+  if (
+    method == "quasirandom"
+      and (
+        binwidth != auto or spacing != auto or boundary != auto
+      )
   ) {
     fail(
       "position-beeswarm",

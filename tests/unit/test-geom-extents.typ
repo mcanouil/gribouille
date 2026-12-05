@@ -21,6 +21,7 @@
 #import "../../src/geom/line.typ": geom-line, spec as line-spec
 #import "../../src/geom/point.typ": geom-point
 #import "../../src/aes.typ": aes
+#import "../../src/position/dodge.typ": position-dodge
 #import "../../src/data.typ": as-factor
 #import "../../src/scales.typ": scales
 #import "../../src/scale/constructors.typ": scale-continuous
@@ -57,6 +58,7 @@
   (width: 0.9, height: 0.3),
   (x: "x", y: "y"),
   grid-data,
+  "identity",
 )
 #assert(approx-pair(ext.x, (-0.45, 2.45)), message: repr(ext))
 #assert(approx-pair(ext.y, (-0.15, 1.15)), message: repr(ext))
@@ -146,6 +148,7 @@
   (width: 1, height: 1),
   (x: "x", y: "y", width: "w"),
   gap-data,
+  "identity",
 )
 #assert(approx-pair(gap-ext.x, (-0.1, 1.1)), message: repr(gap-ext))
 #let gap = trained-for(geom-tile(), mapped-mapping, gap-data)
@@ -160,6 +163,7 @@
   (width: 1, height: 1),
   (x: "x", y: "y", width: "w"),
   ((x: 0, y: 0, w: none),),
+  "identity",
 )
 #assert.eq(none-ext.x, none)
 #assert.eq(none-ext.y, none)
@@ -328,9 +332,9 @@
     dodge-mapping,
     dodge-data,
     (
-      ((2, 5), (1.55, 5.45)),
+      ((2, 5), (1.5725, 5.4275)),
       ((0, 10), (0, 10)),
-      ((5, 2), (5.45, 1.55)),
+      ((5, 2), (5.4275, 1.5725)),
     ),
   ),
   (
@@ -471,10 +475,8 @@
   width-line-post.x.domain,
 ))
 
-// --- dodged bars of mixed `width` keep their whole slot inside x ---
+// --- dodged bars reach the outer edge of their slot, not past it ---
 
-// Mixed widths per x fill the whole gap between two x values, so the outer
-// bars reach half a gap past the outer x values.
 #let mixed-data = (
   range(1, 4)
     .map(i => (
@@ -483,37 +485,81 @@
     ))
     .join()
 )
-#let mixed-post = post-domains(
-  (geom-col(position: "dodge"),),
-  dodge-mapping,
-  mixed-data,
-)
-#assert(approx-pair(mixed-post.x.domain, (0.5, 3.5)), message: repr(
-  mixed-post.x.domain,
+#let packed-data = mixed-data.map(r => (
+  r + (width: if r.g == "a" { 0.2 } else { 0.3 })
 ))
+#for (label, position, data, want) in (
+  // Mixed widths per x fill the whole gap between two x values, so the outer
+  // bars reach half a gap past the outer x values.
+  ("mixed", "dodge", mixed-data, (0.5, 3.5)),
+  // One width for every row splits each gap into two slots: each bar sits a
+  // quarter of the dodge width from its x and keeps 0.9 of its slot.
+  ("uniform", "dodge", mixed-data.map(r => r + (width: 0.5)), (0.5725, 3.4275)),
+  // A row with no `width` takes the layer width in dodge, so one group of
+  // 0.3 against the default 0.9 still fills the whole gap.
+  (
+    "partial",
+    "dodge",
+    mixed-data.map(r => if r.g == "a" { r } else { (x: r.x, y: r.y, g: r.g) }),
+    (0.5, 3.5),
+  ),
+  // Mixed widths summing below 1 pack from the left edge of the gap. The
+  // pad is the reach of the furthest bar on both sides, because a reversed
+  // axis draws the packing from the other edge.
+  ("packed", "dodge", packed-data, (0.5, 3.5)),
+  // The slots span the dodge `width`, not the geom `width`.
+  ("narrow dodge", position-dodge(width: 0.5), dodge-data, (0.6725, 6.3275)),
+  // A dodge wider than the geom shifts the outer bars past half a gap.
+  (
+    "wide dodge",
+    position-dodge(width: 1.5),
+    dodge-data,
+    (1 - 0.5775, 6 + 0.5775),
+  ),
+) {
+  let got = post-domains(
+    (geom-col(position: position),),
+    dodge-mapping,
+    data,
+  )
+    .x
+    .domain
+  assert(approx-pair(got, want), message: label + ": " + repr(got))
+}
+#let packed-reversed = limited(
+  geom-col(position: "dodge"),
+  dodge-mapping,
+  packed-data,
+  (3, 1),
+)
+#assert(
+  approx-pair(packed-reversed, (3.5, 0.5)),
+  message: repr(
+    packed-reversed,
+  ),
+)
 
-// One width for every row splits each gap evenly, so the pad stays at the
-// bar half-width.
-#let uniform-post = post-domains(
-  (geom-col(position: "dodge"),),
-  dodge-mapping,
-  mixed-data.map(r => r + (width: 0.5)),
-)
-#assert(approx-pair(uniform-post.x.domain, (0.55, 3.45)), message: repr(
-  uniform-post.x.domain,
-))
-
-// A row with no `width` takes the layer width in dodge, so one group of
-// 0.3 against the default 0.9 still fills the whole gap.
-#let partial-post = post-domains(
-  (geom-col(position: "dodge"),),
-  dodge-mapping,
-  mixed-data.map(r => if r.g == "a" { r } else {
-    (x: r.x, y: r.y, g: r.g)
-  }),
-)
-#assert(approx-pair(partial-post.x.domain, (0.5, 3.5)), message: repr(
-  partial-post.x.domain,
-))
+// A bar drawn with its shift either way, as a forward or a reversed axis
+// draws it, stays inside the padded domain.
+#for limits in ((auto, auto), (3, 1)) {
+  let packed = limited-post(
+    geom-col(position: "dodge"),
+    dodge-mapping,
+    packed-data,
+    limits,
+  )
+  let (d-lo, d-hi) = packed.trained.x.domain
+  let (lo, hi) = (calc.min(d-lo, d-hi), calc.max(d-lo, d-hi))
+  for row in packed.prepared.first().data {
+    let shift = row.at("_dodge-offset") * 0.9
+    let half = 0.9 / 2 / row.at("_dodge-n")
+    for centre in (row.x + shift, row.x - shift) {
+      assert(
+        centre - half >= lo - 1e-9 and centre + half <= hi + 1e-9,
+        message: "packed bar " + repr(row) + " outside " + repr((lo, hi)),
+      )
+    }
+  }
+}
 
 geom extents tests passed.
