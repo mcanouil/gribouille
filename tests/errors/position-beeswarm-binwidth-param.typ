@@ -1,9 +1,9 @@
-// `position-beeswarm()` rejects `binwidth` and `spacing` under "quasirandom".
+// `position-beeswarm()` rejects `binwidth`, `spacing` and `boundary` under "quasirandom".
 //
 // `tools/check-errors.sh` compiles this file, requires the compile to fail, and
 // requires the `error:` line to carry every phrase below.
 //
-// expect: position-beeswarm: binwidth and spacing
+// expect: position-beeswarm: binwidth, spacing and boundary
 // expect: center
 
 #import "/lib.typ": *
