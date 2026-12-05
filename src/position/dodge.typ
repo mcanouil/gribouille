@@ -6,8 +6,8 @@
 ///! geom. When every mark at a given x has the same width, the slots split
 ///! the bucket evenly and `padding` shrinks each mark around its own
 ///! centre. When widths differ, slots are packed side-by-side using each
-///! mark's own width, with `padding` between adjacent slots, scaled to fit
-///! the bucket.
+///! row's own width, with `padding` between adjacent slots, scaled to fit
+///! the category.
 
 #import "../utils/errors.typ": assert-number, fail-range
 #import "../utils/bucket.typ": bucket-index
@@ -27,9 +27,9 @@
 /// directly; the constructor exists for symmetry with the other positions.
 /// When all marks at a given x share the same width, they split the bucket
 /// into equal slots and `padding` sets the gap between them. When widths
-/// differ (per-row `width` column), each mark uses its own width as its
+/// differ (per-row `width` column), each row uses its own width as its
 /// slot, with `padding` between slots and a shrink-to-fit if total slot use
-/// would exceed the bucket.
+/// would exceed the category. A row with no `width` takes the dodge `width`.
 ///
 /// Every geom of a dodged group takes the same centre from `width`, so error
 /// bars, boxes, points and ranges line up with the columns of their group. The
@@ -40,9 +40,9 @@
 /// \@category Positions
 /// \@stability stable
 ///
-/// \@param width Total width reserved for the dodged group, as a fraction of the category width.
+/// \@param width Total width reserved for the dodged group, as a fraction of the category width. With mixed per-row widths, the slots pack the category by the row widths, and `width` only sizes the slot of a row with no `width`. Each geom draws its own `width` as a fraction of its slot, and a column fills its slot.
 ///
-/// \@param padding Gap between adjacent dodge slots, in `[0, 0.9]`. With uniform widths it is a fraction of one slot; with mixed widths it is a fraction of the bucket.
+/// \@param padding Gap between adjacent dodge slots, in `[0, 0.9]`. With uniform widths it is a fraction of one slot; with mixed widths it is a fraction of the category.
 ///
 /// \@returns Position dictionary with `name: "dodge"`, consumed by \@plot.
 ///
@@ -114,6 +114,23 @@
 ///
 /// \@param half Undodged half-width on the canvas.
 #let dodge-half(row, half) = half / row.at("_dodge-n", default: 1)
+
+/// Half-width of a column on its dodge slot.
+///
+/// With mixed per-row widths, a column fills the slot its own width packs, so
+/// it takes the slot from `_dodge-slot` and not from the geom `width`. With
+/// uniform widths it shrinks its own half-width as \@dodge-half does.
+///
+/// \@internal
+/// \@param row Data row carrying `_dodge-n` and, with mixed widths, `_dodge-slot` written by `apply`.
+///
+/// \@param half Undodged half-width on the canvas.
+///
+/// \@param category-span Canvas width of one category.
+#let dodge-bar-half(row, half, category-span) = {
+  let slot = row.at("_dodge-slot", default: none)
+  if slot == none { dodge-half(row, half) } else { category-span * slot / 2 }
+}
 
 /// Width a dodge position reserves for its group, as a fraction of the
 /// category width.
@@ -318,6 +335,7 @@
   let n-data = data.len()
   let offsets = range(n-data).map(_ => 0.0)
   let n-slots = range(n-data).map(_ => 1)
+  let mixed-slots = range(n-data).map(_ => none)
 
   for (bucket-i, bk) in bucket-order.enumerate() {
     let entries = cells
@@ -358,11 +376,11 @@
         let w = entry.w * scale
         let centre = cursor + w / 2
         cursor = cursor + w + eff-pad
-        let half = w / 2
-        let off = if bar-frac == 0 { 0.0 } else { centre / bar-frac }
-        let n-equiv = if half == 0 { 1 } else { bar-frac / (2 * half) }
-        offsets.at(entry.i) = off
-        n-slots.at(entry.i) = n-equiv
+        offsets.at(entry.i) = if bar-frac == 0 { 0.0 } else {
+          centre / bar-frac
+        }
+        n-slots.at(entry.i) = if w == 0 { 1 } else { 1 / w }
+        mixed-slots.at(entry.i) = w
       }
     }
   }
@@ -373,6 +391,8 @@
       let new-row = row
       new-row.insert("_dodge-offset", offsets.at(i))
       new-row.insert("_dodge-n", n-slots.at(i))
+      let slot = mixed-slots.at(i)
+      if slot != none { new-row.insert("_dodge-slot", slot) }
       new-row
     })
 

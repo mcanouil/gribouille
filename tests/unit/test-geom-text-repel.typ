@@ -88,15 +88,19 @@
 // label width plus the layer's `box-padding`.
 #let bounded-ctx = ctx + (panel-aabb: (x-lo: 0, y-lo: 0, x-hi: 10, y-hi: 10))
 #let to-edge = geom-text(repel: true, nudge-x: -6cm)
-#let edge-placement(draw-ctx, layer) = compute-repel-placements(
-  draw-ctx,
-  layer,
-  (x: "x", y: "y"),
-  ((x: 5, y: 5),),
-  ((w: 1.0, h: 0.4),),
-  repel-params-of(layer.params),
-  none,
-).first().centre
+#let edge-placement(draw-ctx, layer) = {
+  compute-repel-placements(
+    draw-ctx,
+    layer,
+    (x: "x", y: "y"),
+    ((x: 5, y: 5),),
+    ((w: 1.0, h: 0.4),),
+    repel-params-of(layer.params),
+    none,
+  )
+    .first()
+    .centre
+}
 #assert(
   calc.abs(
     edge-placement(bounded-ctx, to-edge).at(0)

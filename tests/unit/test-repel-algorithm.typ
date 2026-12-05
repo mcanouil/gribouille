@@ -11,7 +11,10 @@
 // staying near their shared origin under the spring pull.
 #let anchors = ((0, 0), (0, 0))
 #let sizes = ((w: 1, h: 0.4), (w: 1, h: 0.4))
-#let offsets = repel(anchors, anchors, sizes, none, params: (seed: 1, max-iter: 200))
+#let offsets = repel(anchors, anchors, sizes, none, params: (
+  seed: 1,
+  max-iter: 200,
+))
 #assert.eq(offsets.len(), 2)
 #assert(_len(offsets.at(0)) > 0)
 #assert(_len(offsets.at(1)) > 0)
@@ -23,10 +26,16 @@
 
 // Same seed produces the same layout; different seeds diverge. This is
 // what makes the algorithm safe to run in document-render pipelines.
-#let again = repel(anchors, anchors, sizes, none, params: (seed: 1, max-iter: 200))
+#let again = repel(anchors, anchors, sizes, none, params: (
+  seed: 1,
+  max-iter: 200,
+))
 #assert(_approx(offsets.at(0).at(0), again.at(0).at(0)))
 #assert(_approx(offsets.at(0).at(1), again.at(0).at(1)))
-#let other = repel(anchors, anchors, sizes, none, params: (seed: 7, max-iter: 200))
+#let other = repel(anchors, anchors, sizes, none, params: (
+  seed: 7,
+  max-iter: 200,
+))
 #assert(
   not _approx(offsets.at(0).at(0), other.at(0).at(0))
     or not _approx(offsets.at(0).at(1), other.at(0).at(1)),

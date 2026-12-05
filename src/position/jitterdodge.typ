@@ -139,8 +139,11 @@
     if xv == none { return r }
     let off = row.at("_dodge-offset", default: 0)
     let n = row.at("_dodge-n", default: 1)
+    let slot = row.at("_dodge-slot", default: none)
     let shift = off * dodge-width * category-step
-    let slot-half = if n == 0 { 0.0 } else {
+    let slot-half = if slot != none { slot * category-step / 2 } else if (
+      n == 0
+    ) { 0.0 } else {
       dodge-width * category-step / n / 2
     }
     r.insert(x-col, xv + shift)

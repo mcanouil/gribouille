@@ -7,6 +7,7 @@
 #import "../utils/errors.typ": fail-enum
 #import "../stat/info.typ": stat-info
 #import "../position/apply.typ": apply-position, position-name-of
+#import "../position/dodge.typ": dodge-width
 #import "../utils/aes-resolve.typ": merge-mapping
 #import "../utils/late-binding.typ": (
   apply-stages, eval-after-stat, late-binding-kind, resolve-from-theme,
@@ -226,6 +227,10 @@
   let position-name = position-name-of(position-spec)
   let position-params = if type(position-spec) == str { params } else {
     position-spec.at("params", default: (:))
+  }
+  // The string form inherits the geom params, whose `width` is the mark width.
+  if position-name == "dodge" {
+    position-params.insert("width", dodge-width(position-spec))
   }
   position-params.insert(
     "discrete",

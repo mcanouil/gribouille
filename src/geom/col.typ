@@ -11,7 +11,7 @@
   assert-position, layer-marks-abut, layer-position-name,
 )
 #import "../position/dodge.typ": (
-  dodge-centre, dodge-geometry, dodge-half, dodge-width,
+  dodge-bar-half, dodge-centre, dodge-geometry, dodge-width,
 )
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../coord/project.typ": axis-mapper, project-uvs
@@ -66,7 +66,7 @@
     let x = parse-number(row.at(x-col, default: none))
     if x == none { continue }
     let shift = row.at("_dodge-offset", default: 0) * min-gap * group-width
-    let reach = calc.abs(shift) + dodge-half(row, half)
+    let reach = calc.abs(shift) + dodge-bar-half(row, half, min-gap)
     lo = calc.min(lo, x - reach)
     hi = calc.max(hi, x + reach)
   }
@@ -426,7 +426,7 @@
     let bar-half = half
     if position == "dodge" {
       centre = dodge-centre(dodge, row, cat-c, 2 * half)
-      bar-half = dodge-half(row, half)
+      bar-half = dodge-bar-half(row, half, category-span)
     }
 
     let segment = (
@@ -568,7 +568,7 @@
     if position == "dodge" {
       let bucket = category-span * bar-width-fraction
       centre = dodge-centre(dodge, row, cat-c, bucket)
-      bar-half = dodge-half(row, bucket / 2)
+      bar-half = dodge-bar-half(row, bucket / 2, category-span)
     }
 
     let final-fill = resolve-channel(
