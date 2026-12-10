@@ -12,6 +12,7 @@
 
 - feat: `position-stack(vjust:)` places the `y` of each row inside its stacked segment, so `vjust: 0.5` centres `geom-text()` and `geom-label()` marks on the bars. (#415)
 - feat: `position-beeswarm(method: "center", boundary:)` puts a bin edge at a chosen value, so `boundary: 0` keeps negative and positive values out of one stack. (#415)
+- fix: An `after-stat()` mapping on a channel that the stat also outputs, such as `aes(height: after-stat("_scaled"))` on `geom-density-ridges()` or `aes(y: after-stat("_density"))` on `geom-histogram()`, takes effect, where it was ignored. An unknown column name there now fails with the list of the stat's outputs. (#426)
 - fix: Dodged bars with mixed per-row widths that fill less than one x step sit centred on their x, where they used to pack from the left edge of the step. (#425)
 - fix: With `repel: true`, `geom-text()`, `geom-label()`, and `geom-typst()` keep each label inside a panel that clips its geoms, where a label pushed past the edge was cut or hidden. (#424)
 - fix: Dodged layers with mixed per-row widths pack each x by those widths, whatever the dodge `width` or the geom `width`: columns fill their slot, and error bars, boxes and violins draw their own `width` inside it. They used to spread into the next x when the dodge width was not 0.9. (#423)
