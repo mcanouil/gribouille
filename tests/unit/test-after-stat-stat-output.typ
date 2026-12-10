@@ -23,18 +23,13 @@
   assert.eq(peak, 1.0)
 }
 
-#let density = _prepare-layer(
-  geom-density(mapping: aes(y: after-stat("_scaled"))),
-  aes(x: "x"),
-  d,
-)
-#assert.eq(density.mapping.y, "_scaled")
-
-#let histogram = _prepare-layer(
-  geom-histogram(mapping: aes(y: after-stat("_density"))),
-  aes(x: "x"),
-  d,
-)
-#assert.eq(histogram.mapping.y, "_density")
+#for (geom, col) in ((geom-density, "_scaled"), (geom-histogram, "_density")) {
+  let prep = _prepare-layer(
+    geom(mapping: aes(y: after-stat(col))),
+    aes(x: "x"),
+    d,
+  )
+  assert.eq(prep.mapping.y, col)
+}
 
 after-stat on stat output channel tests passed.

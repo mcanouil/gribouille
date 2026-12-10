@@ -105,20 +105,21 @@
   // stat-output-mapping preserves whatever keys we passed in, but we
   // passed `stripped` so any `as-factor`/`as-numeric`/`typst` wrappers
   // were dropped. Restore them on aesthetics the stat passed through
-  // unchanged so scale training can read the forced type.
+  // unchanged so scale training can read the forced type. A stat also
+  // overwrites the channels it publishes (`y`, `height`, ...), which would
+  // drop a user `after-stat` marker there before `eval-after-stat` can
+  // resolve it, so put those markers back too.
   for (k, v) in mapping.pairs() {
     if v == none { continue }
+    if late-binding-kind(v) == "after-stat" {
+      last-mapping.insert(k, v)
+      continue
+    }
     let plain = stripped.at(k, default: none)
     if plain == none or v == plain { continue }
     if last-mapping.at(k, default: none) == plain {
       last-mapping.insert(k, v)
     }
-  }
-  // A stat overwrites the channels it publishes (`y`, `height`, ...), which
-  // would drop a user `after-stat` marker on that channel before
-  // `eval-after-stat` can resolve it. Put the markers back.
-  for (k, v) in mapping.pairs() {
-    if late-binding-kind(v) == "after-stat" { last-mapping.insert(k, v) }
   }
   // Re-attach grouping aesthetics the stat dropped from its base mapping;
   // the columns were re-injected above so downstream can still resolve them.
