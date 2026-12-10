@@ -114,6 +114,12 @@
       last-mapping.insert(k, v)
     }
   }
+  // A stat overwrites the channels it publishes (`y`, `height`, ...), which
+  // would drop a user `after-stat` marker on that channel before
+  // `eval-after-stat` can resolve it. Put the markers back.
+  for (k, v) in mapping.pairs() {
+    if late-binding-kind(v) == "after-stat" { last-mapping.insert(k, v) }
+  }
   // Re-attach grouping aesthetics the stat dropped from its base mapping;
   // the columns were re-injected above so downstream can still resolve them.
   for gc-key in group-aesthetics {
