@@ -8,7 +8,7 @@
 //   fractions       = c(0.1, 0.3, 0.4, 0.7, 0.8, 0.9, 1.0)
 
 #let dups = (1, 2, 2, 3, 4, 4, 4, 5, 6, 7).map(v => (x: v))
-#let r = apply-stat("ecdf", dups, (x: "x"), (:))
+#let r = apply-stat("ecdf", dups, (x: "x"), (pad: false))
 
 #assert.eq(r.data.len(), 7)
 #assert.eq(r.data.at(0), (x: 1, y: 0.1))
@@ -47,7 +47,7 @@
   (x: 6, w: 1),
   (x: 7, w: 1),
 )
-#let rw = apply-stat("ecdf", wdata, (x: "x", weight: "w"), (:))
+#let rw = apply-stat("ecdf", wdata, (x: "x", weight: "w"), (pad: false))
 #assert.eq(rw.data.len(), 7)
 #assert.eq(rw.data.at(0).x, 1)
 #assert(close(rw.data.at(0).y, 1 / 13))
@@ -61,7 +61,7 @@
 // --- edge cases ------------------------------------------------------------
 
 // Single observation collapses to one row at fraction 1.
-#let r1 = apply-stat("ecdf", ((x: 42),), (x: "x"), (:))
+#let r1 = apply-stat("ecdf", ((x: 42),), (x: "x"), (pad: false))
 #assert.eq(r1.data, ((x: 42, y: 1.0),))
 
 // Empty input emits no rows.
@@ -73,7 +73,7 @@
 
 // Non-numeric x is dropped.
 #let mixed = ((x: 1), (x: "no"), (x: 2), (x: none))
-#let rmixed = apply-stat("ecdf", mixed, (x: "x"), (:))
+#let rmixed = apply-stat("ecdf", mixed, (x: "x"), (pad: false))
 #assert.eq(rmixed.data.len(), 2)
 #assert.eq(rmixed.data.at(0).y, 0.5)
 #assert.eq(rmixed.data.at(1).y, 1.0)

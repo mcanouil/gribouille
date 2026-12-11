@@ -5,7 +5,7 @@
 // --- stat-ecdf: cumulative fraction per unique x ---
 
 #let df-ecdf = (3, 1, 2, 1).map(v => (x: v))
-#let r-ecdf = apply-stat("ecdf", df-ecdf, (x: "x"), (:))
+#let r-ecdf = apply-stat("ecdf", df-ecdf, (x: "x"), (pad: false))
 
 // On sorted x (1, 1, 2, 3) the cumulative fraction at each unique value is
 // 2/4, 3/4, 4/4 - matching `R`'s `ecdf(x)`.
@@ -27,7 +27,7 @@
   (x: "abc"),
   (x: 2),
 )
-#let r-mixed = apply-stat("ecdf", df-mixed, (x: "x"), (:))
+#let r-mixed = apply-stat("ecdf", df-mixed, (x: "x"), (pad: false))
 #assert.eq(r-mixed.data.len(), 2)
 #assert.eq(r-mixed.data.at(0).y, 1 / 2)
 #assert.eq(r-mixed.data.at(1).y, 2 / 2)
@@ -61,7 +61,12 @@
 // --- stat-ecdf: preserves grouping aesthetics in output mapping ---
 
 #let df-ecdf-grp = (1, 2, 3).map(v => (x: v, g: "a"))
-#let r-ecdf-grp = apply-stat("ecdf", df-ecdf-grp, (x: "x", colour: "g"), (:))
+#let r-ecdf-grp = apply-stat(
+  "ecdf",
+  df-ecdf-grp,
+  (x: "x", colour: "g"),
+  (pad: false),
+)
 #assert.eq(r-ecdf-grp.mapping.colour, "g")
 
 // --- setup-stat shares a panel-wide bin grid across per-group apply calls ---

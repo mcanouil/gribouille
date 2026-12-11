@@ -170,12 +170,19 @@
   let hi = none
   let whole = true
   let unusable = false
+  let saw-infinite = false
   for col in cols {
     for raw in col.values {
       let v = parse-number(raw)
       if v == none {
         // An empty string is a missing cell, as `none` is (oob.typ).
         if raw != none and raw != "" { unusable = true }
+        continue
+      }
+      // An infinite position marks a panel edge, as in ggplot2, and trains
+      // nothing.
+      if float.is-infinite(v) {
+        saw-infinite = true
         continue
       }
       if whole and v != calc.round(v) { whole = false }
@@ -189,7 +196,14 @@
     }
   }
   if lo == none {
-    return (domain: (0.0, 1.0), integer: false, unusable: unusable)
+    // `edge-only` marks a fallback domain that only infinite values reached,
+    // so `_fold-positional` does not widen an axis to it.
+    return (
+      domain: (0.0, 1.0),
+      integer: false,
+      unusable: unusable,
+      edge-only: saw-infinite,
+    )
   }
   if lo == hi and not _SYNTHETIC-FEEDERS.contains(aesthetic) {
     return (domain: (lo - 0.5, hi + 0.5), integer: whole, unusable: unusable)
@@ -206,7 +220,7 @@
   for col in cols {
     for raw in col.values {
       let v = parse-number(raw)
-      if v != none { out.push(v) }
+      if v != none and not float.is-infinite(v) { out.push(v) }
     }
   }
   out
@@ -414,6 +428,7 @@
   }
   let integer = false
   let unusable = false
+  let edge-only = false
   let missing = false
   let domain = if scale-type == "identity" {
     ()
@@ -421,6 +436,7 @@
     let scanned = _continuous-domain-from-cache(cols, aes)
     integer = scanned.integer
     unusable = scanned.unusable
+    edge-only = scanned.at("edge-only", default: false)
     scanned.domain
   } else {
     let scanned = _discrete-domain-from-cache(cols)
@@ -633,6 +649,7 @@
     typst-mark: cached.typst-mark,
     integer: integer,
     unusable: unusable,
+    edge-only: edge-only,
   )
   if scale-type == "discrete" { entry.insert("missing-level", missing-level) }
   if user-scale != none and user-scale.at("temporal", default: none) != none {
@@ -655,7 +672,10 @@
     // the axis itself has no aesthetic mapping; otherwise that fallback would
     // contaminate a domain defined entirely by the feeders (e.g.,
     // `geom-rect()` with only xmin/xmax mapped).
-    let target-mapped = cache.at(axis).cols.len() > 0
+    let target-mapped = (
+      cache.at(axis).cols.len() > 0
+        and (target == none or not target.at("edge-only", default: false))
+    )
     let lo = if target != none and target-mapped {
       target.domain.at(0)
     } else { none }
@@ -670,6 +690,7 @@
     for s in sources {
       let t = trained.at(s, default: none)
       if t == none or t.type != "continuous" { continue }
+      if t.at("edge-only", default: false) { continue }
       let (slo, shi) = t.domain
       lo = if lo == none { slo } else { calc.min(lo, slo) }
       hi = if hi == none { shi } else { calc.max(hi, shi) }
@@ -773,6 +794,7 @@
   let (r-lo, r-hi) = if reverse {
     (range.last(), range.first())
   } else { range }
+  if float.is-infinite(idx) { return if idx > 0 { r-hi } else { r-lo } }
   let (v-lo, v-hi) = if view-index == none {
     (-0.5, n - 0.5)
   } else { view-index }
@@ -857,6 +879,12 @@
   let target = if reverse {
     (r-hi, r-lo)
   } else { (r-lo, r-hi) }
+  // An infinite value sits on the panel edge that its sign points to.
+  // Checked before the transform, which cannot read it.
+  if float.is-infinite(value) {
+    let upward = (value > 0) == (t-hi >= t-lo)
+    return if upward { target.at(1) } else { target.at(0) }
+  }
   map-continuous(_to-stat(trained, value), (t-lo, t-hi), target)
 }
 
@@ -888,7 +916,7 @@
 #let map-axis-data(trained, value, range) = {
   if trained.type != "continuous" { return none }
   let pre = trained.at("pre-transformed", default: false)
-  let v = if pre {
+  let v = if pre and not float.is-infinite(value) {
     transform-fwd(trained.at("transform", default: "identity"), value)
   } else { value }
   _map-transform(trained, v, range)

@@ -1,11 +1,13 @@
 ///! Empirical cumulative distribution function statistic.
 ///!
 ///! Backing statistic for ECDF curves. Emits one row per unique x value with
-///! the cumulative fraction reaching that value as y.
+///! the cumulative fraction reaching that value as y, padded by default with
+///! a row at each infinite end.
 
 #import "../utils/types.typ": parse-number
 #import "../utils/summaries.typ": read-weight
 #import "../utils/aes-resolve.typ": stat-output-mapping
+#import "../utils/errors.typ": fail-type
 
 /// ECDF statistic: one row per unique x value with the cumulative fraction.
 ///
@@ -15,9 +17,16 @@
 /// divided by the total weight, matching `R`'s `ecdf(x)(v)`. Output rows are
 /// sorted by x ascending.
 ///
+/// With `pad: true`, the default, the output also starts with a row at
+/// `(-float.inf, 0)` and ends with a row at `(float.inf, 1)`. An infinite
+/// position maps to the panel edge, so the curve starts on the baseline at the
+/// left edge and runs to the right edge, as `ggplot2::stat_ecdf()` does.
+///
 /// \@category Stats
 /// \@subcategory Distributions
 /// \@stability stable
+///
+/// \@param pad Whether to add the rows at `-float.inf` and `float.inf`.
 ///
 /// \@returns Statistic object with `name: "ecdf"`, consumed by geom layers.
 ///
@@ -55,7 +64,10 @@
 /// ```
 ///
 /// \@see \@stat-bin, \@stat-count
-#let stat-ecdf() = (kind: "stat", name: "ecdf", params: (:))
+#let stat-ecdf(pad: true) = {
+  if type(pad) != bool { fail-type("stat-ecdf", "pad", pad, "a boolean") }
+  (kind: "stat", name: "ecdf", params: (pad: pad))
+}
 
 #let apply(data, mapping, params: (:)) = {
   let x-col = if mapping != none { mapping.at("x", default: none) } else {
@@ -89,6 +101,9 @@
     }
     rows.push((x: v, y: cum / total))
     i = j
+  }
+  if params.at("pad", default: true) {
+    rows = ((x: -float.inf, y: 0.0),) + rows + ((x: float.inf, y: 1.0),)
   }
   (data: rows, mapping: new-mapping)
 }

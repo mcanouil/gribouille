@@ -79,10 +79,14 @@
     let span-lo = calc.min(t-lo, t-hi)
     let span-hi = calc.max(t-lo, t-hi)
     let domain = trained.domain
+    // An infinite position is a panel edge, never out of bounds, as with
+    // `scales::censor(only.finite = TRUE)` in ggplot2.
+    let positional = aes in positional-aesthetics
     return raw => {
       if is-missing(raw) { return ("in", raw) }
       let v = parse-number(raw)
       if v == none { return ("unusable", raw) }
+      if positional and float.is-infinite(v) { return ("in", raw) }
       let sv = to-stat(v)
       if sv >= span-lo and sv <= span-hi { return ("in", raw) }
       if oob == "squish" {
