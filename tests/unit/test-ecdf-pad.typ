@@ -41,4 +41,54 @@
 #let logged = (type: "continuous", domain: (1.0, 100.0), transform: "log10")
 #assert.eq(map-axis(logged, -float.inf, (10.0, 50.0)), 10.0)
 
-ECDF pad tests passed.
+
+#import "/src/scale/train.typ": map-discrete, train
+#import "/src/scale/oob.typ": filter-oob, oob-plans
+
+#assert.eq(map-discrete(-float.inf, ("a", "b"), (10.0, 50.0)), 10.0)
+#assert.eq(map-discrete(float.inf, ("a", "b"), (10.0, 50.0)), 50.0)
+#assert.eq(
+  map-discrete(float.inf, ("a", "b"), (10.0, 50.0), reverse: true),
+  10.0,
+)
+
+#let limited = (
+  x: (
+    type: "continuous",
+    domain: (2, 5),
+    transform: "identity",
+    spec: (aesthetic: "x", type: "continuous", limits: (2, 5), oob: "drop"),
+  ),
+)
+#let kept = filter-oob(
+  (
+    (
+      kind: "layer",
+      data: ((v: -float.inf), (v: 3), (v: 8)),
+      mapping: (
+        x: "v",
+      ),
+    ),
+  ),
+  oob-plans(limited),
+)
+#assert.eq(kept.layers.at(0).data, ((v: -float.inf), (v: 3)))
+
+#let ribbon = plot(
+  data: ((x: 1, y: 1), (x: 2, y: 3), (x: 3, y: 2)).map(r => (
+    ..r,
+    top: float.inf,
+  )),
+  mapping: aes(x: "x", y: "y"),
+  layers: (geom-ribbon(mapping: aes(ymin: "y", ymax: "top")),),
+  as-spec: true,
+)
+#let trained = train(
+  scales: ribbon.scales,
+  layers: ribbon.layers,
+  mapping: ribbon.mapping,
+  data: ribbon.data,
+)
+#assert.eq(trained.y.domain, (1.0, 3.0))
+
+ECDF pad and infinite position tests passed.

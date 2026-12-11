@@ -794,6 +794,7 @@
   let (r-lo, r-hi) = if reverse {
     (range.last(), range.first())
   } else { range }
+  if float.is-infinite(idx) { return if idx > 0 { r-hi } else { r-lo } }
   let (v-lo, v-hi) = if view-index == none {
     (-0.5, n - 0.5)
   } else { view-index }

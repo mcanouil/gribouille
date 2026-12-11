@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-- feat: `stat-ecdf(pad:)` adds a row at `(-float.inf, 0)` and one at `(float.inf, 1)`, so each curve starts on the baseline at the left edge and ends at one on the right edge, as in ggplot2. It is on by default, which changes existing ECDF plots; `pad: false` gives the old output.
-- feat: A `-float.inf` or `float.inf` position sits on the matching panel edge. It does not train the scale, and `limits` do not drop it.
+### Breaking changes
+
+- feat!: `stat-ecdf()` adds a row at `(-float.inf, 0)` and one at `(float.inf, 1)` to each curve by default, so it starts on the baseline at the left edge and ends at one on the right edge, as in ggplot2. Existing ECDF plots change; `stat-ecdf(pad: false)` gives the old output. (#427)
+
+### Changes
+
+- feat: A `-float.inf` or `float.inf` position sits on the matching panel edge, on a continuous or a discrete axis. It does not train the scale, and `limits` do not drop it. (#427)
 
 ## 0.10.0 (2026-12-05)
 
