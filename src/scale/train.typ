@@ -178,6 +178,9 @@
         if raw != none and raw != "" { unusable = true }
         continue
       }
+      // An infinite position marks a panel edge, as in ggplot2, and trains
+      // nothing.
+      if float.is-infinite(v) { continue }
       if whole and v != calc.round(v) { whole = false }
       if lo == none {
         lo = v
@@ -206,7 +209,7 @@
   for col in cols {
     for raw in col.values {
       let v = parse-number(raw)
-      if v != none { out.push(v) }
+      if v != none and not float.is-infinite(v) { out.push(v) }
     }
   }
   out
@@ -857,6 +860,12 @@
   let target = if reverse {
     (r-hi, r-lo)
   } else { (r-lo, r-hi) }
+  // An infinite value sits on the panel edge that its sign points to.
+  // Checked before the transform, which cannot read it.
+  if float.is-infinite(value) {
+    let upward = (value > 0) == (t-hi >= t-lo)
+    return if upward { target.at(1) } else { target.at(0) }
+  }
   map-continuous(_to-stat(trained, value), (t-lo, t-hi), target)
 }
 
