@@ -170,6 +170,7 @@
   let hi = none
   let whole = true
   let unusable = false
+  let saw-infinite = false
   for col in cols {
     for raw in col.values {
       let v = parse-number(raw)
@@ -180,7 +181,10 @@
       }
       // An infinite position marks a panel edge, as in ggplot2, and trains
       // nothing.
-      if float.is-infinite(v) { continue }
+      if float.is-infinite(v) {
+        saw-infinite = true
+        continue
+      }
       if whole and v != calc.round(v) { whole = false }
       if lo == none {
         lo = v
@@ -192,7 +196,14 @@
     }
   }
   if lo == none {
-    return (domain: (0.0, 1.0), integer: false, unusable: unusable)
+    // `edge-only` marks a fallback domain that only infinite values reached,
+    // so `_fold-positional` does not widen an axis to it.
+    return (
+      domain: (0.0, 1.0),
+      integer: false,
+      unusable: unusable,
+      edge-only: saw-infinite,
+    )
   }
   if lo == hi and not _SYNTHETIC-FEEDERS.contains(aesthetic) {
     return (domain: (lo - 0.5, hi + 0.5), integer: whole, unusable: unusable)
@@ -417,6 +428,7 @@
   }
   let integer = false
   let unusable = false
+  let edge-only = false
   let missing = false
   let domain = if scale-type == "identity" {
     ()
@@ -424,6 +436,7 @@
     let scanned = _continuous-domain-from-cache(cols, aes)
     integer = scanned.integer
     unusable = scanned.unusable
+    edge-only = scanned.at("edge-only", default: false)
     scanned.domain
   } else {
     let scanned = _discrete-domain-from-cache(cols)
@@ -636,6 +649,7 @@
     typst-mark: cached.typst-mark,
     integer: integer,
     unusable: unusable,
+    edge-only: edge-only,
   )
   if scale-type == "discrete" { entry.insert("missing-level", missing-level) }
   if user-scale != none and user-scale.at("temporal", default: none) != none {
@@ -658,7 +672,10 @@
     // the axis itself has no aesthetic mapping; otherwise that fallback would
     // contaminate a domain defined entirely by the feeders (e.g.,
     // `geom-rect()` with only xmin/xmax mapped).
-    let target-mapped = cache.at(axis).cols.len() > 0
+    let target-mapped = (
+      cache.at(axis).cols.len() > 0
+        and (target == none or not target.at("edge-only", default: false))
+    )
     let lo = if target != none and target-mapped {
       target.domain.at(0)
     } else { none }
@@ -673,6 +690,7 @@
     for s in sources {
       let t = trained.at(s, default: none)
       if t == none or t.type != "continuous" { continue }
+      if t.at("edge-only", default: false) { continue }
       let (slo, shi) = t.domain
       lo = if lo == none { slo } else { calc.min(lo, slo) }
       hi = if hi == none { shi } else { calc.max(hi, shi) }

@@ -22,7 +22,7 @@
     for col in (ymin-col, ymax-col) {
       if col == none { continue }
       let v = parse-number(row.at(col, default: none))
-      if v == none { continue }
+      if v == none or float.is-infinite(v) { continue }
       let (lo, hi) = _track-min-max(acc.ribbon-y-min, acc.ribbon-y-max, v)
       acc.ribbon-y-min = lo
       acc.ribbon-y-max = hi
@@ -169,8 +169,17 @@
 // Widen a continuous axis to cover `(ext-lo, ext-hi)`. A missing axis is
 // seeded as continuous with that range, for a geom such as ellipse that maps
 // no `x`/`y` of its own; a discrete axis is left as is. A reversed domain
-// keeps its direction and widens outward on each side.
+// keeps its direction and widens outward on each side. A side that is not a
+// finite number, such as one an infinite position gave, widens nothing.
 #let _extend-domain(trained, axis, ext-lo, ext-hi) = {
+  let finite(v) = not float.is-nan(v) and not float.is-infinite(v)
+  if not finite(ext-lo) or not finite(ext-hi) {
+    let seed = trained.at(axis, default: none)
+    if seed == none or seed.type != "continuous" { return trained }
+    let (lo, hi) = seed.domain
+    if not finite(ext-lo) { ext-lo = calc.min(lo, hi) }
+    if not finite(ext-hi) { ext-hi = calc.max(lo, hi) }
+  }
   if trained.at(axis, default: none) == none {
     trained.insert(axis, (
       type: "continuous",
