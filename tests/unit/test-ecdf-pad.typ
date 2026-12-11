@@ -115,4 +115,20 @@
 )
 #assert.eq(map-axis-data(pre, float.inf, (10.0, 50.0)), 50.0)
 
+#import "/src/render/domain.typ": _extend-domain
+#let axis(domain) = (x: (type: "continuous", domain: domain))
+#assert.eq(
+  _extend-domain(axis((1.0, 3.0)), "x", -float.inf, float.inf).x.domain,
+  (1.0, 3.0),
+)
+#assert.eq(
+  _extend-domain(axis((3.0, 1.0)), "x", 0.5, float.inf).x.domain,
+  (3.0, 0.5),
+)
+#assert.eq(
+  _extend-domain(axis((1.0, 3.0)), "x", float.nan, 4.0).x.domain,
+  (1.0, 4.0),
+)
+#assert.eq(_extend-domain((:), "x", 0.0, float.inf), (:))
+
 ECDF pad and infinite position tests passed.
