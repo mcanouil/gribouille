@@ -85,7 +85,9 @@
   for entry in col-trans {
     let raw = row.at(entry.col, default: none)
     let v = parse-number(raw)
-    if v == none { continue }
+    // An infinite position stays as written: `_map-transform` places it on
+    // the panel edge without transforming it.
+    if v == none or float.is-infinite(v) { continue }
     check-transform-domain(
       entry.scope,
       entry.aesthetic,

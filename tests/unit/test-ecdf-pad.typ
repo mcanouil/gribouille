@@ -43,6 +43,7 @@
 
 
 #import "/src/scale/train.typ": map-discrete, train
+#import "/src/render/layer-prep.typ": prepare-layers
 #import "/src/scale/oob.typ": filter-oob, oob-plans
 
 #assert.eq(map-discrete(-float.inf, ("a", "b"), (10.0, 50.0)), 10.0)
@@ -90,5 +91,28 @@
   data: ribbon.data,
 )
 #assert.eq(trained.y.domain, (1.0, 3.0))
+
+#let step = plot(
+  data: d,
+  mapping: aes(x: "x", weight: "w"),
+  layers: (geom-step(stat: stat-ecdf()),),
+  as-spec: true,
+)
+#let stepped = train(
+  layers: prepare-layers(step.layers, step.mapping, step.data),
+  mapping: step.mapping,
+  data: step.data,
+)
+#assert.eq(stepped.x.domain, (1.0, 3.0))
+#assert.eq(stepped.y.domain, (0.0, 1.0))
+
+#import "/src/scale/train.typ": map-axis-data
+#let pre = (
+  type: "continuous",
+  domain: (0.0, 2.0),
+  transform: "log10",
+  pre-transformed: true,
+)
+#assert.eq(map-axis-data(pre, float.inf, (10.0, 50.0)), 50.0)
 
 ECDF pad and infinite position tests passed.

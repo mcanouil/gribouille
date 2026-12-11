@@ -916,7 +916,7 @@
 #let map-axis-data(trained, value, range) = {
   if trained.type != "continuous" { return none }
   let pre = trained.at("pre-transformed", default: false)
-  let v = if pre {
+  let v = if pre and not float.is-infinite(value) {
     transform-fwd(trained.at("transform", default: "identity"), value)
   } else { value }
   _map-transform(trained, v, range)

@@ -22,11 +22,11 @@
 /// position maps to the panel edge, so the curve starts on the baseline at the
 /// left edge and runs to the right edge, as `ggplot2::stat_ecdf()` does.
 ///
-/// \@param pad Whether to add the rows at `-float.inf` and `float.inf`.
-///
 /// \@category Stats
 /// \@subcategory Distributions
 /// \@stability stable
+///
+/// \@param pad Whether to add the rows at `-float.inf` and `float.inf`.
 ///
 /// \@returns Statistic object with `name: "ecdf"`, consumed by geom layers.
 ///

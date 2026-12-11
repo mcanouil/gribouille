@@ -5,6 +5,8 @@
 // height, and the y axis runs from 1 to 3, as the points alone give. Right: a
 // ribbon from the points up to the top edge, on a y axis from 1 to 3. Below:
 // on a discrete x, a grey band spans the whole panel behind three bars.
+// Bottom right: on a log10 x, a band spans the panel width between y = 1 and
+// y = 2, and a vertical line sits on the right edge.
 
 #import "../../lib.typ": *
 
@@ -62,6 +64,25 @@
       ),
       geom-col(),
     ),
+    width: 6cm,
+    height: 4cm,
+  ),
+  plot(
+    data: ((x: 1, y: 1), (x: 100, y: 3)),
+    mapping: aes(x: "x", y: "y"),
+    layers: (
+      annotate(
+        "rect",
+        xmin: -float.inf,
+        xmax: float.inf,
+        ymin: 1,
+        ymax: 2,
+        alpha: 0.3,
+      ),
+      geom-vline(xintercept: float.inf),
+      geom-point(),
+    ),
+    scales: scales(x: scale-continuous(transform: "log10")),
     width: 6cm,
     height: 4cm,
   ),
