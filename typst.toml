@@ -26,3 +26,6 @@ exclude = [
   "CHANGELOG.md",
   "CITATION.cff",
 ]
+
+[tool.package-check.lints]
+"src/kebab-case" = { allow.matches = ["_[a-z0-9-]+", "_[A-Z0-9-]+", "[A-Z]"] }
