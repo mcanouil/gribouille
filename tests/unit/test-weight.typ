@@ -66,7 +66,7 @@
   "ecdf",
   df-ecdf,
   (x: "x", weight: "w"),
-  (:),
+  (pad: false),
 )
 #assert-close(r-ecdf.data.at(0).y, 3 / 6)
 #assert-close(r-ecdf.data.at(1).y, 4 / 6)
