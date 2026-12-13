@@ -28,9 +28,10 @@
 ///   `g` has the value `"a"`. An array value such as `(g: ("a", "b"))`
 ///   selects any of the values, and `none` selects the panel of missing
 ///   values. Values compare as text, so `(g: 1)` selects the level `1`. Each
-///   key must be a facet variable of the plot, and every key must match.
-///   A function receives a dictionary of the panel's facet values, as text
-///   (`none` for the missing panel), and returns `true` to draw the layer.
+///   key must be a facet variable of the plot, every key must match, and the
+///   dictionary must select at least one panel. A function receives a
+///   dictionary of the panel's facet values, as text (`none` for the missing
+///   panel), and returns `true` to draw the layer.
 ///
 /// \@returns The layer, or the array of layers, tagged with `where`.
 ///

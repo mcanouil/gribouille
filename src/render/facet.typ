@@ -12,6 +12,7 @@
 #import "../utils/aes-resolve.typ": level-text
 #import "../utils/types.typ": MISSING-KEY, level-key
 #import "../facet/at-panel.typ": panel-matches
+#import "../utils/errors.typ": fail
 #import "common.typ": _per-side, _resolve-data
 #import "prestat.typ": _raw-levels-for
 #import "layer-prep.typ": prepare-layers
@@ -396,6 +397,18 @@
     }
     out
   } else { () }
+
+  for (i, layer) in spec.layers.enumerate() {
+    let where = layer.at("at-panel", default: none)
+    if type(where) != dictionary { continue }
+    if not panels.any(p => p.layers.any(l => l._layer-index == i)) {
+      fail(
+        "at-panel",
+        "the filter " + repr(where) + " selects no panel",
+        hint: "Check the values against the facet levels.",
+      )
+    }
+  }
 
   let prepared = if facet-wrap-mode or facet-grid-mode {
     let union = ()
