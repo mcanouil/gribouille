@@ -10,9 +10,9 @@
 ///
 /// The layer draws only in the panels that `where` selects, and its stat runs
 /// only on the data of those panels. Free scales fit only what the panels
-/// draw: under \@facet-wrap each panel fits its own layers, and under
-/// \@facet-grid an axis fits what any panel of its column (x) or row (y)
-/// draws. Fixed scales and legends train on the data of the selected panels.
+/// draw: under \@facet-wrap each panel fits its own layers, and under the
+/// grid of \@facet-grid an axis fits what any panel of its column (x) or row
+/// (y) draws. Fixed scales and legends train on the data of the selected panels.
 /// The panels themselves come from the data of every layer, so a level that
 /// only an excluded layer carries still lays out a panel, drawn without it.
 /// On a plot without facets, the layer draws as usual.
