@@ -114,6 +114,7 @@
 #import "src/stat/connect.typ": stat-connect
 #import "src/stat/align.typ": stat-align
 #import "src/stat/difference.typ": stat-difference
+#import "src/stat/parcoords.typ": stat-parcoords
 #import "src/stat/rle.typ": stat-rle
 #import "src/stat/waffle.typ": stat-waffle
 

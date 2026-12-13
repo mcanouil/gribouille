@@ -67,6 +67,7 @@
   connect: (outputs: ("x", "y")),
   align: (outputs: ("x", "y")),
   difference: (outputs: ("x", "ymin", "ymax", "group", "_sign")),
+  parcoords: (outputs: ("x", "y", "group")),
   rle: (
     outputs: ("x", "xmin", "xmax", "ymin", "ymax", "group", "_value", "_length"),
   ),

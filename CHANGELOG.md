@@ -8,6 +8,7 @@
 
 ### Changes
 
+- feat: `stat-parcoords()` draws one path per row across the columns in `vars`, rescaled with `scale:` (`"uniminmax"`, `"std"` or `"none"`), for `geom-path()` and parallel-coordinates plots. (#431)
 - feat: `stat-rle()` turns runs of a repeated `label` value along `x` into full-height rects for `geom-rect()`, with `align:` to place the run edges and `keep:` to leave only some values. The run value is `after-stat("_value")`. (#430)
 - feat: `geom-sina()` spreads points inside the silhouette of a violin, and `position-beeswarm(scale:, bw:)` sets how the spread compares across groups. (#429)
 - feat: `at-panel()` draws a layer only in the facet panels that a dictionary of facet values, or a function, selects. Free scales fit only what the panels draw. (#428)
