@@ -230,11 +230,6 @@ main li a:not(.btn):not(:has(img)):not(:has(svg)):not(:has(iconify-icon)):focus-
 }
 
 // --- Reference-page title block. ----------------------------------------
-// The home page hero carries the title, so the page title block is hidden.
-#quarto-content:has(.hero) #title-block-header {
-  display: none;
-}
-
 header#title-block-header {
   border-bottom: 1px solid var(--gb-hairline);
   padding-bottom: 1rem;
