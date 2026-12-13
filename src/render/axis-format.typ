@@ -222,12 +222,16 @@
   format-break(n)
 }
 
-// The values an axis puts ticks at: the levels of a discrete scale, the
-// computed breaks of a continuous one, nothing for anything else.
+// The values an axis puts ticks at: the levels of a discrete scale that its
+// `breaks` keep, the computed breaks of a continuous one, nothing for anything
+// else.
 #let _axis-tick-values(trained) = if trained == none {
   ()
 } else if trained.type == "discrete" {
-  trained.domain
+  let breaks = spec-attr(trained, "breaks", fallback: auto)
+  if breaks == auto { trained.domain } else if breaks == none { () } else {
+    trained.domain.filter(level => level in breaks)
+  }
 } else if trained.type == "continuous" {
   _axis-breaks(trained)
 } else { () }
