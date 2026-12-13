@@ -9,7 +9,7 @@
 #import "../utils/aes-resolve.typ": stat-output-mapping
 #import "../utils/errors.typ": fail-enum
 #import "../utils/group.typ": bucket-by-col
-#import "../utils/kde.typ": kde-1d, validate-kde-params
+#import "../utils/kde.typ": kde-1d, validate-kde-params, width-denominator
 
 /// Y-density statistic: Gaussian kernel density estimate of y per x bucket.
 ///
@@ -135,15 +135,9 @@
   }
   if estimates.len() == 0 { return (data: (), mapping: base-mapping) }
 
-  let width-denominator(est) = if scale-mode == "area" {
-    calc.max(..estimates.map(e => e.peak))
-  } else if scale-mode == "count" {
-    calc.max(..estimates.map(e => e.peak * e.n-obs)) / est.n-obs
-  } else { est.peak }
-
   let out = ()
   for est in estimates {
-    let denom = width-denominator(est)
+    let denom = width-denominator(scale-mode, est, estimates)
     for r in est.rows {
       // Keep x under its source column name (like stat-boxplot) so a
       // grouping aesthetic mapped to the same column still finds its value.

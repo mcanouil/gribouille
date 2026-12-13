@@ -32,6 +32,8 @@
 #import "connect.typ" as connect-stat
 #import "align.typ" as align-stat
 #import "difference.typ" as difference-stat
+#import "parcoords.typ" as parcoords-stat
+#import "rle.typ" as rle-stat
 #import "waffle.typ" as waffle-stat
 #import "../utils/bin.typ": panel-bin-grid
 #import "../utils/bin-2d.typ": panel-bin-grid-2d
@@ -215,6 +217,21 @@
     reads: ("x", "ymin", "ymax"),
     ctor: difference-stat.stat-difference,
   ),
+  parcoords: (
+    apply: parcoords-stat.apply,
+    reads: (),
+    ctor: parcoords-stat.stat-parcoords,
+    setup: (data, mapping, params) => parcoords-stat.setup(
+      data,
+      mapping,
+      params: params,
+    ),
+  ),
+  rle: (
+    apply: rle-stat.apply,
+    reads: ("x", "label"),
+    ctor: rle-stat.stat-rle,
+  ),
   waffle: (
     apply: waffle-stat.apply,
     reads: ("weight",),
@@ -260,7 +277,9 @@
 // stat. A `stat-*()` dict carries its own name and params instead.
 #let resolve-stat-spec(stat-spec, geom-params) = {
   let is-str = type(stat-spec) == str
-  let name = if is-str { stat-spec } else {
+  let name = if is-str {
+    stat-spec
+  } else {
     stat-spec.at("name", default: "identity")
   }
   _check-stat-name(name)

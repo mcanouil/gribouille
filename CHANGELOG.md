@@ -9,6 +9,10 @@
 ### Changes
 
 - feat: `with-shadow()` draws an offset copy of a layer under it in one paint, and `with-halo()` draws a casing in the background colour under each line or label of a layer, so crossing lines and labels over busy marks stay readable. (#433)
+- feat: `stat-parcoords()` draws one path per row across the columns in `vars`, rescaled with `scale:` (`"uniminmax"`, `"std"` or `"none"`), for `geom-path()` and parallel-coordinates plots. (#431)
+- feat: `stat-rle()` turns runs of a repeated `label` value along `x` into full-height rects for `geom-rect()`, with `align:` to place the run edges and `keep:` to leave only some values. The run value is `after-stat("_value")`. (#430)
+- feat: `geom-sina()` spreads points inside the silhouette of a violin, and `position-beeswarm(scale:, bw:)` sets how the spread compares across groups. (#429)
+- feat: `at-panel()` draws a layer only in the facet panels that a dictionary of facet values, or a function, selects. Free scales fit only what the panels draw. (#428)
 - feat: A `-float.inf` or `float.inf` position sits on the matching panel edge, on a continuous axis, a log10 or sqrt one included, or on a discrete axis. It does not train the scale, and `limits` do not drop it. (#427)
 
 ## 0.10.0 (2026-12-05)

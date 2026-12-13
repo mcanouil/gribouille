@@ -10,7 +10,9 @@
 #import "../facet/labellers.typ" as labellers
 #import "../data.typ": group-by
 #import "../utils/aes-resolve.typ": level-text
-#import "../utils/types.typ": level-key
+#import "../utils/types.typ": MISSING-KEY, level-key
+#import "../facet/at-panel.typ": panel-matches
+#import "../utils/errors.typ": fail
 #import "common.typ": _per-side, _resolve-data
 #import "prestat.typ": _raw-levels-for
 #import "layer-prep.typ": prepare-layers
@@ -22,7 +24,9 @@
 #let _facet-gutter(facet, theme, scope) = resolve-gutter(
   if facet.at("gutter", default: auto) == auto {
     theme.at("panel-spacing", default: 0.5cm)
-  } else { facet.gutter },
+  } else {
+    facet.gutter
+  },
   scope: scope,
 )
 
@@ -96,13 +100,17 @@
       (corner-lo.at(0), cy, "west")
     } else if a == right {
       (corner-hi.at(0), cy, "east")
-    } else { (cx, cy, "center") }
+    } else {
+      (cx, cy, "center")
+    }
   } else {
     if a == left {
       (cx, corner-hi.at(1), "north")
     } else if a == right {
       (cx, corner-lo.at(1), "south")
-    } else { (cx, cy, "center") }
+    } else {
+      (cx, cy, "center")
+    }
   }
   // The orientation angle fixes the band's reading direction; a theme
   // `strip-text` angle spins the glyphs further within the chosen anchor.
@@ -115,7 +123,9 @@
       label-text,
       eval-strings: style.strip-text.typst,
     )]
-    if along-cm == none { resolved } else {
+    if along-cm == none {
+      resolved
+    } else {
       _title-boxed(resolved, along-cm, if a == none { center } else { a })
     }
   }
@@ -262,7 +272,9 @@
   let measure-entry = label => {
     let rendered = if label-typst and type(label) == str {
       eval-as-markup(label)
-    } else { label }
+    } else {
+      label
+    }
     let m = measure-text-cm(rendered, size)
     (w: m.width + 2 * inset-cm, h: m.height + 2 * inset-cm)
   }
@@ -291,6 +303,36 @@
   new
 }
 
+// The facet values a panel hands to an `at-panel` filter: the level text of
+// each facet variable, with the missing level as `none`.
+#let _panel-values(pairs) = {
+  let out = (:)
+  for (var, level) in pairs {
+    if var != none {
+      out.insert(var, if level == MISSING-KEY { none } else { level })
+    }
+  }
+  out
+}
+
+// The layers one panel draws, each cut to the panel's rows and stamped with
+// its index in `spec.layers`. A layer that `at-panel` excludes is dropped
+// rather than emptied, since a geom such as `geom-hline` draws from its params
+// and would still paint with no rows; panels can therefore hold different
+// layers, and code that pairs layers across panels matches on the index.
+#let _panel-layers(layers, layer-groups, key, values) = {
+  let out = ()
+  for (i, layer) in layers.enumerate() {
+    if not panel-matches(layer, values) { continue }
+    let with-subset = layer
+    with-subset.data = layer-groups.at(i).at(key, default: ())
+    with-subset.insert("data-trusted", true)
+    with-subset.insert("_layer-index", i)
+    out.push(with-subset)
+  }
+  out
+}
+
 #let _render-prepare(spec, theme) = {
   let facet-wrap-mode = spec.facet != none and spec.facet.name == "wrap"
   let facet-grid-mode = spec.facet != none and spec.facet.name == "grid"
@@ -298,14 +340,24 @@
 
   let wrap-levels = if facet-wrap-mode {
     _raw-levels-for(spec, spec.facet.variable)
-  } else { () }
+  } else {
+    ()
+  }
 
   let grid-row-levels = if facet-grid-mode and spec.facet.rows != none {
     _raw-levels-for(spec, spec.facet.rows)
-  } else if facet-grid-mode { ("",) } else { () }
+  } else if facet-grid-mode {
+    ("",)
+  } else {
+    ()
+  }
   let grid-col-levels = if facet-grid-mode and spec.facet.columns != none {
     _raw-levels-for(spec, spec.facet.columns)
-  } else if facet-grid-mode { ("",) } else { () }
+  } else if facet-grid-mode {
+    ("",)
+  } else {
+    ()
+  }
 
   // Partition each layer's data once by the facet key, then look up each
   // panel's subset in O(1).
@@ -318,15 +370,12 @@
     wrap-levels.map(level => (
       level: level,
       layers: prepare-layers(
-        spec
-          .layers
-          .enumerate()
-          .map(((i, l)) => {
-            let with-subset = l
-            with-subset.data = layer-groups.at(i).at(level, default: ())
-            with-subset.insert("data-trusted", true)
-            with-subset
-          }),
+        _panel-layers(
+          spec.layers,
+          layer-groups,
+          level,
+          _panel-values(((var, level),)),
+        ),
         spec.mapping,
         spec.data,
         theme: theme,
@@ -348,15 +397,15 @@
           row-level: row-lv,
           col-level: col-lv,
           layers: prepare-layers(
-            spec
-              .layers
-              .enumerate()
-              .map(((i, l)) => {
-                let with-subset = l
-                with-subset.data = layer-groups.at(i).at(key, default: ())
-                with-subset.insert("data-trusted", true)
-                with-subset
-              }),
+            _panel-layers(
+              spec.layers,
+              layer-groups,
+              key,
+              _panel-values((
+                (spec.facet.rows, row-lv),
+                (spec.facet.columns, col-lv),
+              )),
+            ),
             spec.mapping,
             spec.data,
             theme: theme,
@@ -367,7 +416,21 @@
       }
     }
     out
-  } else { () }
+  } else {
+    ()
+  }
+
+  for (i, layer) in spec.layers.enumerate() {
+    let where = layer.at("at-panel", default: none)
+    if type(where) != dictionary { continue }
+    if not panels.any(p => p.layers.any(l => l._layer-index == i)) {
+      fail(
+        "at-panel",
+        "the filter " + repr(where) + " selects no panel",
+        hint: "Check the values against the facet levels.",
+      )
+    }
+  }
 
   let prepared = if facet-wrap-mode or facet-grid-mode {
     let union = ()
