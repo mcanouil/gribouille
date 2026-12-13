@@ -25,7 +25,10 @@
 #assert.eq(r.data.slice(0, 3).map(p => p.y), (0.0, 0.0, 0.5))
 #assert.eq(r.data.slice(3, 6).map(p => p.y), (0.5, 0.5, 0.5))
 #assert.eq(r.data.slice(6, 9).map(p => p.y), (1.0, 1.0, 0.5))
-#assert.eq(r.data.map(p => p.group), ("0",) * 3 + ("1",) * 3 + ("2",) * 3)
+#assert.eq(
+  r.data.map(p => p.group),
+  ("_all:0",) * 3 + ("_all:1",) * 3 + ("_all:2",) * 3,
+)
 #assert.eq(r.mapping.x, "x")
 #assert.eq(r.mapping.y, "y")
 #assert.eq(r.mapping.group, "group")
@@ -49,3 +52,19 @@
 #let tagged = ((a: 0, b: 1, kind: "p"), (a: 1, b: 0, kind: "q"))
 #let t = run(tagged, params(vars: ("a", "b")))
 #assert.eq(t.data.map(p => p.kind), ("p", "p", "q", "q"))
+
+// --- rescaling is panel-wide, not per partition ------------------------------
+// setup sees every row; apply sees one partition, as the layer pass does.
+#let panel = setup-stat("parcoords", d, (:), params())
+#let part = apply-stat("parcoords", (d.at(1),), (:), panel)
+#assert.eq(part.data.map(p => p.y), (0.5, 0.5, 0.5))
+
+// --- group ids stay unique across partitions ---------------------------------
+// Each row of `aes(group: "id")` is its own partition, so the id carries the
+// partition key.
+#let ids = ((a: 0, b: 1, id: "p"), (a: 1, b: 0, id: "q"))
+#let id-map = (group: "id")
+#let id-params = setup-stat("parcoords", ids, id-map, params(vars: ("a", "b")))
+#let gp = apply-stat("parcoords", (ids.at(0),), id-map, id-params)
+#let gq = apply-stat("parcoords", (ids.at(1),), id-map, id-params)
+#assert.ne(gp.data.first().group, gq.data.first().group)

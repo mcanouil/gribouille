@@ -7,7 +7,8 @@
 
 #import "../utils/aes-resolve.typ": stat-output-mapping
 #import "../utils/types.typ": parse-number
-#import "../utils/errors.typ": fail-enum, fail-type
+#import "../utils/errors.typ": fail-enum, fail-type, fail-unknown-column
+#import "../utils/group.typ": group-key
 
 #let _SCALES = ("uniminmax", "std", "none")
 
@@ -105,6 +106,12 @@
 #let setup(data, mapping, params: (:)) = {
   let vars = params.at("vars", default: none)
   _check-vars(vars)
+  let columns = data.map(r => r.keys()).flatten().dedup()
+  for v in vars {
+    if data.len() > 0 and v not in columns {
+      fail-unknown-column("stat-parcoords", "vars", v, columns)
+    }
+  }
   let summaries = (:)
   for v in vars {
     let cells = data
@@ -124,8 +131,11 @@
   let method = params.at("scale", default: "uniminmax")
   let summaries = params.at("summaries", default: (:))
   let out = ()
+  // One partition per colour or group value reaches `apply`, so the partition
+  // key keeps the row numbers of different partitions apart.
+  let prefix = if data.len() > 0 { group-key(data.first(), mapping) } else { "" }
   for (i, row) in data.enumerate() {
-    let id = str(i)
+    let id = prefix + ":" + str(i)
     for v in vars {
       let cell = parse-number(row.at(v, default: none))
       if cell == none { continue }
