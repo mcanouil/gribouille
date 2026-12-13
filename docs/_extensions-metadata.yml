@@ -1,10 +1,11 @@
-# Project-wide filter chain. Order matters: gallery-data must run before
-# `typst-render` and `modal` so they see the blocks it injects on the gallery
-# pages. Atelier runs its bundled gitlink, code-window, and iconify itself, so
-# none of them is listed here.
+# Project-wide filter chain. gallery-data runs at pre-ast so that Atelier's
+# bundled typst-render, which runs before its code-window at pre-quarto, sees
+# the `{typst}` blocks it injects on the gallery pages, and modal sees its
+# divs. Atelier runs its bundled typst-render, gitlink, code-window, and
+# iconify itself, so none of them is listed here.
 filters:
-  - assets/lua/gallery-data.lua
-  - typst-render
+  - path: assets/lua/gallery-data.lua
+    at: pre-ast
   - modal
 
 extensions:

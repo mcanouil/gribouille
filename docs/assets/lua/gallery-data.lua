@@ -97,12 +97,13 @@ local function build_typst_block(slug, alt, output_name)
 end
 
 -- No `description` attribute: the modal extension treats it as an
--- `aria-describedby` id reference, and the header already labels the dialog.
+-- `aria-describedby` id reference, and the header already labels the dialog,
+-- so the source block carries no code window title of its own.
 local function build_modal(slug, source)
   return pandoc.Div(
     {
       pandoc.Header(3, { pandoc.Code(slug .. '.typ') }),
-      pandoc.CodeBlock(source, pandoc.Attr('', { 'typst' }, {})),
+      pandoc.CodeBlock(source, pandoc.Attr('', { 'typst' }, { ['code-window-enabled'] = 'false' })),
     },
     pandoc.Attr('modal-' .. slug, {}, {})
   )
