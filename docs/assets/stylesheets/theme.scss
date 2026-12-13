@@ -154,37 +154,6 @@ $crayon-mint-dk:     #9CDCC0;
   color: var(--_gb-pill-accent);
 }
 
-// --- Sidebar. ------------------------------------------------------------
-// Atelier's sidebar tokens default to the navbar ones. The navbar is dark in
-// both schemes, so the sidebar, and the TOC card that follows it, point back
-// at the page tokens instead.
-:root {
-  --atelier-sidebar-bg: var(--atelier-surface);
-  --atelier-sidebar-surface: var(--atelier-surface-strong);
-  --atelier-sidebar-surface-strong: var(--atelier-surface-strong);
-  --atelier-sidebar-fg: var(--atelier-fg);
-  --atelier-sidebar-muted: var(--atelier-muted);
-  --atelier-sidebar-accent: var(--atelier-accent-ink);
-  --atelier-sidebar-accent-soft: var(--atelier-accent-soft);
-  --atelier-sidebar-accent-mark: var(--atelier-accent-mark);
-  --atelier-sidebar-accent-fill: var(--atelier-accent-fill);
-  --atelier-sidebar-on-accent: var(--atelier-on-accent);
-  --atelier-sidebar-border: var(--atelier-border);
-  --atelier-sidebar-control-border: var(--atelier-control-border);
-}
-
-// With `atelier-chrome: dark`, atelier shows the dark logo in the sidebar as
-// well. This sidebar follows the page, so the logo follows the colour scheme.
-@include media-breakpoint-up(lg) {
-  html body.quarto-light #quarto-sidebar img.sidebar-logo.dark-content {
-    display: none !important;
-  }
-
-  html body.quarto-light #quarto-sidebar img.sidebar-logo.light-content {
-    display: inline !important;
-  }
-}
-
 // --- Paper. ---------------------------------------------------------------
 // Atelier paints the page from the brand; the grain texture sits on top.
 body {
