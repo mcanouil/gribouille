@@ -77,3 +77,16 @@
 )
 #assert.eq((pass.ctx.resolve-mapping)(pass.layer), (x: "x", y: "y", colour: "g"))
 #assert.eq(pass.layer.params.fill, black)
+
+// A staged `after-scale` paint keeps its source column in the shadow pass, so
+// the shadow groups its rows the way the layer does.
+#let staged = (
+  x: "x",
+  y: "y",
+  colour: (kind: "after-scale", expr: (c, _) => c, source: "g"),
+)
+#let grouped = shadow-pass(
+  with-shadow(geom-line()),
+  (theme: theme, resolve-mapping: _ => staged),
+)
+#assert.eq((grouped.ctx.resolve-mapping)(grouped.layer).colour, "g")

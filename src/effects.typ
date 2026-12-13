@@ -9,7 +9,7 @@
   assert-alpha, assert-nonnegative-length, assert-paint, fail, fail-type,
 )
 #import "theme/theme.typ": resolve-geom-defaults
-#import "utils/late-binding.typ": is-after-scale
+#import "utils/late-binding.typ": after-scale-source, is-after-scale
 #import "utils/aes-pair.typ": aes-set
 
 #let HALO-GEOMS = ("line", "path", "step", "segment", "text")
@@ -106,9 +106,13 @@
 /// The halo is a casing: each line, or each label, is drawn first in the halo
 /// paint and wider by `width` on each side, then drawn as usual on top. The
 /// casing sits right under its own mark, so where two lines of the layer
-/// cross, the line on top shows a gap on both sides. The geoms that take a
-/// halo are \@geom-line, \@geom-path, \@geom-step, \@geom-segment, and
-/// also \@geom-text.
+/// cross, the line on top shows a gap on both sides. The casing is solid,
+/// also under a dashed line, so it fills the gaps between the dashes.
+///
+/// A halo applies to \@geom-line, \@geom-path, \@geom-step, \@geom-segment
+/// and \@geom-text, and to the geoms that draw through them: the lines
+/// of \@geom-freqpoly, \@geom-contour, \@geom-density-2d, \@geom-quantile
+/// and \@geom-qq-line.
 /// Arrowheads and text connectors draw without a casing. The legend keys do
 /// not show the halo.
 ///
@@ -155,10 +159,9 @@
     if layer.name not in HALO-GEOMS {
       fail(
         scope,
-        "does not support geom-" + layer.name,
-        hint: "A halo applies to "
-          + HALO-GEOMS.map(n => "geom-" + n).join(", ")
-          + ".",
+        "only a layer that draws lines or text takes a halo; got a layer that draws "
+          + repr(layer.name),
+        hint: "Wrap a geom-line, geom-path, geom-step, geom-segment or geom-text layer.",
       )
     }
   }
@@ -214,13 +217,19 @@
 ///
 /// \@returns Dict with the shadow `layer` and its `ctx`. The context resolves
 ///   the mapping without any `after-scale` paint, which would recolour the
-///   pinned shadow paint.
+///   pinned shadow paint; a staged paint keeps its source column, so the
+///   copy groups its rows the way the layer does.
 #let shadow-pass(layer, ctx) = {
   let mapping = (ctx.resolve-mapping)(layer)
   let shadow = shadow-layer(layer, ctx.theme, mapping: mapping)
   if mapping != none {
     for key in ("colour", "fill") {
-      if is-after-scale(mapping.at(key, default: none)) { mapping.remove(key) }
+      let spec = mapping.at(key, default: none)
+      if not is-after-scale(spec) { continue }
+      let source = after-scale-source(spec)
+      if source == none { mapping.remove(key) } else {
+        mapping.insert(key, source)
+      }
     }
   }
   ctx.resolve-mapping = _ => mapping
