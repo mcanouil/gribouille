@@ -24,7 +24,9 @@
 #let _facet-gutter(facet, theme, scope) = resolve-gutter(
   if facet.at("gutter", default: auto) == auto {
     theme.at("panel-spacing", default: 0.5cm)
-  } else { facet.gutter },
+  } else {
+    facet.gutter
+  },
   scope: scope,
 )
 
@@ -98,13 +100,17 @@
       (corner-lo.at(0), cy, "west")
     } else if a == right {
       (corner-hi.at(0), cy, "east")
-    } else { (cx, cy, "center") }
+    } else {
+      (cx, cy, "center")
+    }
   } else {
     if a == left {
       (cx, corner-hi.at(1), "north")
     } else if a == right {
       (cx, corner-lo.at(1), "south")
-    } else { (cx, cy, "center") }
+    } else {
+      (cx, cy, "center")
+    }
   }
   // The orientation angle fixes the band's reading direction; a theme
   // `strip-text` angle spins the glyphs further within the chosen anchor.
@@ -117,7 +123,9 @@
       label-text,
       eval-strings: style.strip-text.typst,
     )]
-    if along-cm == none { resolved } else {
+    if along-cm == none {
+      resolved
+    } else {
       _title-boxed(resolved, along-cm, if a == none { center } else { a })
     }
   }
@@ -264,7 +272,9 @@
   let measure-entry = label => {
     let rendered = if label-typst and type(label) == str {
       eval-as-markup(label)
-    } else { label }
+    } else {
+      label
+    }
     let m = measure-text-cm(rendered, size)
     (w: m.width + 2 * inset-cm, h: m.height + 2 * inset-cm)
   }
@@ -330,14 +340,24 @@
 
   let wrap-levels = if facet-wrap-mode {
     _raw-levels-for(spec, spec.facet.variable)
-  } else { () }
+  } else {
+    ()
+  }
 
   let grid-row-levels = if facet-grid-mode and spec.facet.rows != none {
     _raw-levels-for(spec, spec.facet.rows)
-  } else if facet-grid-mode { ("",) } else { () }
+  } else if facet-grid-mode {
+    ("",)
+  } else {
+    ()
+  }
   let grid-col-levels = if facet-grid-mode and spec.facet.columns != none {
     _raw-levels-for(spec, spec.facet.columns)
-  } else if facet-grid-mode { ("",) } else { () }
+  } else if facet-grid-mode {
+    ("",)
+  } else {
+    ()
+  }
 
   // Partition each layer's data once by the facet key, then look up each
   // panel's subset in O(1).
@@ -396,7 +416,9 @@
       }
     }
     out
-  } else { () }
+  } else {
+    ()
+  }
 
   for (i, layer) in spec.layers.enumerate() {
     let where = layer.at("at-panel", default: none)

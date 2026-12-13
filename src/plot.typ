@@ -198,7 +198,9 @@
       spec.width = if size.width.pt() < float.inf { size.width } else { 10cm }
     }
     if height == auto {
-      spec.height = if size.height.pt() < float.inf { size.height } else {
+      spec.height = if size.height.pt() < float.inf {
+        size.height
+      } else {
         7cm
       }
     }

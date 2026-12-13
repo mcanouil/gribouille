@@ -73,6 +73,7 @@
 #import "src/geom/label.typ": geom-label
 #import "src/geom/jitter.typ": geom-jitter
 #import "src/geom/beeswarm.typ": geom-beeswarm
+#import "src/geom/sina.typ": geom-sina
 #import "src/geom/blank.typ": geom-blank
 #import "src/geom/rug.typ": geom-rug
 #import "src/geom/function.typ": geom-function
