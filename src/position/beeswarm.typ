@@ -12,6 +12,8 @@
 #import "../utils/types.typ": parse-number
 #import "../utils/kde.typ": bw-nrd0
 
+#let _SCALE-MODES = ("width", "area", "count")
+
 /// Density-shaped per-row offset on x, or on y with `orientation: "y"`.
 ///
 /// For every bucket of rows sharing a swarm-axis value (x by default), each
@@ -31,6 +33,10 @@
 /// \@param width Maximum absolute offset applied along the swarm axis, in that axis's data units.
 ///
 /// \@param adjust Bandwidth multiplier for the density estimate, greater than `0`: `adjust: 0.5` halves the smoothing.
+///
+/// \@param bw Kernel bandwidth for the density, in data units of the value axis. `auto` applies Silverman's rule of thumb to each bucket, as \@stat-ydensity does. `adjust` still multiplies it. `"quasirandom"` only.
+///
+/// \@param scale How the swarm width compares across buckets. `"width"` (default) gives every bucket the full `width` at its densest point. `"area"` scales each bucket by its peak density against the highest peak, so the swarm fills the same silhouette as \@geom-violin with `scale: "area"`. `"count"` also weights each bucket by its number of rows. `"quasirandom"` only.
 ///
 /// \@param orientation Axis the swarm spreads along: `"x"`, `"y"`, or `auto`. `auto` picks `"y"` when only the y axis is discrete, and `"x"` otherwise.
 ///
@@ -100,6 +106,8 @@
 #let position-beeswarm(
   width: 0.4,
   adjust: 1,
+  bw: auto,
+  scale: "width",
   orientation: auto,
   method: "quasirandom",
   binwidth: auto,
@@ -108,6 +116,12 @@
 ) = {
   assert-number("position-beeswarm", "width", width, min: 0)
   assert-number("position-beeswarm", "adjust", adjust, positive: true)
+  if bw != auto {
+    assert-number("position-beeswarm", "bw", bw, positive: true)
+  }
+  if scale not in _SCALE-MODES {
+    fail-enum("position-beeswarm", "scale", scale, _SCALE-MODES)
+  }
   if orientation not in (auto, "x", "y") {
     fail-enum(
       "position-beeswarm",
@@ -141,6 +155,13 @@
       hint: "Use `binwidth` and `spacing` with \"center\", or set `method: \"quasirandom\"`.",
     )
   }
+  if method == "center" and (bw != auto or scale != "width") {
+    fail(
+      "position-beeswarm",
+      "bw and scale apply to method \"quasirandom\" only; got method \"center\"",
+      hint: "Set `method: \"quasirandom\"`, or remove `bw` and `scale`.",
+    )
+  }
   if method == "center" and width == 0 and spacing == auto {
     fail(
       "position-beeswarm",
@@ -166,6 +187,8 @@
     params: (
       width: width,
       adjust: adjust,
+      bw: bw,
+      scale: scale,
       orientation: orientation,
       method: method,
       binwidth: binwidth,
@@ -303,31 +326,46 @@
   }
   let buckets = bucket-dict(placed, e => str(e.x))
 
+  // Gaussian kernel density at each point of a bucket of two or more rows.
+  // A bucket of one row has no density and stays on its slot.
+  let fixed-bw = params.at("bw", default: auto)
+  let estimates = buckets
+    .values()
+    .filter(bucket => bucket.len() >= 2)
+    .map(bucket => {
+      let ys = bucket.map(e => e.y)
+      let bw = if fixed-bw == auto { bw-nrd0(ys) } else { fixed-bw } * adjust
+      let densities = ys.map(y => (
+        ys
+          .map(v => {
+            let z = (y - v) / bw
+            calc.exp(-0.5 * z * z)
+          })
+          .sum()
+          / (ys.len() * bw)
+      ))
+      (bucket: bucket, densities: densities, peak: calc.max(..densities))
+    })
+  let scale-mode = params.at("scale", default: "width")
+  let denominator(est) = if scale-mode == "area" {
+    calc.max(..estimates.map(e => e.peak))
+  } else if scale-mode == "count" {
+    calc.max(..estimates.map(e => e.peak * e.bucket.len())) / est.bucket.len()
+  } else { est.peak }
+
   let offsets = (:)
-  for (key, bucket) in buckets.pairs() {
-    if bucket.len() < 2 {
-      for e in bucket { offsets.insert(str(e.i), 0.0) }
-      continue
-    }
-    let ys = bucket.map(e => e.y)
-    let bw = bw-nrd0(ys) * adjust
-    // Unnormalised Gaussian kernel sums: each offset scales a point's density
-    // by the bucket peak, so the 1/(n·bw·√(2π)) density constant cancels.
-    let densities = ys.map(y => (
-      ys
-        .map(v => {
-          let z = (y - v) / bw
-          calc.exp(-0.5 * z * z)
-        })
-        .sum()
-    ))
-    let peak = calc.max(..densities)
+  for bucket in buckets.values().filter(bucket => bucket.len() < 2) {
+    for e in bucket { offsets.insert(str(e.i), 0.0) }
+  }
+  for est in estimates {
+    let bucket = est.bucket
+    let denom = denominator(est)
     // Rank in y order (stable: ties keep input order) drives the van der
     // Corput walk so neighbouring values land on opposite sides.
     let by-y = range(bucket.len()).sorted(key: j => bucket.at(j).y)
     for (rank, j) in by-y.enumerate() {
       let offset = (
-        width * (2 * _van-der-corput(rank + 1) - 1) * densities.at(j) / peak
+        width * (2 * _van-der-corput(rank + 1) - 1) * est.densities.at(j) / denom
       )
       offsets.insert(str(bucket.at(j).i), offset)
     }
