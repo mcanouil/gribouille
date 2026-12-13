@@ -10,7 +10,8 @@
 #import "../facet/labellers.typ" as labellers
 #import "../data.typ": group-by
 #import "../utils/aes-resolve.typ": level-text
-#import "../utils/types.typ": level-key
+#import "../utils/types.typ": MISSING-KEY, level-key
+#import "../layer.typ": panel-matches
 #import "common.typ": _per-side, _resolve-data
 #import "prestat.typ": _raw-levels-for
 #import "layer-prep.typ": prepare-layers
@@ -291,6 +292,33 @@
   new
 }
 
+// The facet values a panel hands to an `at-panel` filter: the level text of
+// each facet variable, with the missing level as `none`.
+#let _panel-values(pairs) = {
+  let out = (:)
+  for (var, level) in pairs {
+    if var != none {
+      out.insert(var, if level == MISSING-KEY { none } else { level })
+    }
+  }
+  out
+}
+
+// The layers one panel draws, each cut to the panel's rows. A layer that
+// `at-panel` excludes is dropped rather than emptied, since a geom such as
+// `geom-hline` draws from its params and would still paint with no rows.
+#let _panel-layers(layers, layer-groups, key, values) = {
+  let out = ()
+  for (i, layer) in layers.enumerate() {
+    if not panel-matches(layer, values) { continue }
+    let with-subset = layer
+    with-subset.data = layer-groups.at(i).at(key, default: ())
+    with-subset.insert("data-trusted", true)
+    out.push(with-subset)
+  }
+  out
+}
+
 #let _render-prepare(spec, theme) = {
   let facet-wrap-mode = spec.facet != none and spec.facet.name == "wrap"
   let facet-grid-mode = spec.facet != none and spec.facet.name == "grid"
@@ -318,15 +346,12 @@
     wrap-levels.map(level => (
       level: level,
       layers: prepare-layers(
-        spec
-          .layers
-          .enumerate()
-          .map(((i, l)) => {
-            let with-subset = l
-            with-subset.data = layer-groups.at(i).at(level, default: ())
-            with-subset.insert("data-trusted", true)
-            with-subset
-          }),
+        _panel-layers(
+          spec.layers,
+          layer-groups,
+          level,
+          _panel-values(((var, level),)),
+        ),
         spec.mapping,
         spec.data,
         theme: theme,
@@ -348,15 +373,15 @@
           row-level: row-lv,
           col-level: col-lv,
           layers: prepare-layers(
-            spec
-              .layers
-              .enumerate()
-              .map(((i, l)) => {
-                let with-subset = l
-                with-subset.data = layer-groups.at(i).at(key, default: ())
-                with-subset.insert("data-trusted", true)
-                with-subset
-              }),
+            _panel-layers(
+              spec.layers,
+              layer-groups,
+              key,
+              _panel-values((
+                (spec.facet.rows, row-lv),
+                (spec.facet.columns, col-lv),
+              )),
+            ),
             spec.mapping,
             spec.data,
             theme: theme,
