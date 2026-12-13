@@ -179,7 +179,7 @@
 // Facets.
 #import "src/facet/wrap.typ": facet-wrap
 #import "src/facet/grid.typ": facet-grid
-#import "src/layer.typ": at-panel
+#import "src/facet/at-panel.typ": at-panel
 #import "src/facet/labellers.typ": (
   label-both, label-context, label-value, label-wrap, labeller,
 )

@@ -1,7 +1,7 @@
 // `at-panel` tags a layer with the panels it draws in; `panel-matches` decides
 // whether a tagged layer draws in a panel, given that panel's facet values.
 
-#import "../../src/layer.typ": at-panel, panel-matches
+#import "../../src/facet/at-panel.typ": at-panel, panel-matches
 #import "../../src/geom/point.typ": geom-point
 #import "../../src/geom/hline.typ": geom-hline
 

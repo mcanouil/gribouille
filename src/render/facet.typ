@@ -11,7 +11,7 @@
 #import "../data.typ": group-by
 #import "../utils/aes-resolve.typ": level-text
 #import "../utils/types.typ": MISSING-KEY, level-key
-#import "../layer.typ": panel-matches
+#import "../facet/at-panel.typ": panel-matches
 #import "common.typ": _per-side, _resolve-data
 #import "prestat.typ": _raw-levels-for
 #import "layer-prep.typ": prepare-layers
