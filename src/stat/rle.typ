@@ -142,17 +142,14 @@
   let xs = pts.map(p => p.x)
   let align = params.at("align", default: "center")
   let keep = params.at("keep", default: auto)
-  let keeps = v => if v == none {
-    false
-  } else if keep == auto {
-    true
-  } else if (
-    type(keep) == array
-  ) {
-    v in keep
+  let wanted = if keep == auto {
+    none
+  } else if type(keep) == array {
+    keep
   } else {
-    v == keep
+    (keep,)
   }
+  let keeps = v => v != none and (wanted == none or v in wanted)
 
   let rows = ()
   for (ri, run) in runs.enumerate() {
