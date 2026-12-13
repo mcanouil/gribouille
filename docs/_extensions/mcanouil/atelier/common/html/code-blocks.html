@@ -1,0 +1,107 @@
+<!--
+@license MIT
+@copyright 2026 Mickaël Canouil
+@author Mickaël Canouil
+-->
+<script id="kit-code-blocks" type="text/javascript">
+	(function () {
+		function readLabels() {
+			var node = document.getElementById("kit-labels");
+			if (!node) return {};
+			try {
+				return JSON.parse(node.textContent) || {};
+			} catch (error) {
+				console.warn("[kit-code-blocks] The labels in #kit-labels are not valid JSON.", error);
+				return {};
+			}
+		}
+		var labels = readLabels();
+
+		// Quarto highlights lines for Reveal.js only, so the glue copies the
+		// line spec of `code-line-numbers` to `data-kit-highlight`.
+		function parseSpec(spec) {
+			var numbers = [];
+			spec.split(",").forEach(function (part) {
+				var match = /^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(part);
+				if (!match) {
+					console.warn("[kit-code-blocks] Ignoring '" + part.trim() + "' in the line spec '" + spec + "'.");
+					return;
+				}
+				var first = parseInt(match[1], 10);
+				var last = match[2] ? parseInt(match[2], 10) : first;
+				for (var line = first; line <= last; line++) {
+					numbers.push(line);
+				}
+			});
+			return numbers;
+		}
+
+		function markLines(attribute, className) {
+			document.querySelectorAll("[" + attribute + "]").forEach(function (block) {
+				var prefix = block.id;
+				if (!prefix) return;
+				parseSpec(block.getAttribute(attribute)).forEach(function (line) {
+					var span = document.getElementById(prefix + "-" + line);
+					if (span) span.classList.add(className);
+				});
+			});
+		}
+
+		markLines("data-kit-highlight", "kit-line-highlight");
+
+		var headerHeights = new ResizeObserver(function (entries) {
+			entries.forEach(function (entry) {
+				var codeWindow = entry.target.parentElement;
+				if (!codeWindow) {
+					headerHeights.unobserve(entry.target);
+					return;
+				}
+				var height = entry.target.clientHeight + "px";
+				if (codeWindow.style.getPropertyValue("--kit-code-header-height") !== height) {
+					codeWindow.style.setProperty("--kit-code-header-height", height);
+				}
+			});
+		});
+
+		// Pandoc writes only `sourceCode` and the highlighted language on the
+		// `code` element. Code that is not highlighted has the class `default`,
+		// which is not a language.
+		function setUpWindows() {
+			document.querySelectorAll(".code-with-filename").forEach(function (codeWindow) {
+				var header = codeWindow.querySelector(":scope > .code-with-filename-file");
+				if (!header) return;
+				headerHeights.observe(header);
+				var pre = codeWindow.querySelector("pre.sourceCode");
+				if (!pre || header.querySelector(".kit-code-language")) return;
+				var code = pre.querySelector(":scope > code.sourceCode");
+				var language = code && Array.prototype.find.call(code.classList, function (name) {
+					return name !== "sourceCode";
+				});
+				if (language === "default") {
+					language = null;
+				}
+				// With auto-filename, Code Window names the window after its
+				// language, or `default` when it has none, and marks the window
+				// `code-window-auto`. The language label replaces that name.
+				var named = codeWindow.classList.contains("code-window-auto");
+				var windowName = named && header.querySelector(":scope > pre");
+				var shownName = windowName && windowName.textContent.trim().toLowerCase();
+				var unnamed = shownName === "default";
+				if (unnamed || (language && shownName === language.toLowerCase())) {
+					windowName.hidden = true;
+				}
+				// A collapsible window toggles from its header, which needs a name.
+				if (unnamed && header.tagName === "SUMMARY" && labels["kit-code-window"]) {
+					header.setAttribute("aria-label", labels["kit-code-window"]);
+				}
+				if (!language) return;
+				var label = document.createElement("span");
+				label.className = "kit-code-language";
+				label.textContent = language;
+				header.append(label);
+			});
+		}
+		setUpWindows();
+		document.addEventListener("DOMContentLoaded", setUpWindows);
+	})();
+</script>

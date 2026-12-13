@@ -47,24 +47,24 @@ $font-family-sans-serif: null !default;
 $font-family-monospace: null !default;
 $headings-font-family: null !default;
 $pre-color: null !default;
-$atelier-chrome: null !default;
 $atelier-chrome-bg: null !default;
 $atelier-chrome-fg: null !default;
-$atelier-chrome-muted: null !default;
-$atelier-chrome-accent: null !default;
+$atelier-chrome: null !default;
+$atelier-chrome-dark-accent: null !default;
 $atelier-chrome-accent-soft-alpha: null !default;
 $atelier-text-muted: null !default;
 $atelier-code-ink: null !default;
 $link-color: null !default;
-$atelier-chrome-dark-bg: null !default;
-$atelier-chrome-dark-fg: null !default;
-$atelier-chrome-dark-accent: null !default;
 $atelier-terminal-bg: null !default;
 $atelier-terminal-prompt: null !default;
 
 // A brand base font sets `$font-family-base`, and Bootstrap headings take the
 // body font when `$headings-font-family` is `null`.
 $_atelier-brand-base-font: atelier-meta.variable-exists(font-family-base) and $font-family-base != null;
+
+// A brand primary colour, set before a preset sets `$primary`, also gives the
+// link colour and the chrome accent, as in `palette.lua`.
+$_atelier-brand-primary: atelier-meta.variable-exists(primary) and $primary != null;
 
 @if $atelier-preset == default {
   $font-family-sans-serif: "Atkinson Hyperlegible Next", sans-serif !default;
@@ -74,47 +74,71 @@ $_atelier-brand-base-font: atelier-meta.variable-exists(font-family-base) and $f
   $font-family-monospace: "Atkinson Hyperlegible Mono", monospace !default;
 }
 
+// The colours of `quarto` and `terminal` are the values of
+// `common/presets/<name>.yml`, which `palette.lua` reads. Sass cannot read
+// those files, and Bootstrap bakes these colours in at compile time, so this
+// file repeats them for the compile-time colours; `palette.KIT_NAMES` tokens
+// take the `--kit-*` tokens at run time. A unit test compares the two.
 @if $atelier-preset == quarto {
-  $_quarto-brand-primary: atelier-meta.variable-exists(primary) and $primary != null;
-
+  @if $_atelier-brand-primary {
+    $link-color: $primary !default;
+    $atelier-chrome-dark-accent: $primary !default;
+  }
   @if $atelier-scheme == dark {
-    @if not $_quarto-brand-primary {
-      $atelier-chrome-accent: #75aadb !default;
-    }
     $body-bg: #0f1b2a !default !global;
     $body-color: #dbe6f0 !default !global;
-    $primary: #74aadb !default !global;
-    $atelier-chrome-bg: #0a1524 !default;
-    $atelier-chrome-fg: #e8edf2 !default;
-    $atelier-chrome-accent-soft-alpha: 0.16 !default;
-  } @else {
-    @if not $_quarto-brand-primary {
-      $atelier-chrome-accent: #ffffff !default;
-      $atelier-code-ink: #325c83 !default;
-      $link-color: #406993 !default;
+    $primary: #47709a !default !global;
+    $link-color: #74aadb !default;
+    @if not atelier-meta.variable-exists(secondary) {
+      $atelier-text-muted: #9fb0c2 !default;
     }
+    $atelier-chrome-bg: #365f84 !default;
+    $atelier-chrome-fg: #ffffff !default;
+    @if not atelier-meta.variable-exists("brand-blue") {
+      $blue: #66aaff !default;
+    }
+    @if not atelier-meta.variable-exists("brand-green") {
+      $green: #66cc99 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-yellow") {
+      $yellow: #ffaa44 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-red") {
+      $red: #ff6666 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-orange") {
+      $orange: #ddcc66 !default;
+    }
+  } @else {
     $body-bg: #eef4fa !default !global;
     $body-color: #1f2a36 !default !global;
     $primary: #47709a !default !global;
-    $atelier-chrome-bg: #365f84 !default;
-    $atelier-chrome-fg: #ffffff !default;
-    $atelier-chrome-muted: #f4f8fb !default;
-    $atelier-chrome-accent-soft-alpha: 0.12 !default;
-
-    // The Bootstrap yellow and orange fall under 4.5:1 as callout ink on the
-    // tinted page, so the chrome would have to correct them. These two steps
-    // pass without it.
-    @if not atelier-meta.variable-exists("brand-yellow") {
-      $yellow: #b8860b !default;
-    }
-    @if not atelier-meta.variable-exists("brand-orange") {
-      $orange: #e8590c !default;
-    }
-
+    $link-color: #406993 !default;
     @if not atelier-meta.variable-exists(secondary) {
       $atelier-text-muted: #55626f !default;
     }
+    $atelier-chrome-bg: #365f84 !default;
+    $atelier-chrome-fg: #ffffff !default;
+    @if not atelier-meta.variable-exists("brand-blue") {
+      $blue: #0066cc !default;
+    }
+    @if not atelier-meta.variable-exists("brand-green") {
+      $green: #009955 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-yellow") {
+      $yellow: #cc6600 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-red") {
+      $red: #cc0000 !default;
+    }
+    @if not atelier-meta.variable-exists("brand-orange") {
+      $orange: #a58300 !default;
+    }
   }
+  $atelier-code-ink: $body-color !default;
+  $atelier-chrome: dark !default;
+  $atelier-chrome-dark-accent: #cfe3f5 !default;
+  $atelier-chrome-accent-soft-alpha: 0.12 !default;
 
   $font-family-sans-serif: "Atkinson Hyperlegible Next", sans-serif !default;
   @if not $_atelier-brand-base-font {
@@ -124,37 +148,42 @@ $_atelier-brand-base-font: atelier-meta.variable-exists(font-family-base) and $f
 }
 
 @if $atelier-preset == terminal {
-  $_terminal-green: #7ee08a;
-  $_terminal-bg: #16191e;
-  $_terminal-fg: #d8dee9;
+  @if $_atelier-brand-primary {
+    $link-color: $primary !default;
+    $atelier-chrome-dark-accent: $primary !default;
+  }
   $_terminal-font: "JetBrains Mono", monospace;
 
   $body-bg: #101216 !default !global;
-  $body-color: $_terminal-fg !default !global;
-  $primary: $_terminal-green !default !global;
+  $body-color: #d8dee9 !default !global;
+  $primary: #3fa34d !default !global;
+  $link-color: #6cb6ff !default;
+  @if not atelier-meta.variable-exists(secondary) {
+    $atelier-text-muted: #a3acb9 !default;
+  }
+  $atelier-code-ink: $body-color !default;
+  $atelier-chrome-bg: #101216 !default;
+  $atelier-chrome-fg: #ffffff !default;
+  $atelier-chrome: dark !default;
+  $atelier-chrome-dark-accent: #7ee08a !default;
+  $atelier-terminal-bg: #16191e !default;
+  $atelier-terminal-prompt: #7ee08a !default;
 
   @if not atelier-meta.variable-exists("brand-blue") {
-    $blue: #6cb6ff !default;
+    $blue: #66aaff !default;
   }
   @if not atelier-meta.variable-exists("brand-green") {
-    $green: $_terminal-green !default;
-  }
-  @if not atelier-meta.variable-exists("brand-red") {
-    $red: #ff7b72 !default;
-  }
-  @if not atelier-meta.variable-exists("brand-orange") {
-    $orange: #f0a35e !default;
+    $green: #66cc99 !default;
   }
   @if not atelier-meta.variable-exists("brand-yellow") {
-    $yellow: #e3c45c !default;
+    $yellow: #ffaa44 !default;
   }
-
-  $atelier-chrome: dark !default;
-  $atelier-chrome-dark-bg: $_terminal-bg !default;
-  $atelier-chrome-dark-fg: $_terminal-fg !default;
-  $atelier-chrome-dark-accent: $_terminal-green !default;
-  $atelier-terminal-bg: $_terminal-bg !default;
-  $atelier-terminal-prompt: $_terminal-green !default;
+  @if not atelier-meta.variable-exists("brand-red") {
+    $red: #ff6666 !default;
+  }
+  @if not atelier-meta.variable-exists("brand-orange") {
+    $orange: #ddcc66 !default;
+  }
 
   $border-radius: 0 !default;
   $font-size-base: 0.95rem !default;

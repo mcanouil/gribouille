@@ -362,6 +362,52 @@ function M.is_custom_colour(colour)
 end
 
 -- ============================================================================
+-- CONTRAST
+-- ============================================================================
+
+--- Convert one 8-bit sRGB channel to its linear value.
+--- The threshold 0.04045 is the sRGB value that WCAG 2.2 cites.
+--- For 8-bit channels it gives the same result as the older 0.03928.
+--- @param channel integer Channel from 0 to 255
+--- @return number Linear value from 0 to 1
+local function linear_channel(channel)
+  local value = channel / 255
+  if value <= 0.04045 then
+    return value / 12.92
+  end
+  return ((value + 0.055) / 1.055) ^ 2.4
+end
+
+--- Compute the WCAG relative luminance of a hex colour.
+--- @param hex string Hex colour with three or six digits, for example "#336699"
+--- @return number Luminance from 0 (black) to 1 (white)
+--- @usage local value = M.luminance('#ffffff') -- returns 1
+function M.luminance(hex)
+  local full = type(hex) == 'string' and M.expand_hex_colour(hex) or ''
+  local red, green, blue = full:match('^#(%x%x)(%x%x)(%x%x)$')
+  if not red then
+    error(string.format('colour.luminance: "%s" is not a hex colour; use "#rgb" or "#rrggbb".', tostring(hex)), 2)
+  end
+  return 0.2126 * linear_channel(tonumber(red, 16))
+    + 0.7152 * linear_channel(tonumber(green, 16))
+    + 0.0722 * linear_channel(tonumber(blue, 16))
+end
+
+--- Compute the WCAG contrast ratio of two hex colours.
+--- The result is the same in either order.
+--- @param first string Hex colour
+--- @param second string Hex colour
+--- @return number Ratio from 1 to 21
+--- @usage local ratio = M.contrast_ratio('#000000', '#ffffff') -- returns 21
+function M.contrast_ratio(first, second)
+  local lighter, darker = M.luminance(first), M.luminance(second)
+  if lighter < darker then
+    lighter, darker = darker, lighter
+  end
+  return (lighter + 0.05) / (darker + 0.05)
+end
+
+-- ============================================================================
 -- MODULE EXPORT
 -- ============================================================================
 

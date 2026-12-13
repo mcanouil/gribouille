@@ -1,0 +1,135 @@
+/*-- scss:defaults --*/
+
+// Width of the focus ring.
+$kit-focus-width: 3px !default;
+
+// Space between the focus ring and the focused element.
+$kit-focus-offset: 2px !default;
+
+/*-- scss:mixins --*/
+
+/*-- scss:rules --*/
+
+// The link colour passes 4.5:1 on the paper, so the ring passes the 3:1 of
+// non-text marks (WCAG 1.4.11).
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: $kit-focus-width solid var(--kit-link);
+  outline-offset: $kit-focus-offset;
+  box-shadow: none;
+
+  @include kit-forced-colours {
+    outline-color: Highlight;
+  }
+}
+
+#quarto-skip-link:focus {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2000;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--kit-link);
+  background-color: var(--kit-paper);
+  color: var(--kit-link);
+  font-weight: 700;
+}
+
+// The durations are near zero rather than `none`: GLightbox and Tippy wait
+// for `animationend` and `transitionend` before they close, and those events
+// do not fire when the animation or transition is removed.
+// The `!important` flags beat the component rules of Bootstrap and Quarto.
+@include kit-reduced-motion {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// Quarto sizes a section toggle to its 0.7rem icon, about 20 by 18 px, below
+// the 24 px target size of WCAG 2.5.8. Give the toggle a 24 px box, with
+// negative margins that keep the row height.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15096
+// Remove when: the minimum Quarto version includes the fix.
+.sidebar-navigation .sidebar-item .sidebar-item-toggle:not(.sidebar-item-text) {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  margin-block: -3px;
+}
+
+// The back link of a footnote is a 15px glyph, below the 24px target size. It
+// keeps its underline, so that colour is not the only mark of a link.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15064
+// Remove when: the minimum Quarto version includes the fix.
+.footnote-back {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+// With a link in the title, the document script moves the toggle of a
+// collapsible callout to the chevron, and the rules of Quarto keyed on the
+// aria-expanded of the header miss it. Repeat them for the chevron.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/4934
+// Remove when: the minimum Quarto version includes the fix.
+html .callout > .callout-header > .callout-btn-toggle[aria-expanded] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  cursor: pointer;
+
+  &[aria-expanded="false"] .callout-toggle::before {
+    transform: rotate(-90deg);
+  }
+
+  &[aria-expanded="true"] .callout-toggle::before {
+    transform: none;
+  }
+}
+
+// The `overflow-y: visible !important` of Quarto on pre.sourceCode outranks
+// the `overflow: hidden !important` of `.visually-hidden`. A hidden code block
+// then stays a 1px box that scrolls and that the keyboard cannot reach.
+// The copy button of a hidden block is outside the hidden `pre`, so it would
+// float over the text as a Tab stop for code that is not on screen.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15174
+// Remove when: the minimum Quarto version includes the fix.
+html pre.sourceCode.visually-hidden {
+  overflow: hidden !important;
+}
+
+html div.sourceCode:has(> pre.visually-hidden) {
+  border: none;
+}
+
+html .code-copy-outer-scaffold:has(> div.sourceCode > pre.visually-hidden) > .code-copy-button {
+  display: none;
+}
+
+// Quarto hides the image made for the other colour scheme but keeps its
+// lightbox link, which leaves an empty tab stop of 0 by 0 pixels. Hide the
+// link together with its image.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15170
+// Remove when: the minimum Quarto version includes the fix.
+body.quarto-light a.lightbox:has(> img.dark-content),
+body.quarto-dark a.lightbox:has(> img.light-content) {
+  display: none !important;
+}

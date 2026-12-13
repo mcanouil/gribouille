@@ -18,9 +18,10 @@ local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/sche
 --- The validator is injected rather than required by the check module, so the
 --- two vendored sources stay independent of where the other was placed.
 ---
---- The extension contributes a filter and no shortcodes, so the check runs from
---- the `Meta` handler, after the per-document state reset and before the first
---- option is read. There is no call to check.
+--- The extension contributes a filter and no shortcodes. `check.guard` wraps the
+--- filter at the end of this file: it checks the document configuration once,
+--- before any other handler runs, and a page with `enabled: false` runs none of
+--- the filter.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -91,14 +92,12 @@ end
 --- @param meta table Document metadata table
 --- @return table The unchanged document metadata table
 --- @description Resets module-level cascade state so a fresh render does not inherit
---- state from a previous document in the same Quarto process, checks the document
---- configuration against the extension schema, then reads the integer option
+--- state from a previous document in the same Quarto process, then reads the integer option
 --- extensions.toc-depth.default and stores it as the fallback toc-depth for
 --- headers without an explicit toc-depth attribute. Negative values are clamped to 0
 --- with a warning.
 local function get_toc_depth_meta(meta)
   reset_state()
-  checker:options(meta)
   -- The schema decides the option, and reports a value it does not accept, so
   -- a non-integer is ignored here rather than warned about a second time.
   local resolved = checker:option('default')
@@ -159,7 +158,7 @@ end
 --- document-wide default depth, then processes Header elements to apply custom toc-depth
 --- behaviour based on the toc-depth attribute, falling back to the document default when
 --- no attribute is set.
-return {
+return check.guard(checker, {
   { Meta = get_toc_depth_meta },
   { Header = process_header }
-}
+})

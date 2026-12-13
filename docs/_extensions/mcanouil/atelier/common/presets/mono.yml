@@ -1,0 +1,80 @@
+# mono preset
+# Colour tokens of the light and dark schemes, fonts and motif of the mono preset.
+# A token that the file leaves out is derived by palette.resolve.
+#
+# @license MIT
+# @copyright 2026 Mickaël Canouil
+# @author Mickaël Canouil
+
+light:
+  paper: "#fafafa"
+  ink: "#333333"
+  muted: "#595959"
+  tint: "#f0f0f0"
+  card: "#f0f0f0"
+  line: "#dddddd"
+  accent: "#4d4d4d"
+  accent-high: "#bdbdbd"
+  accent-low: "#262626"
+  accent-text: "#2b5f8a"
+  link: "#2b5f8a"
+  ground-1: "#3a3a3a"
+  ground-2: "#1f1f1f"
+  on-ground-accent: "#fafafa"
+  on-ground-text: "#d9d9d9"
+  on-ground-title: "#ffffff"
+  chrome: "#3a3a3a"
+  chrome-fg: "#ffffff"
+  chrome-accent: "#fafafa"
+  note: "#0066cc"
+  tip: "#009955"
+  warning: "#cc6600"
+  important: "#cc0000"
+  caution: "#a58300"
+  note-text: "#0055b3"
+  tip-text: "#00723f"
+  warning-text: "#964c00"
+  important-text: "#b00000"
+  caution-text: "#7a6300"
+
+dark:
+  paper: "#333333"
+  ink: "#fafafa"
+  muted: "#c4c4c4"
+  tint: "#2a2a2a"
+  card: "#2a2a2a"
+  line: "#4a4a4a"
+  accent: "#9b9b9b"
+  accent-high: "#bdbdbd"
+  accent-low: "#262626"
+  accent-text: "#8fb8e0"
+  link: "#8fb8e0"
+  ground-1: "#3a3a3a"
+  ground-2: "#1f1f1f"
+  on-ground-accent: "#fafafa"
+  on-ground-text: "#d9d9d9"
+  on-ground-title: "#ffffff"
+  chrome: "#3a3a3a"
+  chrome-fg: "#ffffff"
+  chrome-accent: "#fafafa"
+  note: "#66aaff"
+  tip: "#66cc99"
+  warning: "#ffaa44"
+  important: "#ff6666"
+  caution: "#ddcc66"
+  note-text: "#66aaff"
+  tip-text: "#66cc99"
+  warning-text: "#ffaa44"
+  important-text: "#ff7070"
+  caution-text: "#ddcc66"
+
+fonts:
+  base: Alegreya Sans
+  headings: Alegreya Sans
+  monospace: Fira Code
+  generic:
+    base: sans-serif
+    headings: sans-serif
+    monospace: monospace
+
+motif: steps

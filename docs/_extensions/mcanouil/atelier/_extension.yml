@@ -1,6 +1,6 @@
 title: Atelier
 author: Mickaël Canouil
-version: 0.16.2
+version: 0.17.0
 quarto-required: ">=1.12.1"
 contributes:
   project:
@@ -58,15 +58,16 @@ contributes:
       extensions:
         gitlink:
           enabled: false
-      # Each embedded extension under `_extensions/mcanouil/` runs through a
-      # wrapper in `bundled/`, at the stage that its own manifest sets. A
-      # wrapper does nothing when the project has its own copy of the same
-      # extension under `_extensions/`, with any owner, so a project that names
-      # its copy in `filters` runs that copy only. Quarto always loads the
+      # Each embedded extension under `_extensions/mcanouil/` with a filter runs
+      # through a wrapper in `bundled/`, at the stage that its own manifest
+      # sets. A wrapper does nothing when the project has its own copy of the
+      # same extension under `_extensions/`, with any owner, so a project that
+      # names its copy in `filters` runs that copy only. Quarto always loads the
       # shortcodes of a copy, so they replace the embedded ones; name the copy
       # in `filters` too, or the render warns.
       shortcodes:
         - iconify
+        - clip
       # prism and offset-headings both run in the pre-AST stage, where list
       # order decides which runs first. prism stays before offset-headings, so a
       # format-scoped attribute such as `atelier-html:offset-headings-by` is
@@ -75,10 +76,18 @@ contributes:
       # source, as Quarto does when it decides whether to move the Typst
       # headings up one level.
       filters:
+        - atelier-palette.lua
         - atelier-chrome.lua
         - atelier-workshop.lua
+        - atelier-document.lua
+        - atelier-a11y.lua
+        - atelier-html-parts.lua
         - social-metadata.lua
         - bundled/iconify.lua
+        - path: bundled/veil.lua
+          at: pre-quarto
+        - path: bundled/typst-render.lua
+          at: pre-quarto
         - path: bundled/code-window.lua
           at: pre-quarto
         - path: bundled/code-window-post-render.lua
@@ -97,26 +106,13 @@ contributes:
           at: pre-ast
         - path: bundled/preview-colour.lua
           at: post-quarto
-        - path: bundled/veil.lua
-          at: pre-quarto
-        - path: bundled/typst-render.lua
-          at: pre-quarto
         - path: bundled/typst-math.lua
           at: post-quarto
         - bundled/portable-links.lua
     html:
       respect-user-color-scheme: true
-      # Quarto accepts a user partial only when its name is in the list of the
-      # page, and a page with `title-block-style: none` has no
-      # `title-metadata.html`, so the render fails. `html/toc.html` is a copy
-      # of the Quarto partial with that name, always in the list, so such a
-      # page renders. Keep it identical to the Quarto file.
-      # Upstream: https://github.com/quarto-dev/quarto-cli/issues/15430
-      # Remove when: the minimum Quarto version includes the fix.
       template-partials:
-        - html/title-block.html
-        - html/title-metadata.html
-        - html/toc.html
+        - common/html/title-block.html
       # Quarto builds the canonical link from `website.site-url`, giving a
       # directory index the URL of its directory. Set `canonical-url: false`
       # on a page served from more than one URL, such as `404.qmd`.
@@ -129,6 +125,13 @@ contributes:
       # evaluated first and tells every other file which bundle it builds.
       theme:
         light:
+          - common/scss/mixins.scss
+          - common/scss/a11y.scss
+          - common/scss/code.scss
+          - common/scss/content.scss
+          - common/scss/print.scss
+          - common/scss/title-block.scss
+          - common/scss/workshop.scss
           - html/chrome.scss
           - html/presets.scss
           - brand
@@ -142,6 +145,13 @@ contributes:
           - html/highlighting.scss
           - html/scheme-light.scss
         dark:
+          - common/scss/mixins.scss
+          - common/scss/a11y.scss
+          - common/scss/code.scss
+          - common/scss/content.scss
+          - common/scss/print.scss
+          - common/scss/title-block.scss
+          - common/scss/workshop.scss
           - html/chrome.scss
           - html/dark.scss
           - html/presets.scss
@@ -170,7 +180,8 @@ contributes:
         - bundled/mobile-toc.lua
         - bundled/collapse-output.lua
         - bundled/remember.lua
-        - atelier-html-logo.lua
+        - path: atelier-chapter-header.lua
+          at: post-quarto
       # Each embedded extension keeps its own defaults, set per site under
       # `extensions:`, with these exceptions. gitlink shows its repository
       # widget, and the common options keep it from rewriting prose. remember offers no resume on the home page and the 404 page; Quarto
@@ -194,6 +205,7 @@ contributes:
         - file: html/scripts/current-year.html
         - file: html/scripts/external-links.html
         - file: html/scripts/ordinal-dates.html
+        - file: common/html/a11y-document.html
         - file: html/scripts/a11y-fixes.html
         - file: html/scripts/navbar-tooltips.html
         - file: html/scripts/header-scroll.html
@@ -202,8 +214,6 @@ contributes:
         - file: html/scripts/reading-bar.html
         - file: html/scripts/course.html
         - file: html/scripts/announcement.html
-        - file: html/scripts/toc-card.html
-        - file: html/scripts/code-blocks.html
         - file: html/scripts/listings.html
         - file: html/scripts/table-scroll.html
     typst:
@@ -212,6 +222,10 @@ contributes:
       extensions:
         offset-headings:
           quarto-shift-warning: false
+        # PDF/UA-1 needs alt text on every formula, so a formula with none
+        # takes its TeX source.
+        typst-extras:
+          math-alt-fallback: tex
       papersize: a4
       margin:
         x: 20mm
@@ -225,13 +239,18 @@ contributes:
         - path: bundled/typst-extras.lua
           at: post-quarto
       template-partials:
-        - typst/tokens.typ
-        - typst/motifs.typ
-        - typst/elements.typ
-        - typst/chrome.typ
-        - typst/title.typ
-        - typst/toc.typ
-        - typst/workshop.typ
+        - common/typst/tokens.typ
+        - common/typst/elements.typ
+        - common/typst/motifs.typ
+        - common/typst/chrome.typ
+        - common/typst/authors.typ
+        - common/typst/title.typ
+        - common/typst/toc.typ
+        - common/typst/closing.typ
+        - common/typst/workshop.typ
+        - typst/data.typ
+        - typst/styles.typ
+        - typst/workshop-theme.typ
         - typst/typst-template.typ
         - typst/typst-show.typ
     revealjs:
@@ -246,9 +265,13 @@ contributes:
       # `--atelier-*` tokens of `palette.lua`: Quarto gives the deck Sass no
       # brand defaults, so the Sass cannot read the preset.
       theme:
+        - common/scss/mixins.scss
+        - common/scss/a11y.scss
+        - common/scss/deck.scss
+        - common/scss/workshop.scss
         - revealjs/deck.scss
       template-partials:
-        - revealjs/title-slide.html
+        - common/revealjs/title-slide.html
       revealjs-plugins:
         - a11y
         - codefrag
@@ -262,5 +285,5 @@ contributes:
           at: pre-ast
         - path: atelier-revealjs.lua
           at: post-quarto
-source: mcanouil/quarto-atelier@0.16.2
+source: mcanouil/quarto-atelier@0.17.0
 source-type: registry

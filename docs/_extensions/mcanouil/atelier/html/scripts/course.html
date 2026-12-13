@@ -8,7 +8,7 @@
 		// A listed workshop page keeps its ticked objectives with the course
 		// progress. Any other page keeps them under its own key.
 		(function () {
-			var boxes = document.querySelectorAll(".atelier-objectives input[data-atelier-objective]");
+			var boxes = document.querySelectorAll(".kit-ws-objectives input[data-kit-objective]");
 			if (!boxes.length) return;
 
 			var course = window.atelierCourse;
@@ -33,14 +33,14 @@
 				}
 			}
 			var ids = Array.prototype.map.call(boxes, function (box) {
-				return box.getAttribute("data-atelier-objective");
+				return box.getAttribute("data-kit-objective");
 			});
 			var ticked = (Array.isArray(stored) ? stored : []).filter(function (value) {
 				return ids.indexOf(value) !== -1;
 			});
 
 			boxes.forEach(function (box) {
-				var id = box.getAttribute("data-atelier-objective");
+				var id = box.getAttribute("data-kit-objective");
 				box.checked = ticked.indexOf(id) !== -1;
 				box.addEventListener("change", function () {
 					ticked = ticked.filter(function (value) { return value !== id; });

@@ -28,9 +28,9 @@ local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/sche
 --- The validator is injected rather than required by the check module, so the
 --- two vendored sources stay independent of where the other was placed.
 ---
---- The extension contributes a filter and no shortcodes, so the check runs from
---- the `Meta` handler of that filter, before the handler reads its first option.
---- There is nowhere else it could run.
+--- The extension contributes a filter and no shortcodes. `check.guard` reads
+--- and checks the options in a `Meta` table of its own, before any handler of
+--- the filter runs, and keeps the handlers idle when `enabled` is `false`.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -216,12 +216,10 @@ local function inject_dependencies(meta)
     return meta
   end
 
-  checker:options(meta)
-
-  -- A disabled filter or an excluded page gets no script, no stylesheet and
-  -- no configuration, so it carries no remember code at all.
-  if checker:option('enabled') == false
-      or is_excluded(as_string_list(checker:option('page-exclude'))) then
+  -- An excluded page gets no script, no stylesheet and no configuration, so
+  -- it carries no remember code at all. The guard has already read the options
+  -- and keeps this handler from running when `enabled` is `false`.
+  if is_excluded(as_string_list(checker:option('page-exclude'))) then
     return meta
   end
 
@@ -247,6 +245,6 @@ end
 -- ============================================================================
 
 --- Pandoc filter configuration
-return {
+return check.guard(checker, {
   { Meta = inject_dependencies },
-}
+})

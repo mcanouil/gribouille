@@ -1,0 +1,165 @@
+# Schema for the Atelier extension.
+# The options go under `extensions.atelier` in `_quarto.yml`, a folder
+# `_metadata.yml`, or the front matter of a page. `atelier-document.lua`
+# checks them at each render and warns about an unknown key or a wrong type.
+
+$schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
+
+options:
+  site-url:
+    type: string
+    description: "Base URL of the `og:url` tag. `website.site-url` is the default."
+  icon:
+    type: string
+    description: "Path to an SVG icon, from the site root, written as `rel=\"icon\"`."
+  apple-touch-icon:
+    type: string
+    description: "Path to a 180 by 180 PNG icon, from the site root, written as `rel=\"apple-touch-icon\"`."
+  manifest:
+    type: string
+    description: "Path to a web app manifest, from the site root, written as `rel=\"manifest\"`."
+  theme-color:
+    type: object
+    additionalProperties: false
+    description: "Browser interface tint of each colour scheme. A scheme that is not set takes the background of its page."
+    properties:
+      light:
+        type: string
+        description: "Tint of the light scheme."
+      dark:
+        type: string
+        description: "Tint of the dark scheme."
+  version:
+    type: [string, number]
+    description: "Text of the version pill, next to the site title. With no version, there is no pill."
+  mode:
+    type: string
+    default: documentation
+    description: "`documentation` or `workshop`. Any other value warns and gives `documentation`."
+  sidebars:
+    type: array
+    description: "The aliases of the `website.sidebar` entries of a workshop, such as `*course`."
+  duration:
+    type: [string, number]
+    description: "Duration of a workshop page: `25 min`, `1 h`, `1 h 30 min`, or a number of minutes."
+  closing:
+    type: [boolean, object]
+    default: false
+    additionalProperties: false
+    description: "The closing of the page: `true`, or a map of its parts."
+    properties:
+      title:
+        type: string
+        description: "Heading of the closing. The `kit-closing-thanks` label is the default."
+      text:
+        type: string
+        description: "Markdown content of the closing. Set `text` or `file`, not both."
+      file:
+        type: string
+        description: "Markdown file with the content of the closing, relative to the page."
+      links:
+        type: [string, array]
+        items:
+          type: string
+        description: "Links under the content, one Markdown link for each item."
+      rights:
+        type: boolean
+        default: true
+        description: "`false` hides both the copyright line and the licence line."
+      copyright:
+        type: boolean
+        default: true
+        description: "`false` hides the copyright line, which comes from the Quarto `copyright` key."
+      licence:
+        type: boolean
+        default: true
+        description: "`false` hides the licence line, which comes from the Quarto `license` key."
+  header:
+    type: object
+    additionalProperties: false
+    description: "Content of the three header slots of a Typst page. A slot holds text, a field, or a list of fields shown in order with a space between them. The fields are title, subtitle, author, date, version, rights (the copyright and the licence), logo, chapter, page, speaker (the authors and the event), event and session. An empty string leaves the slot empty. A slot that is not set keeps its default: the title on the left and the chapter on the right."
+    properties:
+      left:
+        type: [string, array]
+        description: "Content of the left header slot, aligned left."
+      centre:
+        type: [string, array]
+        aliases: [center]
+        description: "Content of the centre header slot, centred."
+      right:
+        type: [string, array]
+        examples: [page]
+        description: "Content of the right header slot, aligned right."
+  footer:
+    type: object
+    additionalProperties: false
+    description: "Content of the three footer slots of a Typst page and of a Reveal.js slide. A slot takes the same values as a header slot. A slot that is not set keeps its default. A Typst page shows the first affiliation of the first author, the rights and the logo, with the page number on a line below when no slot names `page`. A deck shows the title, the `footer` text, and the rights, the slide number and the logo. The `footer` text of a deck, and the footer of a slide, take the centre slot."
+    properties:
+      left:
+        type: [string, array]
+        description: "Content of the left footer slot, aligned left."
+      centre:
+        type: [string, array]
+        aliases: [center]
+        examples: ["Confidential"]
+        description: "Content of the centre footer slot, centred."
+      right:
+        type: [string, array]
+        examples: [page]
+        description: "Content of the right footer slot, aligned right. In a deck, the slide number shows in this slot only when it names `page`, alone or in a list."
+  event:
+    type: string
+    description: "Event of a talk or a workshop, for example `useR! 2026`. The title slide of a deck shows it above the title, and the `event` and `speaker` slot fields show it."
+  session:
+    type: object
+    additionalProperties: false
+    description: "Session of a workshop: its number and the number of sessions. The title slide of a deck shows \"Session 2 of 7\" above the title, in place of the event, and the `session` slot field shows \"Session 2\"."
+    properties:
+      number:
+        type: [number, string]
+        description: "Number of the session."
+      total:
+        type: [number, string]
+        description: "Number of sessions of the workshop."
+  answers:
+    type: string
+    enum: [end, inline, hide]
+    default: end
+    description: "Where a PDF puts the answers of the exercises."
+  cover:
+    type: boolean
+    default: false
+    description: "`atelier-typst`: a cover page."
+  toc-page:
+    type: boolean
+    default: false
+    description: "`atelier-typst`: a contents page."
+  chapter-dividers:
+    type: boolean
+    default: false
+    description: "`atelier-typst`: a divider page before each chapter."
+  chapter-contents:
+    type: boolean
+    default: false
+    description: "`atelier-typst`: the contents of each chapter on its divider page. `atelier-html` in a book: the contents of each chapter in its title block."
+  chapter-toc-depth:
+    type: number
+    default: 2
+    description: "`atelier-typst` and `atelier-html` in a book: how many heading levels under the chapter the chapter contents list."
+  closing-page:
+    type: boolean
+    default: false
+    description: "`atelier-typst`: the closing on a page of its own, at the end."
+  title-block:
+    type: object
+    additionalProperties: false
+    description: "`atelier-html`: the look of the title block."
+    properties:
+      kicker:
+        type: string
+        description: "Short text above the title."
+      rule:
+        type: string
+        enum: [gilded, plain, none]
+        default: gilded
+        description: "Rule under the title: `gilded` (a gradient of the accent), `plain` (the accent) or `none`."

@@ -1,0 +1,245 @@
+/*-- scss:defaults --*/
+
+// Space between the title text and the right edge of the page.
+$kit-title-gutter: 1.5rem !default;
+
+// Space above the title text.
+$kit-title-pad-top: 2.5rem !default;
+
+// Widest line of the title text.
+$kit-title-measure: 50rem !default;
+
+// Side of the corner motif: about a fifth of the page width.
+$kit-motif-size: clamp(5.5rem, 20vw, 13rem) !default;
+
+// Room under the motif for the colour scheme toggle.
+$kit-toggle-room: 2.75rem !default;
+
+/*-- scss:mixins --*/
+
+/*-- scss:rules --*/
+
+body {
+  --kit-motif-size: #{$kit-motif-size};
+  --kit-gilded: linear-gradient(90deg, var(--kit-accent-low), var(--kit-accent-high) 50%, var(--kit-accent-low));
+}
+
+#title-block-header.kit-title-block {
+  position: relative;
+  overflow: hidden;
+  margin: 0 0 1.5rem;
+  padding-top: $kit-title-pad-top;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--kit-line);
+  background-color: var(--kit-paper);
+  color: var(--kit-ink);
+
+  > .kit-title-text {
+    grid-column: body-content-start / screen-end;
+    padding-inline-end: $kit-title-gutter;
+
+    > :not(.kit-motif-clear) {
+      max-width: $kit-title-measure;
+    }
+  }
+
+  // Quarto removes the underline of title block links, so a link in the muted
+  // text would show by colour alone (WCAG 1.4.1).
+  a:not(.kit-orcid, [class*="orcid"]) {
+    text-decoration: underline;
+  }
+
+  .kit-motif-clear {
+    float: right;
+    width: calc(var(--kit-motif-size) - #{$kit-title-gutter});
+    height: calc(var(--kit-motif-size) + #{$kit-toggle-room} - #{$kit-title-pad-top});
+  }
+}
+
+#title-block-header.kit-title-banner {
+  background-color: var(--kit-ground-1);
+  background-image: linear-gradient(135deg, var(--kit-ground-1), var(--kit-ground-2));
+  color: var(--kit-on-ground-text);
+
+  .title {
+    color: var(--kit-on-ground-title);
+  }
+
+  .kit-kicker,
+  .kit-block-title {
+    color: var(--kit-on-ground-accent);
+  }
+
+  .subtitle,
+  .quarto-title-meta-heading {
+    color: var(--kit-on-ground-text);
+  }
+}
+
+// The page grid of the title block lines up with the page only when the block
+// spans the screen, which it does when `main` is a page grid too. In a `main`
+// that is not, the block is as wide as the body, so it holds its text in the
+// normal flow and its motif in the top right corner of the body.
+main:not(.page-columns) > #title-block-header.kit-title-block {
+  display: block;
+}
+
+// The motif sits in the top right corner, with no margin or padding, so its
+// shapes reach the top and the right edges of the page.
+#title-block-header > .kit-title-motif {
+  display: block;
+  position: absolute;
+  grid-column: 1 / -1;
+  top: 0;
+  right: 0;
+  width: var(--kit-motif-size);
+  height: var(--kit-motif-size);
+  margin: 0;
+  padding: 0;
+  color: var(--kit-accent);
+  pointer-events: none;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.kit-title-logo img {
+  display: block;
+  width: auto;
+  height: 2.5rem;
+  margin: 0 0 1rem;
+}
+
+.kit-kicker {
+  margin: 0 0 0.5rem;
+  color: var(--kit-accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.kit-title-block .title {
+  margin: 0;
+  color: var(--kit-ink);
+  font-size: clamp(1.9rem, 1.4rem + 2vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.kit-title-rule {
+  display: block;
+  width: min(45%, 16rem);
+  height: 3px;
+  margin: 0.75rem 0 1rem;
+  border-radius: 2px;
+  background-color: var(--kit-accent);
+}
+
+.kit-title-rule-gilded {
+  background-image: var(--kit-gilded);
+}
+
+.kit-title-block .subtitle {
+  margin: 0 0 1rem;
+  color: var(--kit-muted);
+  font-size: 1.2rem;
+}
+
+.kit-title-block .description {
+  margin: 0 0 1rem;
+}
+
+.kit-byline {
+  margin-top: 1rem;
+}
+
+.kit-title-photos .kit-byline img {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.kit-title-block .quarto-title-meta.kit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.75rem;
+  margin: 1rem 0 0;
+  font-size: 0.9rem;
+
+  .quarto-title-meta-heading {
+    margin: 0;
+    color: var(--kit-muted);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .quarto-title-meta-contents p {
+    margin: 0;
+  }
+}
+
+.kit-block-title {
+  margin: 0 0 0.35rem;
+  color: var(--kit-accent-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.kit-title-block .kit-abstract {
+  display: flow-root;
+  margin: 1.25rem 0 0;
+  padding: 0.9rem 1.1rem;
+  border-inline-start: 3px solid var(--kit-accent);
+  background-color: var(--kit-tint);
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.kit-title-block .keywords {
+  margin: 0.9rem 0 0;
+  color: var(--kit-muted);
+  font-size: 0.9rem;
+}
+
+.kit-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-keyword {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--kit-tint);
+  font-size: 0.8rem;
+}
+
+#title-block-header.kit-title-block .kit-chapter-contents a {
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+@include kit-forced-colours {
+  #title-block-header > .kit-title-motif,
+  .kit-title-rule {
+    display: none;
+  }
+}

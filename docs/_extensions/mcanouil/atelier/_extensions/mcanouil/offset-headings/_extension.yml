@@ -1,10 +1,10 @@
 title: Offset Headings
 author: Mickaël Canouil
-version: 0.6.3
+version: 0.7.0
 quarto-required: ">=1.11.9"
 contributes:
   filters:
     - path: offset-headings.lua
       at: pre-ast
-source: mcanouil/quarto-offset-headings@0.6.3
+source: mcanouil/quarto-offset-headings@0.7.0
 source-type: github

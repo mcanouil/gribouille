@@ -4,15 +4,16 @@
 	 * @copyright 2026 Mickaël Canouil
 	 * @author Mickaël Canouil
 	 */
-	// The background of a slide paints the motif in the top right corner of the
-	// window, and the float of `revealjs/deck.scss` keeps the text clear of it.
+	// The background of a section slide paints the motif in the top right
+	// corner of the window, and the float of `revealjs/deck.scss` keeps the
+	// text clear of it.
 	// Reveal.js scales the slide and centres it, so this script moves the float
 	// to that corner: `--atelier-slide-top` and `--atelier-slide-right` are the
 	// distances from the corner to the content box of the slide, in slide
 	// pixels. The script then centres the slide again, as Reveal.js does,
 	// because the content can wrap to more lines around the float.
 	(() => {
-		const SELECTOR = "section.atelier-motif";
+		const SELECTOR = "section.kit-section.kit-motif";
 		const ROUNDS = 3;
 
 		const contentBottom = (slide) => {

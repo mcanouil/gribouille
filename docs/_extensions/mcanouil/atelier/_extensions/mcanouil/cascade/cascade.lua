@@ -305,9 +305,7 @@ end
 --- For non-reveal.js formats, either keep or remove horizontal rules
 --- based on the `keep-hrule` option.
 --- Parameter and return types are provided by the Quarto Lua plugin.
-function Pandoc(doc)
-  checker:options(doc.meta)
-
+local function process_document(doc)
   if not quarto.doc.is_format('revealjs') then
     local keep_hrule = get_keep_hrule(doc.meta)
     if keep_hrule then
@@ -390,3 +388,9 @@ function Pandoc(doc)
   doc.blocks = new_blocks
   return doc
 end
+
+--- The guard reads the `enabled` switch from the document metadata and leaves
+--- the document as it is when the switch is off.
+return check.guard(checker, {
+  { Pandoc = process_document },
+})

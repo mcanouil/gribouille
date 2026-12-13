@@ -440,132 +440,77 @@ $_atelier-step-centre: calc(#{$_atelier-step-pad} + #{$_atelier-step-dot * 0.5})
   }
 }
 
-#title-block-header {
-  &::before {
-    content: "";
-    float: right;
-    width: clamp(4.5rem, 14vw, 9rem);
-    aspect-ratio: 1;
-    pointer-events: none;
-    shape-outside: var(--atelier-motif);
-    shape-margin: 0.75rem;
-    mask-image: var(--atelier-motif);
-    mask-repeat: no-repeat;
-    mask-size: contain;
-    @if tone($body-bg) == "dark" {
-      background-color: var(--atelier-accent-ink);
-      opacity: 1;
-    } @else {
-      background-color: var(--atelier-accent-mark);
-      opacity: 0.85;
-    }
-
-    @media (forced-colors: active) {
-      display: none;
-    }
-  }
-}
-
-// A block with a border runs under a float, as only its lines wrap. A heading
-// or a rule with its own block formatting context sits beside the motif, so
-// its rule stays clear of it.
-main :is(h1, h2, h3, h4, h5, h6, hr) {
-  display: flow-root;
-}
-
-.atelier-closing {
+.kit-closing {
   margin-top: 3rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--atelier-border);
 
-  .atelier-closing-links ul {
+  .kit-closing-links ul {
     padding-left: 0;
     list-style: none;
   }
 
-  .atelier-closing-copyright,
-  .atelier-closing-licence {
+  .kit-closing-copyright,
+  .kit-closing-licence {
     color: var(--atelier-muted);
   }
 
-  .atelier-closing-copyright p {
+  .kit-closing-copyright p {
     margin-bottom: 0;
   }
 }
 
-.atelier-prerequisites,
-.atelier-objectives,
-.atelier-checkpoint,
-.atelier-exercise,
-.atelier-answer {
+// The common workshop blocks of `common/scss/workshop.scss`, in the Atelier
+// look: no block surface, the head colours of each kind, an icon in place of
+// the square mark, and the duration pill in the monospace font.
+.kit-ws {
   margin: 1rem 0;
   overflow: hidden;
   border: 1px solid var(--atelier-border);
   border-radius: var(--atelier-block-radius);
+  background-color: transparent;
+  color: inherit;
   font-size: 0.9rem;
 }
 
-.atelier-block-head {
-  display: flex;
-  align-items: center;
+.kit-ws-head {
   gap: 0.6rem;
-  margin: 0;
   padding: 0.6rem 1rem;
+  color: inherit;
   font-size: 0.92rem;
   font-weight: 650;
 }
 
-.atelier-block-time {
+.kit-ws-band > .kit-ws-head {
+  border-bottom: 0;
+  background-color: transparent;
+}
+
+.kit-ws-time {
   margin-left: auto;
   padding: 0.3rem 0.5rem;
-  border: 1px solid currentcolor;
   border-radius: 99px;
   font-family: var(--bs-font-monospace);
   font-size: 0.74rem;
-  font-weight: 500;
   line-height: 1;
+}
+
+.kit-ws-body {
+  padding: 0.8rem 1rem;
 }
 
 $_atelier-icon-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='M3 8.5l3.2 3L13 4.5'/%3e%3c/svg%3e");
 
-.atelier-block-body {
-  padding: 0.8rem 1rem;
+// The tick of a ticked objective is a mask on the label, over the box.
+.kit-ws-objective {
+  position: relative;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 24px;
+  margin: 0.25rem 0;
 
-  > :last-child {
-    margin-bottom: 0;
-  }
-
-  label {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 0.55rem;
-    min-height: 24px;
-    margin: 0.25rem 0;
-  }
-
-  // The browser gives a form control its own text colour.
-  input[type="checkbox"] {
-    color: inherit;
-  }
-
-  input[data-atelier-objective] {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    margin: 0;
-    border: 2px solid var(--atelier-control-border);
-    border-radius: $border-radius-sm;
-    background-color: var(--atelier-bg);
-    appearance: none;
-
-    &:checked {
-      border-color: var(--atelier-accent-fill);
-      background-color: var(--atelier-accent-fill);
-    }
-  }
-
-  .atelier-check {
+  &::after {
+    content: "";
     display: none;
     position: absolute;
     top: 50%;
@@ -574,7 +519,7 @@ $_atelier-icon-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/20
     height: 18px;
     margin-top: -9px;
     pointer-events: none;
-    @include atelier-icon-mask(
+    @include kit-icon-mask(
       $_atelier-icon-check,
       14px,
       var(--atelier-on-accent),
@@ -582,62 +527,92 @@ $_atelier-icon-check: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/20
     );
   }
 
-  input[data-atelier-objective]:checked + .atelier-check {
+  &:has(> input[data-kit-objective]:checked)::after {
     display: block;
+  }
+
+  // The browser gives a form control its own text colour.
+  > input[data-kit-objective] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 2px solid var(--atelier-control-border);
+    border-radius: $border-radius-sm;
+    background-color: var(--atelier-bg);
+    color: inherit;
+    appearance: none;
+
+    &:checked {
+      border-color: var(--atelier-accent-fill);
+      background-color: var(--atelier-accent-fill);
+    }
   }
 
   // In forced colours the system draws the box and its tick.
   @media (forced-colors: active) {
-    input[data-atelier-objective] {
+    > input[data-kit-objective] {
       appearance: auto;
     }
 
-    input[data-atelier-objective]:checked + .atelier-check {
+    &:has(> input[data-kit-objective]:checked)::after {
       display: none;
     }
   }
 }
 
-.atelier-objectives > .atelier-block-head {
+.kit-ws-objectives > .kit-ws-head {
   background: var(--atelier-accent-soft);
   color: var(--atelier-accent-ink);
 }
 
-.atelier-exercise > .atelier-block-head {
-  background: var(--atelier-workshop-bar-bg);
-  color: var(--atelier-workshop-bar-fg);
+.kit-ws-exercise {
+  border-color: var(--atelier-border);
+  background-color: transparent;
+
+  > .kit-ws-head {
+    background: var(--atelier-workshop-bar-bg);
+    color: var(--atelier-workshop-bar-fg);
+  }
 }
 
-.atelier-prerequisites > .atelier-block-head {
+.kit-ws-prerequisites > .kit-ws-head {
   background: var(--atelier-surface-strong);
   color: var(--atelier-fg);
 }
 
-.atelier-checkpoint {
+.kit-ws-checkpoint {
   border-left: var(--atelier-checkpoint-bar) solid atelier-callout-border($callout-color-tip);
 
-  > .atelier-block-head {
+  > .kit-ws-head {
     color: atelier-callout-ink($callout-color-tip);
   }
 }
 
-.atelier-answer {
+.kit-ws-answer {
   border-style: dashed;
   border-color: var(--atelier-control-border);
 
   > summary {
     padding: 0.6rem 1rem;
+    color: inherit;
     font-weight: 600;
-    cursor: pointer;
 
     &::marker {
       color: var(--atelier-accent-ink);
     }
   }
+
+  &[open] > summary {
+    border-bottom: 0;
+  }
+
+  &[open] > :not(summary) {
+    animation: none;
+  }
 }
 
 // Code Window reads its surfaces from the two variables.
-html .code-with-filename:has(pre.atelier-terminal) {
+html .code-with-filename:has(pre.kit-terminal) {
   --code-window-bg: var(--atelier-terminal-bg);
   --code-window-title-bg: var(--atelier-terminal-bg);
 
@@ -659,6 +634,10 @@ html .code-with-filename:has(pre.atelier-terminal) {
       box-shadow:
         14px 0 0 var(--atelier-terminal-dot),
         28px 0 0 var(--atelier-terminal-dot);
+    }
+
+    .kit-code-language {
+      color: inherit;
     }
   }
 
@@ -690,30 +669,21 @@ html .code-with-filename:has(pre.atelier-terminal) {
   }
 }
 
-html pre.sourceCode.atelier-terminal {
+html pre.sourceCode.kit-terminal {
   color: var(--atelier-terminal-fg);
   background-color: var(--atelier-terminal-bg);
 
+  // `atelier-workshop.lua` mutes the output lines by their ids.
   code > span {
-    color: var(--atelier-terminal-muted);
+    color: var(--atelier-terminal-fg);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
 
-  code > span:is(.atelier-prompt-line, .atelier-command-line) {
-    color: var(--atelier-terminal-fg);
-  }
-
-  code > span.atelier-prompt-line {
-
-    // The empty alternative text keeps the prompt out of the accessible text.
-    // A browser without alternative text reads the first declaration.
-    &::before {
-      content: "$ ";
-      content: "$ " / "";
-      color: var(--atelier-terminal-prompt);
-      user-select: none;
-    }
+  // The style of the block gives the prompt text, with an empty alternative
+  // text.
+  code > span::before {
+    color: var(--atelier-terminal-prompt);
   }
 
   // A token class can set its own background, such as `.al` or `.er`, which
@@ -723,13 +693,13 @@ html pre.sourceCode.atelier-terminal {
     background-color: transparent;
   }
 
-  code > span.atelier-line-highlight {
+  code > span.kit-line-highlight {
     background-color: var(--atelier-terminal-highlight);
     box-shadow: inset 3px 0 0 var(--atelier-terminal-prompt);
   }
 }
 
-html pre.numberSource.atelier-terminal code > span.atelier-line-highlight {
+html pre.numberSource.kit-terminal code > span.kit-line-highlight {
   background-image: linear-gradient(var(--atelier-terminal-prompt), var(--atelier-terminal-prompt));
   box-shadow: none;
 }

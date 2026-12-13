@@ -1,0 +1,73 @@
+/*-- scss:defaults --*/
+
+// Print colours. Paper is white, so a page with dark paper, or a block with
+// its own dark surface, prints with these instead of its screen colours.
+$kit-print-ink: #1a1a1a !default;
+$kit-print-muted: #4d4d4d !default;
+$kit-print-tint: #f5f5f5 !default;
+$kit-print-line: #cccccc !default;
+$kit-print-link: #1a1a1a !default;
+
+// Set to true when the light scheme has dark paper, as the `terminal` preset
+// has, so its light ink is reset in print too. The dark scheme is always reset.
+$kit-print-dark-light-scheme: false !default;
+
+/*-- scss:mixins --*/
+
+@mixin kit-print-ink {
+  --kit-paper: #fff;
+  --kit-ink: #{$kit-print-ink};
+  --kit-muted: #{$kit-print-muted};
+  --kit-tint: #{$kit-print-tint};
+  --kit-card: #fff;
+  --kit-line: #{$kit-print-line};
+  --kit-link: #{$kit-print-link};
+  --kit-accent-text: #{$kit-print-link};
+  --kit-code-bg: #{$kit-print-tint};
+  --kit-code-ink: #{$kit-print-ink};
+  --bs-body-bg: #fff;
+  --bs-body-color: #{$kit-print-ink};
+  --bs-link-color: #{$kit-print-link};
+  --bs-link-hover-color: #{$kit-print-link};
+}
+
+/*-- scss:rules --*/
+
+// A dark page prints its light ink on white paper, where it cannot be read.
+// In print, such a page takes the ink and the links of a light page. Print
+// drops backgrounds by default, so every surface reset here is white or near
+// white as well, for a reader who turns them on.
+@media print {
+  html body.quarto-dark {
+    @include kit-print-ink;
+
+    background: #fff;
+    color: $kit-print-ink;
+  }
+
+  @if $kit-print-dark-light-scheme {
+    html body.quarto-light,
+    html body:not(.quarto-dark) {
+      @include kit-print-ink;
+
+      background: #fff;
+      color: $kit-print-ink;
+    }
+  }
+
+  // A block with its own dark surface, such as a terminal block, loses that
+  // surface in print, so its ink is reset on every page.
+  .kit-dark-surface {
+    --kit-code-bg: #fff;
+    --kit-code-ink: #{$kit-print-ink};
+
+    background: #fff !important;
+    color: $kit-print-ink !important;
+  }
+
+  .kit-title-block .kit-title-motif,
+  .kit-toc-meta,
+  .kit-copy-link {
+    display: none;
+  }
+}

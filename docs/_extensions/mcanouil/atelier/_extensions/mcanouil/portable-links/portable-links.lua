@@ -31,9 +31,9 @@ local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/sche
 --- The validator is injected rather than required by the check module, so the
 --- two vendored sources stay independent of where the other was placed.
 ---
---- The extension contributes a filter and no shortcode, so the check runs from
---- the `Meta` handler, which is the first place the document configuration is
---- available.
+--- The extension contributes a filter and no shortcode, so `check.guard` reads
+--- the options from the `Meta` handler, which is the first place the document
+--- configuration is available, and skips every handler when `enabled` is false.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -49,16 +49,6 @@ local site_url = nil
 -- ============================================================================
 -- HELPER FUNCTIONS (PRIVATE)
 -- ============================================================================
-
---- Check whether the filter is disabled via extensions.portable-links.enabled.
---- The value comes from the schema rather than from the document text, so
---- every spelling the schema accepts for false disables the filter. Reading the
---- document meant `enabled: no` left it running.
---- It must be called after `checker:options`, which resolves the value.
---- @return boolean True if the filter is explicitly disabled
-local function is_disabled()
-  return checker:option('enabled') == false
-end
 
 --- Check whether the current output is an HTML-based slide format.
 --- These decks are single self-contained outputs, so relative cross-page
@@ -127,11 +117,11 @@ end
 -- FILTER EXPORT
 -- ============================================================================
 
-return {
+return check.guard(checker, {
   {
     --- Resolve site-url from project metadata.
     --- Skips entirely for plain HTML, html-based format extensions, and epub
-    --- where cross-page links already work, and when the filter is disabled.
+    --- where cross-page links already work.
     --- HTML slide formats are processed like other non-HTML formats.
     --- @param meta table The document metadata table
     --- @return nil
@@ -141,10 +131,6 @@ return {
       site_url = nil
 
       if quarto.doc.is_format('html') and not is_html_slides() then return nil end
-
-      checker:options(meta)
-
-      if is_disabled() then return nil end
 
       -- engine reads site-url on Quarto 1 (QUARTO_EXECUTE_INFO) and Quarto 2
       -- (document metadata) alike.
@@ -183,4 +169,4 @@ return {
       return el
     end
   }
-}
+})

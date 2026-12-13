@@ -9,6 +9,15 @@ $atelier-focus-scroll-margin: 3.5rem !default;
 $atelier-focus-scroll-margin-narrow: 7.25rem !default;
 
 $focus-ring-outer-color: var(--atelier-focus) !default;
+$kit-focus-width: 2px !default;
+
+// The colour scheme toggle sits in the logo row above the title, not under
+// the motif, so the title block keeps no room for it there.
+$kit-toggle-room: 0rem !default;
+
+// The corner motif keeps the size it had before the shared title block, so a
+// short title leaves no tall empty band under it.
+$kit-motif-size: clamp(4.5rem, 14vw, 9rem) !default;
 
 $btn-close-white-filter: none !default;
 
@@ -101,71 +110,41 @@ $border-color: null;
   }
 }
 
-// A browser without the unprefixed `mask` keeps Quarto's own icon, because the
-// fill without the mask paints a solid square.
-// In forced colours the system replaces the fill, which hides the icon, so
-// `$forced` names the system colour of the text of the control, or is `null`
-// when the system draws the control itself. `currentcolor` does not work here,
-// because it keeps the author colour once the icon opts out of forced colours.
-@mixin atelier-icon-mask(
-  $icon: none,
-  $size: 1rem,
-  $colour: currentcolor,
-  $important: false,
-  $forced: ButtonText
-) {
-  @supports (mask-image: none) {
-    background-color: $colour;
-    mask: $icon center / $size no-repeat;
-
-    @if $important {
-      background-image: none !important;
-    } @else {
-      background-image: none;
-    }
-
-    @if $forced {
-      @media (forced-colors: active) {
-        forced-color-adjust: none;
-        background-color: $forced;
-      }
-    }
-  }
-}
-
 /*-- scss:rules --*/
 
 // These tokens republish the chrome palette of `html/chrome.scss` as custom
 // properties, which is what the rules below
 // read and what a project overrides for a single part of a bar; re-point the
 // Sass variables instead when the change should also reach the colours Quarto
-// bakes into its own markup.
+// bakes into its own markup. The tokens of `M.KIT_NAMES` in `palette.lua`
+// take the `--kit-*` tokens that `atelier-palette.lua` writes, with the Sass
+// value for a page that has no `kit-tokens` dependency.
 :root {
-  --atelier-bg: #{$atelier-chrome-page-bg};
-  --atelier-fg: #{$atelier-chrome-page-fg};
-  --atelier-surface: #{$atelier-surface};
+  --atelier-bg: var(--kit-paper, #{$atelier-chrome-page-bg});
+  --atelier-fg: var(--kit-ink, #{$atelier-chrome-page-fg});
+  --atelier-surface: var(--kit-tint, #{$atelier-surface});
   --atelier-surface-strong: #{$atelier-surface-strong};
-  --atelier-border: #{$atelier-border};
+  --atelier-border: var(--kit-line, #{$atelier-border});
   --atelier-control-border: #{$atelier-control-border};
   --atelier-code-border: var(--atelier-border);
-  --atelier-muted: #{$atelier-text-muted};
+  --atelier-muted: var(--kit-muted, #{$atelier-text-muted});
   --atelier-accent-soft: #{$atelier-accent-soft};
   --atelier-accent-ink: #{$atelier-accent-ink};
   --atelier-accent-mark: #{$atelier-accent-mark};
-  --atelier-accent-text: #{$atelier-accent-text};
+  --atelier-accent-text: var(--kit-accent-text, #{$atelier-accent-text});
   --atelier-accent-fill: #{$atelier-accent-fill};
   --atelier-on-accent: #{$atelier-on-accent};
-  --atelier-code-ink: #{$atelier-code-ink};
+  --atelier-code-ink: var(--kit-code-ink, #{$atelier-code-ink});
   --atelier-heading: #{$atelier-heading};
   --atelier-shadow: #{$atelier-shadow-color};
   --atelier-overlay: #{$atelier-overlay-color};
-  --atelier-link: #{$link-color};
+  --atelier-link: var(--kit-link, #{$link-color});
   --atelier-link-hover: #{$link-hover-color};
   --atelier-code-accent-mark: #{$atelier-code-accent-mark};
 
-  --atelier-navbar-bg: #{$atelier-chrome-bg};
+  --atelier-navbar-bg: var(--kit-chrome, #{$atelier-chrome-bg});
   --atelier-navbar-surface: #{$atelier-chrome-surface};
-  --atelier-navbar-fg: #{$atelier-chrome-fg};
+  --atelier-navbar-fg: var(--kit-chrome-fg, #{$atelier-chrome-fg});
   --atelier-navbar-muted: #{$atelier-chrome-muted};
   --atelier-navbar-accent: #{$atelier-chrome-accent};
   --atelier-navbar-accent-soft: #{$atelier-chrome-accent-soft};
@@ -242,6 +221,18 @@ $border-color: null;
   --veil-accent: var(--atelier-accent-mark);
 }
 
+// Bootstrap bakes the link colour into `--bs-link-color-rgb` when Sass
+// compiles, so a body link would miss the lifted `--kit-link` token. These two
+// rules keep the specificity of the Bootstrap `a` rule, so every class rule
+// still wins.
+a {
+  color: var(--atelier-link);
+}
+
+a:where(:hover) {
+  color: var(--atelier-link-hover);
+}
+
 // Quarto inks breadcrumb links with the raw link colour, which a pale or deep
 // primary leaves under 4.5:1 on the page. The resting ink is the muted text and
 // the hover ink is the link hover token. The breadcrumb in the secondary
@@ -271,7 +262,19 @@ button:focus-visible,
   border-radius: 2px;
 }
 
-@media (forced-colors: active) {
+// The ring of `common/scss/a11y.scss` in the Atelier focus colour, which is
+// `Highlight` in forced colours.
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline-color: var(--atelier-focus);
+}
+
+@include kit-forced-colours {
   :root {
     --atelier-focus: Highlight;
   }
@@ -295,6 +298,7 @@ button:focus-visible,
   left: 0.5rem;
   z-index: 2000;
   padding: 0.5rem 0.9rem;
+  border: 1px solid var(--atelier-border);
   border-radius: $border-radius-sm;
   background-color: var(--atelier-navbar-accent);
   color: var(--atelier-navbar-bg);
@@ -721,54 +725,6 @@ html pre.sourceCode {
   }
 }
 
-// Quarto's `overflow-y: visible !important` on pre.sourceCode outranks the
-// `overflow: hidden !important` of `.visually-hidden`. A hidden code block then
-// stays a 1px box that scrolls and that the keyboard cannot reach. Clip it on
-// both axes again.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15174
-// Remove when: the minimum Quarto version includes the fix.
-html pre.sourceCode.visually-hidden {
-  overflow: hidden !important;
-}
-
-html div.sourceCode:has(> pre.visually-hidden) {
-  border: none;
-}
-
-// The copy button of a hidden block is outside the hidden `pre`, so it would
-// float over the text, and a Tab stop for code that is not on screen. Remove it.
-html .code-copy-outer-scaffold:has(> div.sourceCode > pre.visually-hidden) > .code-copy-button {
-  display: none;
-}
-
-// Quarto drops the left inset of highlighted code in a callout; the frame is
-// still drawn there, so restore it.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15058
-// Remove when: the minimum Quarto version includes the fix.
-html .callout pre.sourceCode {
-  padding-left: $code-block-bg-padding;
-}
-
-html pre.code-annotation-code {
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-// Quarto paints the annotation gutter from a fixed light grey in both schemes,
-// over a page-coloured backing that hides code scrolled under it; a strip on
-// the code surface. Clear the grey and back the gutter with the code surface.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15059
-// Remove when: the minimum Quarto version includes the fix.
-html .code-annotation-gutter {
-  background-color: transparent;
-}
-
-@if $code-block-bg {
-  html .code-annotation-gutter-bg {
-    background-color: var(--atelier-surface);
-  }
-}
-
 html .code-with-filename .code-with-filename-file pre {
   padding: 0;
   background-color: transparent;
@@ -814,32 +770,11 @@ html .code-with-filename .code-copy-outer-scaffold {
   border-radius: 0 0 $border-radius-sm $border-radius-sm;
 }
 
-// Quarto pads the last child of a titled callout body, and the last child of
-// each `div` in it. In a filename block, that child is the copy scaffold, or
-// the block itself when it ends the callout or a cell, so an empty band shows
-// below the code inside the frame. Remove the padding. A block that ends the
-// callout or a cell keeps the space as a margin, outside the frame.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15382
-// Remove when: the minimum Quarto version includes the fix.
-html .callout.callout-titled .callout-body > .code-with-filename > .code-copy-outer-scaffold:last-child {
-  padding-bottom: 0;
-}
-
-html .callout.callout-titled .callout-body > .code-with-filename:last-child,
-html .callout.callout-titled .callout-body > div > .code-with-filename:last-child {
-  padding-bottom: 0;
-  margin-bottom: 0.5rem;
-}
-
 // A closed collapsible window sets its 8px radius again, on the window and on
 // its title bar, with a more specific selector.
 html .code-with-filename.code-window-collapsible:not([open]),
 html .code-with-filename.code-window-collapsible:not([open]) > summary.code-with-filename-file {
   border-radius: $border-radius-sm;
-}
-
-html .code-with-filename .code-annotation-gutter-bg {
-  background-color: var(--code-window-bg);
 }
 
 // Quarto greys every `details > summary`, and a collapsible window's title bar
@@ -874,42 +809,8 @@ code.sourceCode:not(pre code) {
   border-radius: 0.3em;
 }
 
-// Quarto gives code blocks inside a list, paragraph, or table cell the inline
-// code background, which fails in dark mode. Make that code transparent again.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/13390
-// Remove when: the minimum Quarto version includes the fix.
-html pre > code.sourceCode {
-  background-color: transparent;
-}
-
 a code.sourceCode:not(pre code) {
   color: atelier-theme-contrast($link-color, body-mix(95%));
-}
-
-.code-copy-button {
-  color: var(--atelier-accent-ink);
-}
-
-html .code-copy-button:is(:hover, :focus-visible),
-html .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button:is(:hover, :focus-visible) {
-  border-color: var(--atelier-accent-mark);
-}
-
-// Quarto bakes a grey fill into the copy and copied icons, so they ignore the
-// button colour. Draw each icon as a mask over the current colour. Quarto's
-// hover rules outrank these selectors, hence the !important.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15303
-// Remove when: the minimum Quarto version includes the fix.
-$atelier-icon-copy: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>');
-$atelier-icon-copied: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>');
-
-html .code-copy-button > .bi::before {
-  display: block;
-  @include atelier-icon-mask($atelier-icon-copy, $important: true);
-}
-
-html .code-copy-button-checked > .bi::before {
-  mask-image: $atelier-icon-copied;
 }
 
 .panel-tabset .nav-tabs {
@@ -1087,22 +988,11 @@ body.docked {
   }
 }
 
-// Quarto sizes a section toggle to its 0.7rem icon, about 20 by 18 px, and
-// puts page links 23.8 px apart, so both miss the 24 px target size of WCAG
-// 2.5.8. Give the toggle a 24 px box, with negative margins that keep the row
-// height, and add enough space between items to put links 24 px apart.
+// Quarto puts page links 23.8 px apart, below the 24 px target size of WCAG
+// 2.5.8, so add enough space between items to put links 24 px apart.
+// `common/scss/a11y.scss` sizes the section toggles.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15096
 // Remove when: the minimum Quarto version includes the fix.
-.sidebar-navigation .sidebar-item .sidebar-item-toggle:not(.sidebar-item-text) {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  margin-block: -3px;
-}
-
 .sidebar-navigation .sidebar-item {
   margin-top: 0.45rem;
 }
@@ -1279,32 +1169,6 @@ body .navbar .gitlink-widget-dropdown {
   }
 }
 
-// Bootstrap bakes black into the .btn-close icon and lightens it under
-// [data-bs-theme="dark"], which Quarto never sets: it marks the scheme on the
-// body and swaps the whole stylesheet bundle. The icon stayed black on the
-// dark surface of a modal, an offcanvas, or a toast.
-//
-// Painting it from the page foreground would only move the problem. A
-// contextual dismissible alert keeps its light tint in the dark bundle,
-// because Bootstrap gates the dark tints on that same attribute, and a light
-// icon is no more readable there than a black one is on a modal. The icon is
-// masked from the text colour around it instead, so it follows the surface it
-// sits on, whichever bundle is active.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15060
-// Remove when: the minimum Quarto version includes the fix.
-.btn-close,
-.btn-close:hover {
-  color: inherit;
-
-  // Bootstrap fades the button, which would also fade the system colour of
-  // the icon in forced colours.
-  @media (forced-colors: active) {
-    opacity: 1;
-  }
-
-  @include atelier-icon-mask(var(--bs-btn-close-bg), $btn-close-width auto);
-}
-
 // Quarto renders 404.qmd as an ordinary page with no distinguishing class;
 // a page opts in by wrapping its content in a .atelier-404 div (see README).
 .atelier-404 {
@@ -1352,7 +1216,7 @@ $atelier-icon-moon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/s
   width: 1rem;
   height: 1rem;
   vertical-align: -0.125em;
-  @include atelier-icon-mask($size: contain);
+  @include kit-icon-mask($size: contain);
 }
 
 // Quarto ships its own glyph at the same specificity, so scope to every place
@@ -1364,11 +1228,11 @@ $atelier-icon-moon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/s
   // wins on order); otherwise its glyph paints through and is clipped by the
   // mask, leaving a shape that does not fill on hover.
   &:not(.alternate) .bi::before {
-    @include atelier-icon-mask($atelier-icon-sun, contain);
+    @include kit-icon-mask($atelier-icon-sun, contain);
   }
 
   &.alternate .bi::before {
-    @include atelier-icon-mask($atelier-icon-moon, contain);
+    @include kit-icon-mask($atelier-icon-moon, contain);
   }
 }
 
@@ -1605,9 +1469,15 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
 
     footer.footer,
     footer.footer .nav-footer,
-    .quarto-title-banner {
+    #title-block-header.kit-title-banner {
       background: #fff !important;
       color: $atelier-print-ink !important;
+    }
+
+    #title-block-header.kit-title-banner {
+      --kit-on-ground-text: #{$atelier-print-ink} !important;
+      --kit-on-ground-title: #{$atelier-print-ink} !important;
+      --kit-on-ground-accent: #{$atelier-print-link} !important;
     }
   }
 }
@@ -1692,21 +1562,7 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
   }
 }
 
-// The `!important` flags are needed: the guard must beat every component rule,
-// including the ones that Bootstrap and Quarto write.
-@media (prefers-reduced-motion: reduce) {
-  // The durations are near zero rather than `none`: GLightbox and Tippy wait
-  // for `animationend` and `transitionend` before they close, and those events
-  // do not fire when the animation or transition is removed.
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
+@include kit-reduced-motion {
   .embed-art:hover {
     transform: rotate(var(--atelier-embed-art-tilt, -1.25deg));
   }
@@ -1723,9 +1579,9 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
 }
 
 // A standalone document puts its logo above the title, at the left of the
-// title block, clear of the workshop motif in the top right corner.
-// `atelier-html-logo.lua` writes both images, `html/title-block.html`
-// puts them in the row `atelier-title-tools` above the title, and the colour
+// title block, clear of the motif in the top right corner.
+// `atelier-html-parts.lua` writes the images in the row `atelier-title-tools`,
+// which `common/html/title-block.html` puts above the title, and the colour
 // scheme shows one. The row also holds the colour scheme toggle on a page
 // with no navbar. The row is a flex box, so it sits beside the motif float.
 // An empty row takes no space, except on a page that gets the floating
@@ -1761,6 +1617,7 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
     width: auto;
     max-width: min(16rem, 60%);
     height: 3rem;
+    margin: 0;
     object-fit: contain;
     object-position: left center;
   }

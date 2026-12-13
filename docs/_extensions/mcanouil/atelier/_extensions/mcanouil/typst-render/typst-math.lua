@@ -17,6 +17,12 @@ local log = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/loggin
 local meta_mod = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/metadata.lua'):gsub('%.lua$', ''))
 local paths = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/paths.lua'):gsub('%.lua$', ''))
 local typst_cli = require(quarto.utils.resolve_path('_modules/typst-cli.lua'):gsub('%.lua$', ''))
+local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
+local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/schema-check.lua'):gsub('%.lua$', ''))
+
+--- A schema that cannot be read is reported by the module as an error and the
+--- render carries on.
+local checker = check.new(schema, EXTENSION_NAME)
 
 --- Module state
 local cache_subdir = nil
@@ -237,7 +243,7 @@ local function configure(meta)
   return meta
 end
 
-return {
+return check.guard(checker, {
   { Meta = configure },
   { Math = process_math },
-}
+})

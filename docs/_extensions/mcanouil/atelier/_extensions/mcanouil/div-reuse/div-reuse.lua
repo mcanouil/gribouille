@@ -20,7 +20,9 @@ local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/sche
 --- The extension contributes a filter and no shortcode, so the check runs from
 --- the `Meta` handler, which is the only place the document configuration is
 --- read. It reads `extensions.div-reuse`, while this extension also accepts a
---- top-level `div-reuse` key that the check cannot see.
+--- top-level `div-reuse` key that the check cannot see. `check.guard` reads the
+--- `enabled` switch from `extensions.div-reuse` and keeps every pass idle when
+--- it is `false`.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -478,8 +480,8 @@ end
 --- 2. First Div pass collects all divs with identifiers.
 --- 3. Second Div pass replaces divs with reuse attributes.
 --- @type table
-return {
+return check.guard(checker, {
   { Meta = read_meta },
   { Div = collect_divs },
   { Div = replace_divs },
-}
+})

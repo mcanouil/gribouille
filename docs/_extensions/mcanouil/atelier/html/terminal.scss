@@ -52,6 +52,7 @@
 
   main h2:not(.listing-title) {
     border-bottom-style: dashed;
+    border-bottom-color: var(--atelier-border);
   }
 
   // Quarto gives an h3 no rule, so it takes the rule of an h2 in full.
@@ -100,7 +101,7 @@
     --atelier-code-border: var(--atelier-control-border);
   }
 
-  html div.sourceCode:has(> pre.atelier-terminal) {
+  html div.sourceCode:has(> pre.kit-terminal) {
     --atelier-code-border: var(--atelier-border);
   }
 

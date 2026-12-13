@@ -151,3 +151,11 @@ typography:
   link:
     decoration: underline
     weight: 500
+
+defaults:
+  bootstrap:
+    defaults:
+      atelier-chrome: dark
+      atelier-chrome-dark-bg: "#161B1E"
+      atelier-chrome-dark-fg: "#F4EDDF"
+      atelier-chrome-dark-accent: "#FF6F60"

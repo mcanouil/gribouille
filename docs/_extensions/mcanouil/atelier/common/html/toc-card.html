@@ -1,0 +1,164 @@
+<!--
+@license MIT
+@copyright 2026 Mickaël Canouil
+@author Mickaël Canouil
+-->
+<script id="kit-toc-card" type="text/javascript">
+	(function () {
+		var toc = document.querySelector("#quarto-margin-sidebar #TOC");
+		if (!toc) return;
+
+		function readLabels() {
+			var node = document.getElementById("kit-labels");
+			if (!node) return {};
+			try {
+				return JSON.parse(node.textContent) || {};
+			} catch (error) {
+				console.warn("[kit-toc-card] The labels in #kit-labels are not valid JSON.", error);
+				return {};
+			}
+		}
+		var labels = readLabels();
+		var readingTime = labels["kit-toc-reading-time"];
+		var copyLabel = labels["kit-toc-copy-link"] || "";
+		var copiedLabel = labels["kit-toc-link-copied"] || "";
+
+		function element(tag, className, text) {
+			var node = document.createElement(tag);
+			node.className = className;
+			if (text) node.textContent = text;
+			return node;
+		}
+
+		function afterTitle(node) {
+			var title = toc.querySelector("#toc-title");
+			if (title) {
+				title.after(node);
+			} else {
+				toc.prepend(node);
+			}
+		}
+
+		// The rows go in before DOMContentLoaded: when content spans into the
+		// margin, Quarto then clones the table of contents into a toggle, and
+		// the clone gets the rows too. A script in the head can add the same
+		// rows earlier, with these classes, so that the card has its final
+		// layout at the first paint; this script then keeps them, and shows the
+		// meta row that the early script hides with aria-hidden while it is empty.
+		toc.classList.add("kit-toc-card");
+		if (readingTime && !toc.querySelector(".kit-toc-reading-time")) {
+			var meta = element("div", "kit-toc-meta");
+			meta.appendChild(element("span", "kit-toc-reading-time"));
+			afterTitle(meta);
+		}
+
+		if (!toc.querySelector(".kit-copy-link")) {
+			var actions = toc.querySelector(".toc-actions");
+			if (!actions) {
+				actions = element("div", "toc-actions");
+				toc.appendChild(actions);
+			}
+			var list = actions.querySelector("ul");
+			if (!list) {
+				list = document.createElement("ul");
+				actions.appendChild(list);
+			}
+			var button = element("button", "toc-action kit-copy-link");
+			button.type = "button";
+			button.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
+			button.appendChild(document.createTextNode(copyLabel));
+			var item = document.createElement("li");
+			item.appendChild(button);
+			list.appendChild(item);
+		}
+
+		if (!toc.querySelector('[aria-live="polite"]')) {
+			var status = element("span", "visually-hidden");
+			status.setAttribute("aria-live", "polite");
+			toc.appendChild(status);
+		}
+
+		// Reading time counts only the content that shows, at 200 words a
+		// minute: content with the `hidden` attribute and the title block do
+		// not count.
+		var content = document.getElementById("quarto-document-content");
+		function countWords() {
+			if (!content) return 0;
+			var walker = document.createTreeWalker(content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+				acceptNode: function (node) {
+					if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
+					if (node.hidden || node.id === "title-block-header") return NodeFilter.FILTER_REJECT;
+					return NodeFilter.FILTER_SKIP;
+				}
+			});
+			var text = [];
+			while (walker.nextNode()) {
+				text.push(walker.currentNode.nodeValue);
+			}
+			return text.join("").split(/\s+/).filter(Boolean).length;
+		}
+		function updateReadingTime() {
+			var text = readingTime.replace("{n}", Math.max(1, Math.round(countWords() / 200)));
+			document.querySelectorAll(".kit-toc-reading-time").forEach(function (copy) {
+				copy.textContent = text;
+			});
+		}
+		if (readingTime) {
+			updateReadingTime();
+			toc.querySelector(".kit-toc-reading-time").closest(".kit-toc-meta").removeAttribute("aria-hidden");
+			document.addEventListener("veil:ready", updateReadingTime);
+			document.addEventListener("veil:change", updateReadingTime);
+		}
+
+		// A clone has no listeners, so the click is delegated from the document.
+		var timers = new WeakMap();
+		document.addEventListener("click", function (event) {
+			var target = event.target;
+			var copy = target && target.closest && target.closest(".kit-copy-link");
+			if (!copy) return;
+			function failed(error) {
+				console.warn("[kit-toc-card] Copying the page link failed.", error);
+			}
+			if (!navigator.clipboard || !navigator.clipboard.writeText) {
+				failed(new Error("the clipboard is not available"));
+				return;
+			}
+			var written;
+			try {
+				written = navigator.clipboard.writeText(location.href.split("#")[0]);
+			} catch (error) {
+				failed(error);
+				return;
+			}
+			var scope = copy.closest("#TOC, .quarto-sidebar-toggle-contents") || document;
+			var live = scope.querySelector('[aria-live="polite"]');
+			var label = copy.lastChild;
+			written.then(function () {
+				if (live) live.textContent = copiedLabel;
+				label.nodeValue = copiedLabel;
+				clearTimeout(timers.get(copy));
+				timers.set(copy, setTimeout(function () {
+					label.nodeValue = copyLabel;
+					if (live) live.textContent = "";
+				}, 2000));
+			}, failed);
+		});
+
+		// Quarto marks the current entry with a class only. Mirror it in
+		// aria-current so assistive technology announces it.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15438
+		// Remove when: the minimum Quarto version includes the fix.
+		var links = toc.querySelectorAll(".nav-link");
+		function syncCurrent() {
+			links.forEach(function (link) {
+				if (link.classList.contains("active")) {
+					link.setAttribute("aria-current", "location");
+				} else {
+					link.removeAttribute("aria-current");
+				}
+			});
+		}
+		syncCurrent();
+		new MutationObserver(syncCurrent).observe(toc, { subtree: true, attributes: true, attributeFilter: ["class"] });
+	})();
+</script>

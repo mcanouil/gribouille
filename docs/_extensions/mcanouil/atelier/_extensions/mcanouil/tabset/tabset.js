@@ -382,6 +382,14 @@ window.RevealJsTabset = function () {
   return {
     id: "RevealJsTabset",
     init: function (deck) {
+      const options = deck.getConfig().revealjsTabset ?? {};
+      const enabled = options.enabled;
+      if (
+        enabled === false ||
+        (typeof enabled === "string" && enabled.toLowerCase() === "false")
+      ) {
+        return;
+      }
       if (deck.hasPlugin("QuartoTabsetFragments")) {
         console.info(
           "RevealJsTabset: Quarto's tabset-fragments option is on, so the extension steps aside. Remove the extension or turn the option off."

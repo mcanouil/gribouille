@@ -162,4 +162,6 @@ for _, subfilter in ipairs(skylighting_mod.filters or {}) do
   table.insert(filters, wrapped)
 end
 
-return filters
+-- The guard reads "enabled" before any other pass and runs none of them when
+-- the extension is off for the document.
+return check.guard(checker, filters)

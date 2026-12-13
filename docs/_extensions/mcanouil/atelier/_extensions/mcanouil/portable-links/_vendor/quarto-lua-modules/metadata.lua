@@ -18,7 +18,16 @@ local function load_sibling(filename)
   end
   local source = debug.getinfo(1, 'S').source:sub(2)
   local dir = source:match('(.*[/\\])') or ''
-  return require(dir .. name)
+  -- Outside a Quarto filter, which adds a searcher for absolute paths,
+  -- `require` reads each dot of a module name as a directory separator, so
+  -- it cannot load from a path such as `.worktrees/` or `../`. The module is
+  -- kept under the key that `require` uses, so a consumer that requires it
+  -- shares the same instance.
+  local key = dir .. name
+  if package.loaded[key] == nil then
+    package.loaded[key] = dofile(dir .. filename)
+  end
+  return package.loaded[key]
 end
 
 --- Load required modules
@@ -202,8 +211,10 @@ end
 ---   "no format.metadata table".
 --- @return string|nil path The QUARTO_EXECUTE_INFO path, with every reason
 --- @usage local format_meta, reason, path = M.get_project_metadata()
---- @note quarto-cli's decoder raises on bad JSON, while q2's (pandoc.json)
----   returns nil, so a nil result is also reported as invalid JSON.
+--- @note On bad JSON, Quarto 1's `quarto.json.decode` prints an error and
+---   returns nil, because Quarto 1 replaces the global `error`
+---   (quarto-dev/quarto-cli#15226). Quarto 2's decoder raises, and `pcall`
+---   catches it. Both give "invalid JSON".
 function M.get_project_metadata()
   local path = os.getenv("QUARTO_EXECUTE_INFO")
   if str.is_empty(path) then return nil end

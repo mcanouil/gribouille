@@ -5,12 +5,17 @@
 # Configured in _quarto.yml, _metadata.yml, or document front matter:
 #   extensions:
 #     preview-colour:
+#       enabled: true
 #       text: false
 #       code: true
 
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable preview-colour."
   text:
     type: boolean
     default: false

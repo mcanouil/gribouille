@@ -18,46 +18,9 @@
 
 /*-- scss:rules --*/
 
-// A long URL, email, word or name has no break point, so on a phone it makes
-// the page wider than the screen. `break-word` breaks such a string only when
-// it cannot fit on its line, so the words of normal prose never split.
-// Remove when: never.
-body {
-  overflow-wrap: break-word;
-}
-
-// A flex item does not shrink below its longest word, so `break-word` leaves
-// these rows wider than the screen. `anywhere` lets them shrink. A word still
-// splits only when it cannot fit on a line of its own. Bootstrap gives inline
-// code its own `break-word`, so the code in these rows takes the rule too.
-.quarto-page-breadcrumbs,
-html div.callout > .callout-header .callout-title-container,
-.page-navigation .nav-page,
-.quarto-category {
-  &,
-  code {
-    overflow-wrap: anywhere;
-  }
-}
-
-main :is(img, svg, video, canvas, iframe, embed, object) {
-  max-width: 100%;
-}
-
-main :is(img, video, svg[viewBox]) {
-  height: auto;
-}
-
-mjx-container[display="true"],
-.katex-display,
 .atelier-table-scroll {
   overflow-x: auto;
 }
-
-// Quarto shifts each numbered code line left by 4em, so that its number hangs
-// into the 3em margin of the pre, or out of a code window.
-$_atelier-number-shift: 4em;
-$_atelier-pre-margin: 3em;
 
 $_atelier-callout-hues: (
   "note": $callout-color-note,
@@ -205,92 +168,21 @@ html .callout > .callout-header a {
   }
 }
 
-// With a link in the title, the script for the collapsible callout moves the
-// toggle to the chevron, and Quarto's rules keyed on the header's aria-expanded
-// miss it. Repeat them for the chevron.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/4934
-// Remove when: the minimum Quarto version includes the fix.
-html .callout > .callout-header > .callout-btn-toggle[aria-expanded] {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 24px;
-  min-height: 24px;
-  cursor: pointer;
-
-  &[aria-expanded="false"] .callout-toggle::before {
-    transform: rotate(-90deg);
-  }
-
-  &[aria-expanded="true"] .callout-toggle::before {
-    transform: none;
-  }
-}
-
-// Quarto keys its rules on the id of the header, so each selector repeats it to
-// win.
-$_atelier-title-block: "#title-block-header.quarto-title-block.default";
-
-#{$_atelier-title-block} {
-  .quarto-title .title {
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-    margin-bottom: 0.35rem;
-  }
-
-  .quarto-title .subtitle {
-    color: var(--atelier-muted);
-    font-size: 1.1rem;
-    margin-bottom: 0.6rem;
-  }
-
-  // Quarto fades these labels and the email icon with opacity. The muted ink
-  // is already held to AA, and a fade puts it below that.
-  .quarto-title-meta-heading,
-  .abstract .block-title,
-  .keywords .block-title,
-  .description .block-title {
-    font-size: 0.72rem;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--atelier-muted);
-    opacity: 1;
-  }
-
-  .quarto-title-meta-heading {
-    margin-bottom: 0.2rem;
-  }
-
-  .quarto-title-meta-contents p {
-    margin: 0;
-  }
-
-  // Quarto lays the label and the contents of this group in two columns, which
-  // leaves the left half empty under the label.
-  .quarto-title-meta-author {
-    display: block;
-    margin-top: 1.1rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--atelier-border);
-  }
-
-  .atelier-authors {
+// Authors of the title block, from `authors.html` of `common/lua/authors.lua`:
+// a grid of cards, each with the photo, the name, the ORCID badge, the email,
+// the affiliations and the note.
+#title-block-header.kit-title-block .kit-byline {
+  .kit-authors {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
     gap: 0.9rem 2rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
-  .atelier-author p {
+  .kit-author p {
     margin: 0;
   }
 
-  p.author {
+  .kit-author-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -298,7 +190,7 @@ $_atelier-title-block: "#title-block-header.quarto-title-block.default";
     font-weight: 650;
   }
 
-  .atelier-author-photo {
+  .kit-author-photo {
     flex: none;
     width: 2.5rem;
     height: 2.5rem;
@@ -307,25 +199,31 @@ $_atelier-title-block: "#title-block-header.quarto-title-block.default";
     object-fit: cover;
   }
 
-  .atelier-author-degrees {
+  .kit-author-degrees {
     font-style: italic;
     font-weight: 400;
     color: var(--atelier-muted);
   }
 
-  .atelier-author-attributes,
-  .atelier-author-note,
-  p.affiliation {
+  .kit-author-affiliation,
+  .kit-author-note,
+  .kit-author-legends {
     color: var(--atelier-muted);
   }
 
-  .atelier-author-attributes,
-  .atelier-author-email,
-  .atelier-author-note {
+  .kit-author-email,
+  .kit-author-note,
+  .kit-author-legends {
     font-size: 0.92rem;
   }
 
-  .atelier-author-orcid {
+  .kit-author-legends {
+    margin: 0.6rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-orcid {
     display: inline-grid;
     place-items: center;
     width: 24px;
@@ -342,311 +240,36 @@ $_atelier-title-block: "#title-block-header.quarto-title-block.default";
       height: 15px;
     }
 
-    .atelier-orcid-disc {
+    .kit-orcid-disc {
       fill: var(--atelier-accent-text);
     }
 
-    .atelier-orcid-glyph {
+    .kit-orcid-glyph {
       fill: var(--atelier-bg);
     }
   }
-
-  .quarto-title-meta {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 0.6rem;
-    margin-top: 1rem;
-    padding: 0.7rem 0;
-    border-top: 1px solid var(--atelier-border);
-    border-bottom: 1px solid var(--atelier-border);
-
-    // Quarto writes blank lines between the conditionals of the metadata block,
-    // so a page with no author, date or other metadata still gets a
-    // <div class="quarto-title-meta"> that holds only whitespace. `:empty` does
-    // not match it, but `:has(*)` can tell that it has no element inside.
-    // Upstream: https://github.com/quarto-dev/quarto-cli/issues/13537
-    // Remove when: the minimum Quarto version includes the fix.
-    &:not(:has(*)) {
-      display: none;
-    }
-
-    > div {
-      @media (min-width: 640px) {
-        padding-right: 1.4rem;
-        margin-right: 1.4rem;
-        border-right: 1px solid var(--atelier-border);
-
-        &:last-child {
-          padding-right: 0;
-          margin-right: 0;
-          border-right: 0;
-        }
-      }
-    }
-
-    .quarto-title-meta-contents p {
-      font-size: 0.92rem;
-    }
-  }
-
-  .abstract {
-    @include atelier-c3-frame(var(--atelier-border));
-    margin-bottom: 0;
-
-    .block-title {
-      position: relative;
-      width: fit-content;
-      @include atelier-c3-label(0.5lh);
-      padding: 0 0.45rem;
-      background: var(--atelier-bg);
-    }
-
-    p {
-      margin: 0;
-    }
-  }
-
-  // Quarto fades a category badge with opacity 0.6, which puts its text below AA
-  // (4.34:1 in light mode). Keep the text at full strength and draw the border
-  // from the control border token.
-  // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15167
-  // Remove when: the minimum Quarto version includes the fix.
-  .quarto-categories {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-
-    .quarto-category {
-      opacity: 1;
-      padding: 0.15rem 0.6rem;
-      font-size: 0.76rem;
-      text-transform: none;
-      border: 1px solid var(--atelier-control-border);
-      border-radius: 999px;
-    }
-  }
-
-  .keywords {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    margin-top: 0.9rem;
-
-    .block-title {
-      margin: 0;
-    }
-
-    .atelier-keywords {
-      display: contents;
-      list-style: none;
-    }
-
-    .atelier-keyword {
-      padding: 0.1rem 0.55rem;
-      font-size: 0.8rem;
-      background: var(--atelier-surface-strong);
-      border-radius: 999px;
-    }
-  }
 }
 
-$atelier-code-header-font-size: 0.78rem;
-$atelier-copy-button-size: 24px;
-$atelier-copy-button-inset: 5px;
-
-html .code-with-filename .code-with-filename-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-  min-height: 2.25rem;
-  padding-right: 4.5rem;
-  font-family: var(--bs-font-monospace);
-  font-size: $atelier-code-header-font-size;
+// The group label of the authors: `Authors`, or `Instructors` on a workshop
+// page, as `atelier-html-parts.lua` writes it.
+#title-block-header.kit-title-block .kit-byline > .kit-meta-group > .quarto-title-meta-heading {
+  margin: 0 0 0.35rem;
   color: var(--atelier-muted);
-  border-bottom: 1px solid var(--atelier-code-border);
-}
-
-// Code Window gives the file name no width of its own and breaks it at any
-// character, which splits a short name such as `_brand.yml` on a narrow screen.
-html .code-with-filename .code-with-filename-file pre {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: inherit;
-  color: inherit;
-  overflow-wrap: break-word;
-}
-
-// Code Window mixes the chip ink from the current colour and its own
-// background, which falls below AA. Use the page tokens instead.
-html .code-with-filename .code-with-filename-file .code-with-filename-lines {
-  color: var(--atelier-muted);
-  background-color: var(--atelier-surface);
-  border-color: var(--atelier-code-border);
-}
-
-html .code-with-filename .atelier-code-language {
-  margin-left: auto;
   font-size: 0.7rem;
-  letter-spacing: 0.06em;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-// For annotated code, Quarto sets the size and the top inset of its own
-// frameless button, with a selector that outranks the first one here; the
-// second selector keeps the framed button the same on every block. Quarto sits
-// the icon on the text baseline, which leaves it high in the frame, so the
-// button centres it.
-html .code-copy-button,
-html .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 1;
-  min-width: $atelier-copy-button-size;
-  min-height: $atelier-copy-button-size;
-  padding: 0 0.5rem;
-  font-size: 0.72rem;
-  border: 1px solid var(--atelier-control-border);
-  border-radius: 5px;
+// On a banner, the muted text of the byline takes the text colour of the
+// banner, so it keeps its contrast on a colour or an image.
+#title-block-header.kit-title-banner .kit-byline {
+  --atelier-muted: var(--kit-on-ground-text);
 }
 
-html :not(.code-with-filename) > .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button {
-  margin-top: $atelier-copy-button-inset;
-}
-
-html :not(.code-with-filename) > .code-copy-outer-scaffold:has(pre.code-annotated) > div.sourceCode {
-  min-height: $atelier-copy-button-size + 2 * $atelier-copy-button-inset;
-}
-
-html .code-with-filename .code-copy-outer-scaffold {
-  position: relative;
-  overflow: visible;
-}
-
-// Quarto's copy handler reads the code from the parent of the button, so the
-// button stays in the scaffold and is drawn over the header above it.
-html .code-with-filename .code-copy-outer-scaffold > .code-copy-button {
-  position: absolute;
-  top: calc(-1px - var(--atelier-code-header-height, 2.25rem) / 2);
-  bottom: auto;
-  right: $atelier-code-header-font-size;
-  z-index: 2;
-  margin: 0;
-  transform: translateY(-50%);
-}
-
-html pre.numberSource code > span > a:first-child::before {
-  color: var(--atelier-muted);
-  user-select: none;
-}
-
-// Quarto sets inline-block on the lines of numbered code, so the selector names
-// the code. A block span would add an empty line after the band, because the
-// newline between lines stays. Quarto pads the code by 0.25em, which the first
-// rule removes so the band can reach the frame.
-html pre.sourceCode > code {
-  padding-inline: 0;
-}
-
-html pre.sourceCode code > span.atelier-line-highlight {
-  box-sizing: content-box;
-  width: 100%;
-  margin-inline-start: calc(-1 * #{$code-block-bg-padding});
-  padding-inline: $code-block-bg-padding;
-  background-color: var(--atelier-accent-soft);
-  box-shadow: inset 3px 0 0 var(--atelier-code-accent-mark);
-}
-
-html pre.numberSource code > span.atelier-line-highlight {
-  width: calc(100% + #{$_atelier-number-shift} + #{$code-block-bg-padding});
-  margin-inline: 0 calc(-#{$_atelier-number-shift} - #{$code-block-bg-padding});
-  padding-inline: 0;
-  background-image: linear-gradient(var(--atelier-code-accent-mark), var(--atelier-code-accent-mark));
-  background-repeat: no-repeat;
-  background-size: 3px 100%;
-  background-position-x: calc(#{$_atelier-number-shift - $_atelier-pre-margin} - #{$code-block-bg-padding});
-  box-shadow: none;
-}
-
-html .code-with-filename pre.numberSource code > span.atelier-line-highlight {
-  background-position-x: calc(#{$_atelier-number-shift} - #{$code-block-bg-padding});
-}
-
-// Code annotations. Quarto draws the active marker and the line band from one
-// fixed grey (#aaaaaa), which is 2.32:1 with the marker text and does not follow
-// the theme. The markers take the accent fill with its readable text, in the
-// list below the block and in the code, and the band takes the accent-soft
-// tint with the same inset marker as a highlighted line.
-// Upstream: none filed (WCAG 1.4.3)
-// Remove when: Quarto derives the annotation colours from the theme.
-dl.code-annotation-container-grid {
-  gap: 0.55rem;
-}
-
-dl.code-annotation-container-grid dt,
-dl.code-annotation-container-grid dd {
-  margin: 0;
-}
-
-dl.code-annotation-container-grid dt,
-html code.sourceCode .code-annotation-anchor {
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
-  border: none;
-  border-radius: 50%;
-  background-color: var(--atelier-accent-fill);
-  color: var(--atelier-on-accent);
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-// The list marker is a click target outside a line of text, so it takes the
-// 24 px minimum; the anchor inside the code stays inline.
-dl.code-annotation-container-grid dt {
-  width: 24px;
-  height: 24px;
-  line-height: 24px;
-}
-
-html code.sourceCode .code-annotation-anchor {
-  margin-top: 0;
-  padding: 0;
-}
-
-// Quarto's active selector is stronger than the base marker rule above, so the
-// active state needs its own rule.
-html code.sourceCode .code-annotation-anchor.code-annotation-active,
-dl.code-annotation-container-grid dt[data-target-cell].code-annotation-active {
-  border: none;
-  background-color: var(--atelier-accent-fill);
-  color: var(--atelier-on-accent);
-}
-
-html #code-annotation-line-highlight,
-html #code-annotation-line-highlight-gutter {
-  border: none;
-  background-color: var(--atelier-accent-soft);
-  color: var(--atelier-code-ink);
-}
-
-html #code-annotation-line-highlight {
-  box-shadow: inset 3px 0 0 var(--atelier-code-accent-mark);
-}
-
-// Bootstrap shades the shaded screen columns with a fixed light grey, which
-// stays pale in the dark scheme. Paint them from the surface token.
-.page-columns :is(.column-screen-inset-shaded, .column-screen-left-shaded, .column-screen-right-shaded) {
-  background-color: var(--atelier-surface);
-}
-
-// A page that sets its own colours writes them into the page, so the rules
-// below never set a banner colour.
-.quarto-title-banner {
-  border-bottom: 1px solid var(--atelier-navbar-border);
-
+// The crumbs and the code tools of a banner take the text colour of the
+// banner. Quarto mutes the last crumb with a rule on `li:last-of-type a`.
+#title-block-header.kit-title-banner {
   .quarto-title-breadcrumbs {
     margin: 0 0 0.5rem;
     font-size: 0.8rem;
@@ -657,13 +280,14 @@ html #code-annotation-line-highlight {
 
     .breadcrumb-item,
     .breadcrumb-item::before,
-    .breadcrumb-item a {
+    .breadcrumb-item a,
+    .breadcrumb-item a:hover,
+    .breadcrumb li:last-of-type a {
       color: currentcolor;
       opacity: 1;
     }
 
     .breadcrumb-item a:hover {
-      color: currentcolor;
       text-decoration-thickness: 2px;
     }
 
@@ -671,44 +295,120 @@ html #code-annotation-line-highlight {
       font-weight: 650;
     }
 
-    // Quarto mutes the last crumb with a rule on `li:last-of-type a`.
     .breadcrumb li:last-of-type a {
-      color: currentcolor;
       font-weight: inherit;
     }
   }
 
-  .title {
-    letter-spacing: -0.02em;
+  .code-tools-button,
+  .code-tools-button:hover {
+    color: currentcolor;
   }
-
-  .subtitle {
-    margin-bottom: 0;
-  }
-}
-
-#{$_atelier-title-block} .quarto-title-banner .subtitle {
-  color: currentcolor;
-}
-
-#{$_atelier-title-block} .quarto-title-banner .quarto-category {
-  border-color: var(--atelier-navbar-control-border);
 }
 
 // Quarto removes the margins under the banner on sidebar pages below 992 px
 // only. A docked sidebar has the chrome surface, so at wider widths these
-// margins show as an empty strip between the banner and the sidebar. A
-// floating sidebar card has its own gap (navigation.scss). A title block
-// without a banner keeps its margin, which separates it from the content.
+// margins show as an empty strip between the banner and the sidebar.
 // Remove when: never, because Atelier paints the sidebar.
-body.nav-sidebar {
-  .quarto-title-banner {
-    margin-bottom: 0;
-  }
+body.nav-sidebar #title-block-header.kit-title-banner {
+  margin-block-end: 0;
+}
 
-  #title-block-header:has(> .quarto-title-banner) {
-    margin-block-end: 0;
+// Quarto fades a category badge with opacity 0.6, which puts its text below AA
+// (4.34:1 in light mode). Keep the text at full strength and draw the border
+// from the control border token.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15167
+// Remove when: the minimum Quarto version includes the fix.
+#title-block-header.quarto-title-block .quarto-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+
+  .quarto-category {
+    opacity: 1;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.76rem;
+    text-transform: none;
+    border: 1px solid var(--atelier-control-border);
+    border-radius: 999px;
   }
+}
+
+// The title bar of a code window in the Atelier look: the size of
+// `common/scss/code.scss`, in the monospace face and the muted ink.
+html .code-with-filename .code-with-filename-file {
+  min-height: 2.25rem;
+  font-family: var(--bs-font-monospace);
+  font-size: $kit-code-header-font-size;
+  color: var(--atelier-muted);
+  border-bottom: 1px solid var(--atelier-code-border);
+}
+
+html .code-with-filename .code-with-filename-file pre {
+  font-size: inherit;
+  color: inherit;
+}
+
+// Code Window mixes the chip ink from the current colour and its own
+// background, which falls below AA. Use the page tokens instead.
+html .code-with-filename .code-with-filename-file .code-with-filename-lines {
+  color: var(--atelier-muted);
+  background-color: var(--atelier-surface);
+  border-color: var(--atelier-code-border);
+}
+
+// The copy button of `common/scss/code.scss` in the Atelier look: a control
+// border and the accent ink of the page.
+html .code-copy-button {
+  --kit-line: var(--atelier-control-border);
+  --kit-accent-text: var(--atelier-accent-ink);
+}
+
+// The line band of `common/scss/code.scss` in the Atelier look: the accent
+// tint that `html/highlighting.scss` holds the syntax colours against, and the
+// code accent mark.
+html pre.sourceCode code > span.kit-line-highlight,
+html #code-annotation-line-highlight,
+html #code-annotation-line-highlight-gutter {
+  background-color: var(--atelier-accent-soft);
+}
+
+html pre.sourceCode code > span.kit-line-highlight,
+html #code-annotation-line-highlight {
+  box-shadow: inset 3px 0 0 var(--atelier-code-accent-mark);
+}
+
+html pre.numberSource code > span.kit-line-highlight {
+  background-image: linear-gradient(var(--atelier-code-accent-mark), var(--atelier-code-accent-mark));
+  box-shadow: none;
+}
+
+// The annotation markers take the accent fill and its readable text.
+dl.code-annotation-container-grid dt,
+html code.sourceCode .code-annotation-anchor,
+html code.sourceCode .code-annotation-anchor.code-annotation-active,
+dl.code-annotation-container-grid dt[data-target-cell].code-annotation-active {
+  background-color: var(--atelier-accent-fill);
+  color: var(--atelier-on-accent);
+}
+
+// For annotated code, Quarto sets the size and the top inset of its own
+// frameless button. Outside a code window the button keeps the inset of the
+// other blocks, and the block keeps room for it.
+$_atelier-copy-button-inset: 5px;
+
+html :not(.code-with-filename) > .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button {
+  margin-top: $_atelier-copy-button-inset;
+}
+
+html :not(.code-with-filename) > .code-copy-outer-scaffold:has(pre.code-annotated) > div.sourceCode {
+  min-height: $kit-copy-button-size + 2 * $_atelier-copy-button-inset;
+}
+
+// Bootstrap shades the shaded screen columns with a fixed light grey, which
+// stays pale in the dark scheme. Paint them from the surface token.
+.page-columns :is(.column-screen-inset-shaded, .column-screen-left-shaded, .column-screen-right-shaded) {
+  background-color: var(--atelier-surface);
 }
 
 figcaption,
@@ -1127,7 +827,7 @@ table.quarto-listing-table th a.sort {
 // Upstream: none filed (WCAG 1.4.11)
 // Remove when: Quarto draws the sort arrow from the current colour.
 table.quarto-listing-table th a.sort:is(.asc, .desc)::after {
-  @include atelier-icon-mask($colour: var(--atelier-muted), $forced: CanvasText);
+  @include kit-icon-mask($colour: var(--atelier-muted), $forced: CanvasText);
 }
 
 table.quarto-listing-table th a.sort.asc::after {
@@ -1207,19 +907,6 @@ html table.quarto-listing-table a {
       color: var(--atelier-muted);
     }
   }
-}
-
-// The back link of a footnote is a 15px glyph, below the 24px target size. It
-// keeps its underline, so that colour is not the only mark of a link.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15064
-// Remove when: the minimum Quarto version includes the fix.
-.footnote-back {
-  display: inline-grid;
-  place-items: center;
-  min-width: 24px;
-  min-height: 24px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 // Quarto fades the appendix to opacity 0.9, which pulls the back-links and the

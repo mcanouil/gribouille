@@ -444,7 +444,7 @@ end
 --- 1. Reset and read configuration from metadata.
 --- 2. Process Div elements for collapse functionality.
 --- @type table
-return {
+return check.guard(checker, {
   { Meta = get_configuration },
   { Div = process_div },
-}
+})

@@ -1,0 +1,517 @@
+/*-- scss:defaults --*/
+
+$presentation-title-slide-text-align: left !default;
+
+// Space between the text of a slide and its left and right edges.
+$kit-slide-pad: 56px !default;
+
+// Side of the corner motif, as a share of the slide width: title slide, and section slides.
+$kit-motif-title: 0.4 !default;
+$kit-motif-section: 0.7 !default;
+
+/*-- scss:mixins --*/
+
+// Reveal.js puts the `data-state` of the current slide on the viewport, and a
+// PDF export shows every slide at once with the states of every slide, so in
+// print the rule keys on the page of each slide.
+@mixin kit-slide-state($state) {
+  html:not(.print-pdf) .#{$state} .reveal {
+    @content;
+  }
+
+  html.print-pdf .reveal .pdf-page:has(> section[data-state~="#{$state}"]) {
+    @content;
+  }
+}
+
+/*-- scss:rules --*/
+
+:root {
+  --kit-slide-pad: #{$kit-slide-pad};
+}
+
+.reveal .slides section:not(.stack) {
+  --kit-slide-padding: 36px var(--kit-slide-pad) 56px;
+  box-sizing: border-box;
+  padding: var(--kit-slide-padding);
+}
+
+// Reveal.js print rules, `html.reveal-print .reveal .slides section`, set a
+// padding of 0, !important. One more class gives this rule the precedence, so
+// a PDF export keeps the padding of each slide type.
+// Remove when: never.
+html.reveal-print .reveal .slides section:not(.stack) {
+  padding: var(--kit-slide-padding) !important;
+}
+
+// Backgrounds of the title and section slides. Reveal.js copies the classes
+// of a slide to its background, which covers the window, moves with the
+// slide, and fills each page of the PDF export.
+.reveal .slide-background.kit-ground {
+  background: linear-gradient(135deg, var(--kit-ground-1), var(--kit-ground-2));
+}
+
+.reveal .slide-background.kit-section.kit-flat {
+  background-color: var(--kit-chrome);
+}
+
+// The corner motif sits on the background of the slide, so it reaches the
+// top right corner of the window whatever its aspect ratio. The glue writes
+// `--kit-motif` (a mask image), `--kit-motif-image` (the same image in its
+// colour), `--kit-motif-paint` and `--kit-motif-opacity`.
+.reveal .slide-background.kit-motif {
+  --kit-motif-size: #{$kit-motif-title};
+}
+
+.reveal .slide-background.kit-motif.kit-section {
+  --kit-motif-size: #{$kit-motif-section};
+}
+
+.reveal .slide-background.kit-motif::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--slide-width, 1280px) * var(--kit-motif-size) * var(--slide-scale, 1));
+  aspect-ratio: 1;
+  pointer-events: none;
+  background-color: var(--kit-motif-paint, var(--kit-accent));
+  opacity: var(--kit-motif-opacity, 1);
+  mask-image: var(--kit-motif, none);
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+
+// The PDF export rasterises a masked box with a hairline along its edges, so
+// print draws the motif as a coloured image instead of a mask.
+// Remove when: never.
+html.print-pdf .reveal .slide-background.kit-motif::after {
+  mask-image: none;
+  background-color: transparent;
+  background-image: var(--kit-motif-image, none);
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: top right;
+}
+
+.reveal .slides section.kit-ground {
+  color: var(--kit-on-ground-text);
+}
+
+.reveal .slides section.kit-ground :is(h1, h2) {
+  color: var(--kit-on-ground-title);
+}
+
+.reveal .slides section.kit-ground a,
+.reveal .slides section.kit-ground .kit-kicker {
+  color: var(--kit-on-ground-accent);
+}
+
+.reveal .slides section.kit-ground :focus-visible {
+  outline-color: var(--kit-on-ground-accent);
+}
+
+.reveal .slides section.kit-section.kit-flat {
+  color: var(--kit-chrome-fg);
+}
+
+.reveal .slides section.kit-section.kit-flat > h1 {
+  color: var(--kit-chrome-fg);
+}
+
+.reveal .slides section.kit-section.kit-flat a {
+  color: var(--kit-chrome-accent);
+}
+
+.reveal .slides section.kit-title-slide h1.title::after,
+.reveal .slides section.kit-section > h1::after {
+  content: "";
+  display: block;
+  width: 38%;
+  height: 4px;
+  margin-top: 0.3em;
+  border-radius: 2px;
+  background: var(--kit-title-rule, var(--kit-accent));
+}
+
+.reveal .slides section.kit-ground.kit-title-slide h1.title::after,
+.reveal .slides section.kit-ground.kit-section > h1::after {
+  background: var(--kit-title-rule, var(--kit-on-ground-accent));
+}
+
+.reveal .slides section.kit-section.kit-flat > h1::after {
+  background: var(--kit-chrome-accent);
+}
+
+.reveal .slides section.kit-title-slide {
+  height: 100%;
+}
+
+.reveal .slides section.kit-title-slide .kit-title-content {
+  position: absolute;
+  left: var(--kit-slide-pad);
+  bottom: 48px;
+  max-width: 70%;
+  text-align: left;
+}
+
+.reveal .slides section.kit-title-slide h1.title {
+  margin: 0.1em 0 0;
+  font-size: 2.5em;
+  line-height: 1.1;
+}
+
+.reveal .slides section.kit-title-slide.kit-long h1.title {
+  font-size: 1.6em;
+}
+
+.reveal .slides section.kit-title-slide .subtitle {
+  margin: 0.4em 0 0;
+  font-size: 0.8em;
+}
+
+.reveal .slides section.kit-title-slide .kit-title-logo {
+  margin: 0 0 0.6em;
+  line-height: 0;
+}
+
+.reveal .slides section.kit-title-slide .kit-title-logo img {
+  height: 2.2em;
+  width: auto;
+  margin: 0;
+  vertical-align: top;
+}
+
+.reveal .kit-kicker {
+  margin: 0;
+  font-size: 0.6em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--kit-accent-text);
+}
+
+.reveal .slides section.kit-title-slide .kit-meta-heading {
+  margin: 0;
+  font-size: 0.4em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.reveal .slides section.kit-title-slide.kit-authors-compact .kit-meta-heading {
+  @include kit-visually-hidden;
+}
+
+.reveal .slides section.kit-title-slide .kit-authors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em 1.5em;
+  margin: 0.8em 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reveal .slides section.kit-title-slide .kit-author {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: 0;
+  font-size: 0.6em;
+  line-height: 1.3;
+}
+
+.reveal .slides section.kit-title-slide .kit-author p {
+  margin: 0;
+}
+
+.reveal .slides section.kit-title-slide .kit-author-name {
+  font-weight: 700;
+}
+
+.reveal .slides section.kit-title-slide .kit-author-photo {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  margin: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reveal .slides section.kit-title-slide .kit-author-orcid {
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+
+.reveal .slides section.kit-title-slide .kit-author-orcid svg {
+  width: 100%;
+  height: 100%;
+}
+
+.reveal .slides section.kit-title-slide .kit-orcid-disc {
+  fill: currentcolor;
+}
+
+.reveal .slides section.kit-title-slide .kit-orcid-glyph {
+  fill: var(--kit-paper);
+}
+
+.reveal .slides section.kit-ground.kit-title-slide .kit-orcid-glyph {
+  fill: var(--kit-ground-1);
+}
+
+.reveal .slides section.kit-title-slide :is(.kit-author-degrees, .kit-author-marks, .kit-author-email, .affiliation) {
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.reveal .slides section.kit-title-slide .kit-meta-group {
+  margin-top: 0.6em;
+}
+
+.reveal .slides section.kit-title-slide :is(.date, .date-modified) {
+  margin: 0;
+  font-size: 0.55em;
+}
+
+.reveal .slides section.kit-title-slide :is(.kit-title-rights, .kit-duration) {
+  margin: 0.4em 0 0;
+  font-size: 0.45em;
+}
+
+.reveal .slides section.kit-title-slide .kit-duration-label {
+  font-weight: 700;
+}
+
+// Section slides on the ground: a grid reads the number, the title with its
+// rule, then the body. Reveal.js sets the display of the current slide in a
+// style attribute, and its print rules set `display: block`, both !important.
+.reveal .slides section.kit-section.kit-ground {
+  display: grid !important;
+  grid-template-rows: 50% auto;
+  grid-template-columns: minmax(0, 50%);
+  align-content: start;
+  height: 100%;
+}
+
+html.reveal-print .reveal .slides section.kit-section.kit-ground {
+  display: grid !important;
+}
+
+.reveal .slides section.kit-section.kit-ground > * {
+  grid-column: 1;
+  margin: 0;
+}
+
+.reveal .slides section.kit-section.kit-ground > h1 {
+  grid-row: 2;
+}
+
+.reveal .slides section.kit-section.kit-ground > .kit-section-number {
+  grid-row: 1;
+  align-self: end;
+}
+
+.reveal .slides section.kit-section.kit-ground > :not(h1, .kit-section-number) {
+  margin-top: 0.8em;
+  font-size: 0.75em;
+}
+
+.reveal .slides section.kit-section > h1 {
+  font-size: 1.9em;
+  line-height: 1.15;
+}
+
+.reveal .slides section.kit-section.kit-long > h1 {
+  font-size: 1.3em;
+}
+
+.reveal .slides section.kit-section > .kit-section-number {
+  font-size: 5.5em;
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--kit-accent-text);
+}
+
+.reveal .slides section.kit-section.kit-ground > .kit-section-number {
+  color: var(--kit-on-ground-accent);
+}
+
+.reveal .slides section.kit-section.kit-flat > .kit-section-number {
+  color: var(--kit-chrome-accent);
+}
+
+// Footer: three slots on one line, the centre slot in the flow and the side
+// slots at the edges (Quarto sets the display of the footer inline). The
+// slide number of Reveal.js sits at the end of the right slot, which keeps
+// room for it.
+.reveal .footer.kit-footer {
+  left: var(--kit-slide-pad);
+  right: var(--kit-slide-pad);
+  width: auto;
+  bottom: 14px;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--kit-muted);
+  text-align: center;
+}
+
+.reveal .footer.kit-footer a {
+  color: inherit;
+}
+
+.reveal .footer.kit-footer .kit-slot {
+  box-sizing: border-box;
+  max-width: 36%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reveal .footer.kit-footer :is(.kit-slot-left, .kit-slot-right) {
+  position: absolute;
+  bottom: 0;
+}
+
+.reveal .footer.kit-footer .kit-slot-left {
+  left: 0;
+  text-align: left;
+}
+
+.reveal .footer.kit-footer .kit-slot-right {
+  right: 0;
+  text-align: right;
+}
+
+.reveal .footer.kit-footer .kit-slot-page {
+  padding-right: 4.5em;
+}
+
+.reveal .footer.kit-footer .kit-slot-centre {
+  display: inline-block;
+  max-width: 24%;
+  vertical-align: bottom;
+}
+
+.reveal .footer.kit-footer .kit-footer-logo img {
+  height: 1.3em;
+  width: auto;
+  margin: 0;
+  vertical-align: middle;
+}
+
+.reveal .kit-logo-dark,
+.reveal .footer.kit-footer.has-dark-background .kit-logo-light,
+.reveal .slides section.has-dark-background .kit-logo-light {
+  display: none;
+}
+
+.reveal .footer.kit-footer.has-dark-background .kit-logo-dark,
+.reveal .slides section.has-dark-background .kit-logo-dark {
+  display: inline-block;
+}
+
+// Quarto moves the slide number to the top right corner of a deck with a
+// logo, `.reveal.has-logo .slide-number` in its footer stylesheet, which
+// loads after the theme; the footer keeps the room for the number at the
+// bottom right.
+// Remove when: never.
+.reveal .slide-number,
+.reveal .slide-number.has-light-background,
+.reveal.has-logo .slide-number.slide-number {
+  top: auto;
+  right: var(--kit-slide-pad);
+  bottom: 14px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--kit-muted);
+  background: transparent;
+}
+
+.reveal .slide-number a {
+  color: inherit;
+}
+
+.reveal .footer.kit-footer.has-dark-background,
+.reveal .slide-number.has-dark-background {
+  color: var(--kit-on-ground-text);
+}
+
+@include kit-slide-state("kit-dark") {
+  :is(.footer.kit-footer, .slide-number, .controls, .slide-menu-button a) {
+    color: var(--kit-on-ground-text);
+  }
+}
+
+// A PDF export: `common/revealjs/deck.js` gives each page a copy of the
+// footer of its slide, with the slide number of the page at the end of the
+// right slot, so the fixed footer of the deck does not show.
+html.print-pdf .reveal > .footer {
+  display: none;
+}
+
+html.print-pdf .reveal .pdf-page > .footer.kit-footer {
+  position: absolute;
+}
+
+html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-page {
+  padding-right: 0;
+}
+
+html.print-pdf .reveal .pdf-page .kit-slot-page > .slide-number {
+  position: static;
+  display: inline;
+  margin-left: 0.5em;
+  font-size: inherit;
+  color: inherit;
+}
+
+// Quarto bakes the Sass link colour into the menu icon, so the icon is drawn
+// again as a mask in the colour of its button.
+// Remove when: never.
+.reveal .slide-menu-button .fas.fa-bars::before {
+  @include kit-icon-mask(url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><path d="M1.5 3.25h13M1.5 8h13M1.5 12.75h13" stroke="black" stroke-width="1.1" stroke-linecap="round" fill="none"/></svg>'), contain, currentcolor, true);
+  display: block;
+  width: 1em;
+  height: 1em;
+}
+
+.reveal .slide-menu-button a {
+  color: var(--kit-muted);
+}
+
+.reveal .progress {
+  color: var(--kit-accent);
+}
+
+// The title slide has no footer, no slide number, no menu button and no
+// progress bar. Reveal.js sets the display of the slide number inline, so
+// this rule needs the priority.
+@include kit-slide-state("kit-bare") {
+  .slide-number,
+  .slide-menu-button,
+  .progress {
+    display: none !important;
+  }
+}
+
+@include kit-reduced-motion {
+  .reveal .slides section,
+  .reveal .slides section .fragment,
+  .reveal .progress span {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@include kit-forced-colours {
+  .reveal .slide-background.kit-motif::after,
+  .reveal .slides section.kit-title-slide h1.title::after,
+  .reveal .slides section.kit-section > h1::after {
+    display: none;
+  }
+}

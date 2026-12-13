@@ -6,13 +6,13 @@
   }
 }
 
-.reveal .slides section.atelier-title-slide h1.title::before {
+.reveal .slides section.kit-title-slide h1.title::before {
   content: "$ ";
   content: "$ " / "";
   color: var(--atelier-accent-ink);
 }
 
-.reveal .slides section.atelier-title-slide h1.title .atelier-cursor::before {
+.reveal .slides section.kit-title-slide h1.title .atelier-cursor::before {
   content: "\2588";
   content: "\2588" / "";
   margin-left: 0.15em;
@@ -21,26 +21,26 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal .slides section.atelier-title-slide h1.title .atelier-cursor::before {
+  .reveal .slides section.kit-title-slide h1.title .atelier-cursor::before {
     animation: none;
   }
 }
 
-.reveal .slides section:not(.atelier-title-slide) :is(h2, h3) {
+.reveal .slides section:not(.kit-title-slide) :is(h2, h3) {
   border-bottom: 1px dashed var(--atelier-border);
   padding-bottom: 0.3em;
 }
 
-.reveal .slides section:not(.atelier-title-slide) :is(h2, h3)::before {
+.reveal .slides section:not(.kit-title-slide) :is(h2, h3)::before {
   color: var(--atelier-muted);
 }
 
-.reveal .slides section:not(.atelier-title-slide) h2::before {
+.reveal .slides section:not(.kit-title-slide) h2::before {
   content: "## ";
   content: "## " / "";
 }
 
-.reveal .slides section:not(.atelier-title-slide) h3::before {
+.reveal .slides section:not(.kit-title-slide) h3::before {
   content: "### ";
   content: "### " / "";
 }

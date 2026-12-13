@@ -1,0 +1,128 @@
+<!--
+@license MIT
+@copyright 2026 Mickaël Canouil
+@author Mickaël Canouil
+-->
+<!--
+Title block of an HTML page. It reads the `kit-title-block` metadata that the
+glue writes: `kicker`, `motif`, `logo`, `authors`, `photos`, `doi`, `rule`
+(`plain` or `gilded`; the glue leaves it out for `none`), `contents`,
+`fields` (extra meta groups with `id`, `label` and `value`), `has-meta`,
+`region` and `class`.
+With no `kit-title-block` metadata, as on a page with
+`title-block-style: none`, it writes the plain title block of Pandoc.
+-->
+$if(kit-title-block)$
+<header id="title-block-header" class="quarto-title-block kit-title-block$if(title-block-banner)$ kit-title-banner$endif$$if(kit-title-block.photos)$ kit-title-photos$endif$$if(kit-title-block.class)$ $kit-title-block.class$$endif$ page-columns page-full"$if(kit-title-block.region)$ role="none"$endif$>
+$if(kit-title-block.motif)$
+<div class="kit-title-motif" aria-hidden="true">$kit-title-block.motif$</div>
+$endif$
+<div class="kit-title-text quarto-title"$if(kit-title-block.region)$ role="region" aria-labelledby="kit-title"$endif$>
+$if(kit-title-block.motif)$
+<span class="kit-motif-clear" aria-hidden="true"></span>
+$endif$
+$if(kit-title-block.logo)$
+<div class="kit-title-logo">$kit-title-block.logo$</div>
+$endif$
+$if(kit-title-block.kicker)$
+<p class="kit-kicker">$kit-title-block.kicker$</p>
+$endif$
+$if(title)$
+<h1 class="title"$if(kit-title-block.region)$ id="kit-title"$endif$>$title$</h1>
+$endif$
+$if(kit-title-block.rule)$
+<span class="kit-title-rule kit-title-rule-$kit-title-block.rule$" aria-hidden="true"></span>
+$endif$
+$if(kit-title-block.contents)$
+$kit-title-block.contents$
+$endif$
+$if(subtitle)$
+<p class="subtitle lead">$subtitle$</p>
+$endif$
+$if(hide-description)$
+$elseif(description)$
+<div class="description">
+$description$
+</div>
+$endif$
+$if(categories)$
+$if(quarto-template-params.title-block-categories)$
+<div class="quarto-categories">
+$for(categories)$
+<div class="quarto-category">$categories$</div>
+$endfor$
+</div>
+$endif$
+$endif$
+$if(kit-title-block.authors)$
+<div class="kit-byline">
+$kit-title-block.authors$
+</div>
+$endif$
+$if(kit-title-block.has-meta)$
+<div class="quarto-title-meta kit-meta">
+$if(date)$
+<div class="kit-meta-group" role="group" aria-labelledby="kit-meta-published">
+<div class="quarto-title-meta-heading" id="kit-meta-published">$labels.published$</div>
+<div class="quarto-title-meta-contents"><p class="date">$date$</p></div>
+</div>
+$endif$
+$if(date-modified)$
+<div class="kit-meta-group" role="group" aria-labelledby="kit-meta-modified">
+<div class="quarto-title-meta-heading" id="kit-meta-modified">$labels.modified$</div>
+<div class="quarto-title-meta-contents"><p class="date-modified">$date-modified$</p></div>
+</div>
+$endif$
+$if(kit-title-block.doi)$
+<div class="kit-meta-group" role="group" aria-labelledby="kit-meta-doi">
+<div class="quarto-title-meta-heading" id="kit-meta-doi">$labels.doi$</div>
+<div class="quarto-title-meta-contents"><p class="doi"><a href="https://doi.org/$kit-title-block.doi$">$kit-title-block.doi$</a></p></div>
+</div>
+$endif$
+$for(kit-title-block.fields)$
+<div class="kit-meta-group" role="group" aria-labelledby="kit-meta-$it.id$">
+<div class="quarto-title-meta-heading" id="kit-meta-$it.id$">$it.label$</div>
+<div class="quarto-title-meta-contents"><p class="kit-meta-$it.id$">$it.value$</p></div>
+</div>
+$endfor$
+</div>
+$endif$
+$if(abstract)$
+<div class="abstract kit-abstract">
+<div class="block-title kit-block-title">$labels.abstract$</div>
+$abstract$
+</div>
+$endif$
+$if(keywords)$
+<div class="keywords kit-meta-group" role="group" aria-labelledby="kit-meta-keywords">
+<div class="block-title kit-block-title" id="kit-meta-keywords">$labels.keywords$</div>
+<ul class="kit-keywords" role="list">
+$for(keywords)$
+<li class="kit-keyword">$it$</li>
+$endfor$
+</ul>
+</div>
+$endif$
+</div>
+</header>
+$else$
+<header id="title-block-header">
+$if(title)$<h1 class="title">$title$</h1>$endif$
+$if(subtitle)$
+<p class="subtitle">$subtitle$</p>
+$endif$
+$for(author)$
+<p class="author">$author$</p>
+$endfor$
+
+$if(date)$
+<p class="date">$date$</p>
+$endif$
+$if(abstract)$
+<div class="abstract">
+<div class="abstract-title">$abstract-title$</div>
+$abstract$
+</div>
+$endif$
+</header>
+$endif$

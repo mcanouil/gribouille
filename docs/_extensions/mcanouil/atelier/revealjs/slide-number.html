@@ -1,0 +1,68 @@
+<script id="atelier-slide-number" type="text/javascript">
+	/**
+	 * @license MIT
+	 * @copyright 2026 Mickaël Canouil
+	 * @author Mickaël Canouil
+	 */
+	// Reveal.js draws the slide number outside the footer. This script moves
+	// the number into the right slot of the footer that shows, so the number
+	// sits between the copyright and licence and the logo, as on each page of
+	// a PDF export. With no footer, the number goes back to the deck. Quarto
+	// removes the footer of a slide when the slide changes, so the script keeps
+	// its own reference to the number.
+	// The side columns of the footer row take at least the width of the slide
+	// number and the logo, `--atelier-end-min`, so the centre slot stays in the
+	// middle of the row.
+	// Remove when: never.
+	(() => {
+		const shown = (el) => getComputedStyle(el).display !== "none";
+
+		const visibleFooter = (reveal) => {
+			const own = reveal.querySelector(":scope > .footer:not(.footer-default)");
+			if (own) return own;
+			const footer = reveal.querySelector(":scope > .footer.footer-default");
+			return footer && footer.style.display !== "none" ? footer : null;
+		};
+
+		let endMin = "";
+		const measure = (reveal, slot) => {
+			if (!slot) return;
+			const fixed = [...slot.children].filter((el) => !el.classList.contains("atelier-slot-rights") && shown(el));
+			const edge = reveal.getBoundingClientRect().right;
+			const start = fixed.length ? Math.min(...fixed.map((el) => el.getBoundingClientRect().left)) : edge;
+			const value = `${edge - start}px`;
+			if (value === endMin) return;
+			endMin = value;
+			document.documentElement.style.setProperty("--atelier-end-min", value);
+		};
+
+		const place = (number) => {
+			const reveal = Reveal.getRevealElement();
+			const footer = visibleFooter(reveal);
+			const slot = footer && footer.querySelector(".kit-slot-page");
+			const target = slot || reveal;
+			if (number.parentElement !== target) target.appendChild(number);
+			measure(reveal, slot);
+		};
+
+		const start = () => {
+			if (!window.Reveal || Reveal.isPrintView()) return;
+			const run = () => {
+				const number = Reveal.getRevealElement().querySelector(".slide-number");
+				if (!number) return;
+				const update = () => place(number);
+				update();
+				Reveal.on("slidechanged", update);
+				Reveal.on("resize", update);
+				document.fonts.ready.then(update);
+				document.querySelectorAll(".reveal .kit-footer-logo img").forEach((img) => {
+					img.addEventListener("load", update);
+				});
+			};
+			if (Reveal.isReady()) run();
+			else Reveal.on("ready", run);
+		};
+		if (document.readyState === "complete") start();
+		else window.addEventListener("load", start);
+	})();
+</script>

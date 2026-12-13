@@ -16,11 +16,10 @@
  *
  * Configuration:
  * ```yaml
- * extensions:
- *   codefrag:
- *     enabled: true            # default
- *     patch-tooltip-overflow: true  # default; set false to keep Quarto's appendTo
- *     on-annotation-shown: myHandler  # name of a global function, window.myHandler
+ * revealjs-codefrag:
+ *   enabled: true            # default; false leaves the deck as Quarto made it
+ *   patch-tooltip-overflow: true  # default; set false to keep Quarto's appendTo
+ *   on-annotation-shown: myHandler  # name of a global function, window.myHandler
  * ```
  *
  * Custom annotation fragment indices:
@@ -93,7 +92,21 @@ window.RevealJsCodefrag = function () {
    * @returns {Object} Plugin options namespace, or an empty object.
    */
   function getCodefragOptions(config) {
-    return config["extensions"]?.["codefrag"] ?? {};
+    return config.revealjsCodefrag ?? {};
+  }
+
+  /**
+   * Read a boolean option that defaults to `true`. The schema reads the
+   * string "false" as `false`, so the plugin does too. Any other value
+   * reads as `true`.
+   * @param {Object} config
+   * @param {string} key
+   * @returns {boolean}
+   */
+  function getSwitch(config, key) {
+    const value = getCodefragOptions(config)[key];
+    if (typeof value === "string") return value.toLowerCase() !== "false";
+    return value !== false;
   }
 
   /**
@@ -101,8 +114,7 @@ window.RevealJsCodefrag = function () {
    * @returns {boolean} True if enabled (default).
    */
   function getEnabled(config) {
-    const value = getCodefragOptions(config)["enabled"];
-    return typeof value === "boolean" ? value : true;
+    return getSwitch(config, "enabled");
   }
 
   /**
@@ -110,8 +122,7 @@ window.RevealJsCodefrag = function () {
    * @returns {boolean} True when the appendTo patch should run (default).
    */
   function getPatchTooltipOverflow(config) {
-    const value = getCodefragOptions(config)["patch-tooltip-overflow"];
-    return typeof value === "boolean" ? value : true;
+    return getSwitch(config, "patch-tooltip-overflow");
   }
 
   /**
@@ -923,12 +934,17 @@ window.RevealJsCodefrag = function () {
 
     init: function (deck) {
       const config = deck.getConfig();
+      // A deck with `enabled: false` gets nothing from the plugin: no
+      // fragment, no tooltip patch and no style.
+      if (!getEnabled(config)) return;
+
+      // The stylesheet applies only below this class.
+      deck.getRevealElement().classList.add("codefrag");
+
       patchTooltipOverflow = getPatchTooltipOverflow(config);
       onAnnotationShownName = getOnAnnotationShown(config);
 
       if (patchTooltipOverflow) deck.on("ready", patchAnnotationTooltips);
-
-      if (!getEnabled(config)) return;
 
       // Phase 1: before Reveal.js sortAll() for correct DOM-order indexing.
       createAnnotationFragments();

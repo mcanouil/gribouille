@@ -256,8 +256,10 @@ end
 local handlers = collect.filter()
 handlers.Pandoc = check_document
 
-return {
+--- The guard reads the `enabled` switch first. When the switch is off, no
+--- table runs, so the content stays as written and no `#veil-config` is added.
+return check.guard(checker, {
   { Meta = read_meta },
   { Blocks = apply_structure },
   handlers,
-}
+})

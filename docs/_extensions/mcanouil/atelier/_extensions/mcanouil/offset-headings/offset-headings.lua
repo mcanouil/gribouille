@@ -11,10 +11,14 @@
 ---
 ---     extensions:
 ---       offset-headings:
+---         enabled: true
 ---         by: 1
 ---         recursive: true
 ---         max-level: 4
 ---         depth: 0
+---
+---     - `enabled` (boolean, default true): set it to false to leave the
+---       document as it is.
 ---
 ---     - `by` (integer, default 0): offset applied to every heading in the
 ---       document.
@@ -462,7 +466,7 @@ local function process_pandoc(doc)
   return doc
 end
 
-return {
+return check.guard(checker, {
   { Meta = read_metadata },
   { Pandoc = process_pandoc }
-}
+})

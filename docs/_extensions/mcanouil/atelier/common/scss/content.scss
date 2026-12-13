@@ -1,0 +1,196 @@
+/*-- scss:defaults --*/
+
+/*-- scss:mixins --*/
+
+/*-- scss:rules --*/
+
+// A long URL, email, word or name has no break point, so on a phone it makes
+// the page wider than the screen. `break-word` breaks such a string only when
+// it cannot fit on its line, so the words of normal prose never split.
+body {
+  overflow-wrap: break-word;
+}
+
+// A flex item does not shrink below its longest word, so `break-word` leaves
+// these rows wider than the screen. `anywhere` lets them shrink. Bootstrap
+// gives inline code its own `break-word`, so the code in these rows takes the
+// rule too.
+.quarto-page-breadcrumbs,
+html div.callout > .callout-header .callout-title-container,
+.page-navigation .nav-page,
+.quarto-category {
+  &,
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
+main :is(img, svg, video, canvas, iframe, embed, object) {
+  max-width: 100%;
+}
+
+main :is(img, video, svg[viewBox]) {
+  height: auto;
+}
+
+mjx-container[display="true"],
+.katex-display {
+  overflow-x: auto;
+}
+
+// Quarto paints a Mermaid subgraph with `--mermaid-fg-color--lightest`, a
+// lightened text colour, which is a dark grey on a light page and white on a
+// dark one. Paint it from the page surface instead.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/9178
+// Remove when: the minimum Quarto version includes the fix.
+:root:root {
+  --mermaid-fg-color--lightest: color-mix(in srgb, var(--kit-paper) 92%, var(--kit-ink));
+}
+
+// "In this chapter" list of a report, after a chapter heading or in the title
+// block of a book chapter.
+.kit-chapter-contents {
+  max-width: 40rem;
+  margin: 1rem 0 1.5rem;
+  padding: 0.75rem 1rem;
+  border-inline-start: 3px solid var(--kit-accent);
+  background-color: var(--kit-tint);
+
+  .kit-chapter-contents-title {
+    margin: 0 0 0.4rem;
+    color: var(--kit-accent-text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0.15rem 0;
+  }
+
+  .kit-chapter-contents-level-2 {
+    padding-inline-start: 1.25rem;
+    font-size: 0.92em;
+  }
+
+  a {
+    display: inline-grid;
+    grid-template-columns: max-content 1fr;
+    column-gap: 0.35em;
+    color: var(--kit-ink);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--kit-accent);
+  }
+
+  .header-section-number {
+    color: var(--kit-accent-text);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+}
+
+// Contents card: the table of contents in a frame, with the reading time and
+// the copy link button that `toc-card.html` adds.
+#quarto-margin-sidebar #TOC.kit-toc-card {
+  padding: 0.9rem;
+  border: 1px solid var(--kit-line);
+  border-radius: 0.5rem;
+  background: var(--kit-card);
+  color: var(--kit-ink);
+  font-size: 0.84rem;
+
+  #toc-title {
+    margin: 0 0 0.6rem;
+    color: var(--kit-muted);
+    font-size: 0.74rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .kit-toc-meta {
+    margin-bottom: 0.7rem;
+    color: var(--kit-muted);
+    font-size: 0.78rem;
+  }
+
+  .kit-toc-reading-time {
+    display: block;
+    min-height: 1lh;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-link,
+  .toc-action {
+    display: block;
+    padding: 0.22rem 0.5rem;
+    border: 0;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--kit-muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--kit-ink);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  }
+
+  ul ul .nav-link {
+    padding-left: 1.3rem;
+  }
+
+  // Quarto sets the colour of the current entry with !important, and only
+  // !important beats !important.
+  .nav-link.active {
+    border-left: 0;
+    background: color-mix(in srgb, var(--kit-accent) 12%, var(--kit-card));
+    color: var(--kit-accent-text) !important;
+    font-weight: 650;
+  }
+
+  .toc-actions {
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--kit-line);
+
+    ul {
+      display: grid;
+      gap: 0.1rem;
+    }
+
+    .toc-action {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      min-height: 28px;
+      font: inherit;
+      text-align: left;
+    }
+  }
+}
+
+.quarto-sidebar-toggle-contents .kit-copy-link {
+  border: 0;
+  background: transparent;
+  color: var(--kit-muted);
+}

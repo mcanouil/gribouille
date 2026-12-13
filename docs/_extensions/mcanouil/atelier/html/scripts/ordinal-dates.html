@@ -34,10 +34,12 @@
 			node.parentNode.replaceChild(fragment, node);
 		}
 
-		const elements = document.querySelectorAll(SELECTOR);
-		if (elements.length === 0) return;
-		elements.forEach(function (el) {
-			if (el.dataset.ordinalDates === "wrapped") return;
+		function wrapDates(root) {
+			const elements = root.matches(SELECTOR) ? [root] : root.querySelectorAll(SELECTOR);
+			elements.forEach(wrapDate);
+		}
+
+		function wrapDate(el) {
 			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
 				acceptNode: function (node) {
 					if (node.parentNode && node.parentNode.classList && node.parentNode.classList.contains("ordinal-suffix")) {
@@ -53,7 +55,21 @@
 				current = walker.nextNode();
 			}
 			targets.forEach(wrapTextNode);
-			el.dataset.ordinalDates = "wrapped";
+		}
+
+		wrapDates(document.body);
+
+		// list.js keeps the items of other pages detached, and inserts them when the
+		// page or the search changes, after this script ran on DOMContentLoaded.
+		const observer = new MutationObserver((records) => {
+			records.forEach((record) => {
+				record.addedNodes.forEach((node) => {
+					if (node.nodeType === Node.ELEMENT_NODE) wrapDates(node);
+				});
+			});
+		});
+		document.querySelectorAll(".quarto-listing").forEach((listing) => {
+			observer.observe(listing, { childList: true, subtree: true });
 		});
 	});
 </script>

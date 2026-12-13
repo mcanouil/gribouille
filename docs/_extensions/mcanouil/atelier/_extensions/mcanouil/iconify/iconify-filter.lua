@@ -16,6 +16,12 @@ local EXTENSION_NAME = "iconify"
 --- Load modules
 local str = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/string.lua'):gsub('%.lua$', ''))
 local log = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
+local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
+local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/schema-check.lua'):gsub('%.lua$', ''))
+
+--- The schema check of the filter. The shortcodes build their own, in
+--- `iconify.lua`, so the two entry points stay independent.
+local checker = check.new(schema, EXTENSION_NAME)
 
 --- Tracker so the preload payload is only injected once per document, even
 --- when the filter runs multiple passes.
@@ -120,3 +126,7 @@ function Meta(meta)
   end
   return meta
 end
+
+--- `check.guard` checks the document options once and leaves the document as it
+--- is when `extensions.iconify.enabled` is false.
+return check.guard(checker, { { Meta = Meta } })
