@@ -228,6 +228,39 @@
   check-transform-domain(scope, side + " limit", value, v, transform)
 }
 
+// Check that every entry of `levels`, the `name` argument of a discrete scale,
+// is a level name as a string. A discrete scale reads a bare number as a
+// 1-indexed position rather than a level name (`map-discrete`), so a numeric
+// level would be ambiguous: the pre-pass could not censor against it, and a
+// position and a level of the same value would disagree.
+#let _check-level-names(scope, name, levels) = {
+  for level in levels {
+    if is-missing(level) {
+      fail-type(
+        scope,
+        name,
+        level,
+        "a level name as a string",
+        hint: "A missing value is not a level. Set `missing-translate: false` to "
+          + "drop missing rows, or leave it on to show them as the last "
+          + "missing level.",
+      )
+    }
+    if type(level) != str {
+      fail-type(
+        scope,
+        name,
+        level,
+        "a level name as a string",
+        hint: "A discrete scale reads a bare number as a position, not as "
+          + "a level. Quote the levels, as in `"
+          + name
+          + ": (\"1\", \"2\")`.",
+      )
+    }
+  }
+}
+
 // Check `limits` on the built scale: a `(lo, hi)` pair on a continuous scale,
 // an array of level names on a discrete one.
 #let check-limits(family, scale) = {
@@ -247,43 +280,7 @@
   if type(limits) != array {
     fail-type(scope, "limits", limits, "an array of level names")
   }
-  // A discrete scale reads a bare number as a 1-indexed position rather than a
-  // level name (`map-discrete`), so a numeric level would be ambiguous: the
-  // pre-pass could not censor against it, and a position and a level of the
-  // same value would disagree.
-  for level in limits {
-    if is-missing(level) {
-      fail-type(
-        scope,
-        "limits",
-        level,
-        "a level name as a string",
-        hint: "A missing value is not a level. Set `missing-translate: false` to "
-          + "drop missing rows, or leave it on to show them as the last "
-          + "missing level.",
-      )
-    }
-    if type(level) != str {
-      fail-type(
-        scope,
-        "limits",
-        level,
-        "a level name as a string",
-        hint: "A discrete scale reads a bare number as a position, not as "
-          + "a level. Quote the levels, as in `limits: (\"1\", \"2\")`.",
-      )
-    }
-  }
-}
-
-// Check `breaks` on a discrete position scale: `auto`, `none`, or an array of
-// level names, as strings for the reason `check-limits` gives.
-#let _check-discrete-breaks(scope, breaks) = {
-  if breaks == auto or breaks == none { return }
-  let expected = "an array of level names as strings, `none`, or `auto`"
-  if type(breaks) != array or breaks.any(level => type(level) != str) {
-    fail-type(scope, "breaks", breaks, expected)
-  }
+  _check-level-names(scope, "limits", limits)
 }
 
 // Check an explicit `breaks` or `minor-breaks` array (or a bare break) on a
@@ -293,7 +290,17 @@
 #let check-breaks(family, scale) = {
   let scope = "scale-" + family
   if scale.type == "discrete" {
-    _check-discrete-breaks(scope, scale.at("breaks", default: auto))
+    let breaks = scale.at("breaks", default: auto)
+    if breaks == auto or breaks == none { return }
+    if type(breaks) != array {
+      fail-type(
+        scope,
+        "breaks",
+        breaks,
+        "an array of level names, `none`, or `auto`",
+      )
+    }
+    _check-level-names(scope, "breaks", breaks)
     return
   }
   if scale.type != "continuous" { return }

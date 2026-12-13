@@ -6,7 +6,7 @@
 // requires the compile to fail, and requires the `error:` line to carry the
 // phrase below.
 //
-// expect: an array of level names as strings
+// expect: a level name as a string
 
 #import "/lib.typ": aes, geom-point, plot, scale-discrete, scales
 
