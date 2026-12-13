@@ -174,20 +174,36 @@ $border-color: null;
   --atelier-terminal-dot: #{$atelier-terminal-dot};
   --atelier-terminal-highlight: #{$atelier-terminal-highlight};
 
-  // The sidebar tokens default to the navbar ones. A project that wants the
-  // two to differ re-points these alone.
-  --atelier-sidebar-bg: var(--atelier-navbar-bg);
-  --atelier-sidebar-surface: var(--atelier-navbar-surface);
-  --atelier-sidebar-fg: var(--atelier-navbar-fg);
-  --atelier-sidebar-muted: var(--atelier-navbar-muted);
-  --atelier-sidebar-accent: var(--atelier-navbar-accent);
-  --atelier-sidebar-accent-soft: var(--atelier-navbar-accent-soft);
-  --atelier-sidebar-border: var(--atelier-navbar-border);
-  --atelier-sidebar-control-border: var(--atelier-navbar-control-border);
-  --atelier-sidebar-accent-mark: var(--atelier-navbar-accent-mark);
-  --atelier-sidebar-surface-strong: var(--atelier-navbar-surface-strong);
-  --atelier-sidebar-accent-fill: var(--atelier-navbar-accent-fill);
-  --atelier-sidebar-on-accent: var(--atelier-navbar-on-accent);
+  // The sidebar tokens take the navbar ones, or the page ones with
+  // `$atelier-sidebar: page`. A project that wants the sidebar to differ from
+  // both re-points these alone.
+  @if $atelier-sidebar == page {
+    --atelier-sidebar-bg: var(--atelier-surface);
+    --atelier-sidebar-surface: var(--atelier-surface-strong);
+    --atelier-sidebar-fg: var(--atelier-fg);
+    --atelier-sidebar-muted: var(--atelier-muted);
+    --atelier-sidebar-accent: var(--atelier-accent-ink);
+    --atelier-sidebar-accent-soft: var(--atelier-accent-soft);
+    --atelier-sidebar-border: var(--atelier-border);
+    --atelier-sidebar-control-border: var(--atelier-control-border);
+    --atelier-sidebar-accent-mark: var(--atelier-accent-mark);
+    --atelier-sidebar-surface-strong: var(--atelier-surface-strong);
+    --atelier-sidebar-accent-fill: var(--atelier-accent-fill);
+    --atelier-sidebar-on-accent: var(--atelier-on-accent);
+  } @else {
+    --atelier-sidebar-bg: var(--atelier-navbar-bg);
+    --atelier-sidebar-surface: var(--atelier-navbar-surface);
+    --atelier-sidebar-fg: var(--atelier-navbar-fg);
+    --atelier-sidebar-muted: var(--atelier-navbar-muted);
+    --atelier-sidebar-accent: var(--atelier-navbar-accent);
+    --atelier-sidebar-accent-soft: var(--atelier-navbar-accent-soft);
+    --atelier-sidebar-border: var(--atelier-navbar-border);
+    --atelier-sidebar-control-border: var(--atelier-navbar-control-border);
+    --atelier-sidebar-accent-mark: var(--atelier-navbar-accent-mark);
+    --atelier-sidebar-surface-strong: var(--atelier-navbar-surface-strong);
+    --atelier-sidebar-accent-fill: var(--atelier-navbar-accent-fill);
+    --atelier-sidebar-on-accent: var(--atelier-navbar-on-accent);
+  }
 
   --atelier-toc-bg: var(--atelier-sidebar-bg);
   --atelier-toc-fg: var(--atelier-sidebar-fg);

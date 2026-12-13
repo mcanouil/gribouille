@@ -1138,11 +1138,13 @@ body:not(.glightbox-mobile) div.gslide-description :is(.gslide-title, .gslide-de
 
 // Quarto shows the light or the dark logo image after the colour scheme of
 // the page. With `$atelier-chrome: dark` or `light`, the chrome keeps one
-// tone in both schemes, so the logo shows the image of that tone. Quarto
-// hides the other image with `!important`, so these rules need it too.
+// tone in both schemes, so the logo shows the image of that tone. With
+// `$atelier-sidebar: page`, the sidebar follows the page, so Quarto keeps the
+// choice of the sidebar logo. Quarto hides the other image with `!important`,
+// so these rules need it too.
 // Remove when: never.
 @mixin atelier-chrome-logo($shown, $hidden) {
-  body:is(.quarto-light, .quarto-dark) :is(.navbar, #quarto-sidebar) img:is(.navbar-logo, .sidebar-logo).#{$hidden} {
+  body:is(.quarto-light, .quarto-dark) .navbar img.navbar-logo.#{$hidden} {
     display: none !important;
   }
 
@@ -1150,10 +1152,16 @@ body:not(.glightbox-mobile) div.gslide-description :is(.gslide-title, .gslide-de
     display: inline !important;
   }
 
-  // Quarto hides the sidebar logo below the lg breakpoint (`d-none d-lg-inline`).
-  @include media-breakpoint-up(lg) {
-    body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$shown} {
-      display: inline !important;
+  @if $atelier-sidebar == chrome {
+    body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$hidden} {
+      display: none !important;
+    }
+
+    // Quarto hides the sidebar logo below the lg breakpoint (`d-none d-lg-inline`).
+    @include media-breakpoint-up(lg) {
+      body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$shown} {
+        display: inline !important;
+      }
     }
   }
 }

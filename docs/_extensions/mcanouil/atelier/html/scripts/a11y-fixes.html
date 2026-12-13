@@ -10,19 +10,24 @@
 
 		// Logo link: Quarto emits <a class="navbar-brand"> with an inner <img alt>,
 		// but the accessible name is lost when the image is styled away.
+		// The sidebar logo link has only its images, and a sidebar logo that
+		// comes from the brand has `alt=""` on both, so the link has no name.
 		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/14660
 		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15165
 		// Remove when: the minimum Quarto version includes the fix.
 		// Not SCSS: the accessible name is an attribute, which CSS cannot set.
 		const siteName = (
 			document.querySelector(".navbar-title")?.textContent ||
+			options.title ||
 			document.title ||
 			labels["navigation-site-label"] ||
 			""
 		).trim();
 		const logoName = (labels["logo-link"] || "").replace("{site}", siteName);
 		document
-			.querySelectorAll("a.navbar-brand:not([aria-label]), a.navbar-brand-logo:not([aria-label])")
+			.querySelectorAll(
+				"a.navbar-brand:not([aria-label]), a.navbar-brand-logo:not([aria-label]), a.sidebar-logo-link:not([aria-label])",
+			)
 			.forEach((a) => {
 				if (logoName) a.setAttribute("aria-label", logoName);
 			});

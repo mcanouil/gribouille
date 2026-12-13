@@ -167,6 +167,18 @@ $atelier-chrome: auto !default;
   @error "$atelier-chrome must be auto, light, or dark, but was #{$atelier-chrome}.";
 }
 
+// Where the sidebar, and the table of contents card that follows it, take
+// their colours from.
+//
+//   chrome  The navbar colours, so the sidebar matches the navbar.
+//   page    The page colours, so the sidebar follows the colour scheme of the
+//           page, even when `$atelier-chrome` pins the navbar.
+$atelier-sidebar: chrome !default;
+
+@if not index((chrome, page), $atelier-sidebar) {
+  @error "$atelier-sidebar must be chrome or page, but was #{$atelier-sidebar}.";
+}
+
 // The pinned palettes, each a background, a foreground, and an accent that
 // every other chrome colour is derived from.
 $atelier-chrome-dark-bg: $_atelier-dark-bg !default;
@@ -524,10 +536,10 @@ $navbar-hl: $atelier-chrome-accent;
 // hover at full strength instead, which is also what the sidebar does.
 $navbar-hover-color: $atelier-chrome-accent;
 
-$sidebar-bg: $atelier-chrome-bg;
+$sidebar-bg: if($atelier-sidebar == page, $atelier-surface, $atelier-chrome-bg);
+$sidebar-fg: if($atelier-sidebar == page, $atelier-chrome-page-fg, $atelier-chrome-fg);
 
 $sidebar-glass-bg: $atelier-overlay-color !default;
-$sidebar-fg: $atelier-chrome-fg;
 
 $footer-bg: $atelier-chrome-bg;
 $footer-fg: $atelier-chrome-fg;
