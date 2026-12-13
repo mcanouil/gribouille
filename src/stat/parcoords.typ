@@ -9,6 +9,7 @@
 #import "../utils/types.typ": parse-number
 #import "../utils/errors.typ": fail-enum, fail-type, fail-unknown-column
 #import "../utils/group.typ": group-key
+#import "../data.typ": column-names
 
 #let _SCALES = ("uniminmax", "std", "none")
 
@@ -106,9 +107,9 @@
 #let setup(data, mapping, params: (:)) = {
   let vars = params.at("vars", default: none)
   _check-vars(vars)
-  let columns = data.map(r => r.keys()).flatten().dedup()
+  let columns = column-names(data)
   for v in vars {
-    if data.len() > 0 and v not in columns {
+    if columns.len() > 0 and v not in columns {
       fail-unknown-column("stat-parcoords", "vars", v, columns)
     }
   }
