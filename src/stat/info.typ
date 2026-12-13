@@ -67,6 +67,9 @@
   connect: (outputs: ("x", "y")),
   align: (outputs: ("x", "y")),
   difference: (outputs: ("x", "ymin", "ymax", "group", "_sign")),
+  rle: (
+    outputs: ("x", "xmin", "xmax", "ymin", "ymax", "group", "_value", "_length"),
+  ),
   waffle: (outputs: ("x", "y")),
 )
 

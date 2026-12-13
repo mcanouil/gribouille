@@ -60,7 +60,9 @@
 #let validate-kde-2d-params(scope, params) = {
   let each-axis(value, ok) = if type(value) == array {
     value.len() == 2 and value.all(ok)
-  } else { ok(value) }
+  } else {
+    ok(value)
+  }
   let bw = params.at("bw", default: auto)
   if not each-axis(bw, v => v == auto or (type(v) in (int, float) and v > 0)) {
     fail-type(
@@ -105,7 +107,9 @@
   let norm = 1 / (resolved-bw * calc.sqrt(2 * calc.pi))
 
   let rows = range(n).map(i => {
-    let g = if x-hi == x-lo { x-lo } else {
+    let g = if x-hi == x-lo {
+      x-lo
+    } else {
       x-lo + (x-hi - x-lo) * i / (n - 1)
     }
     let density = (
@@ -132,7 +136,9 @@
   calc.max(..estimates.map(e => e.peak))
 } else if scale-mode == "count" {
   calc.max(..estimates.map(e => e.peak * e.n-obs)) / est.n-obs
-} else { est.peak }
+} else {
+  est.peak
+}
 
 // Evenly spaced grid over the data range extended by `_CUT` bandwidths so
 // the density decays towards zero before the boundary.

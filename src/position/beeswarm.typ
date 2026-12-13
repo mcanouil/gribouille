@@ -225,7 +225,9 @@
 // stack stays centred on the row.
 #let _center-offsets(n, spacing) = {
   range(n).map(k => {
-    let step = if calc.odd(n) { calc.ceil(k / 2) } else {
+    let step = if calc.odd(n) {
+      calc.ceil(k / 2)
+    } else {
       calc.floor(k / 2) + 0.5
     }
     let sign = if calc.odd(n) {
@@ -378,7 +380,10 @@
     let by-y = range(bucket.len()).sorted(key: j => bucket.at(j).y)
     for (rank, j) in by-y.enumerate() {
       let offset = (
-        width * (2 * _van-der-corput(rank + 1) - 1) * est.densities.at(j) / denom
+        width
+          * (2 * _van-der-corput(rank + 1) - 1)
+          * est.densities.at(j)
+          / denom
       )
       offsets.insert(str(bucket.at(j).i), offset)
     }

@@ -8,8 +8,14 @@
 #import "../../lib.typ": *
 
 #let data = (
-  range(40).map(i => (g: "tight", v: 5 + calc.sin(i * 1.3) * 0.6 + calc.cos(i * 0.7) * 0.4))
-    + range(40).map(i => (g: "loose", v: 5 + calc.sin(i * 1.3) * 2.6 + calc.cos(i * 0.7) * 1.4))
+  range(40).map(i => (
+    g: "tight",
+    v: 5 + calc.sin(i * 1.3) * 0.6 + calc.cos(i * 0.7) * 0.4,
+  ))
+    + range(40).map(i => (
+      g: "loose",
+      v: 5 + calc.sin(i * 1.3) * 2.6 + calc.cos(i * 0.7) * 1.4,
+    ))
 )
 
 #plot(

@@ -71,16 +71,18 @@
 #let sparse-bw = bw-nrd0(sparse-ys)
 #let norm = 1 / (sparse-bw * calc.sqrt(2 * calc.pi))
 #let density-at(y) = (
-  sparse-ys
-    .map(v => calc.exp(-0.5 * calc.pow((y - v) / sparse-bw, 2)))
-    .sum()
+  sparse-ys.map(v => calc.exp(-0.5 * calc.pow((y - v) / sparse-bw, 2))).sum()
     * norm
     / sparse-ys.len()
 )
-#let grid-peak = calc.max(..kde-1d(
-  sparse-ys.map(y => (x: y, w: 1)),
-  trim: true,
-).rows.map(r => r.density))
+#let grid-peak = calc.max(
+  ..kde-1d(
+    sparse-ys.map(y => (x: y, w: 1)),
+    trim: true,
+  )
+    .rows
+    .map(r => r.density),
+)
 #assert(grid-peak > calc.max(..sparse-ys.map(density-at)))
 #let sparse-rows = apply-position(
   "beeswarm",
@@ -89,5 +91,8 @@
   params: position-beeswarm(scale: "area", width: 1).params,
 ).data
 #for (i, (y, v)) in sparse.enumerate() {
-  assert(close(sparse-rows.at(i).x - 1, (2 * v - 1) * density-at(y) / grid-peak))
+  assert(close(
+    sparse-rows.at(i).x - 1,
+    (2 * v - 1) * density-at(y) / grid-peak,
+  ))
 }

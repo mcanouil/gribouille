@@ -32,6 +32,7 @@
 #import "connect.typ" as connect-stat
 #import "align.typ" as align-stat
 #import "difference.typ" as difference-stat
+#import "rle.typ" as rle-stat
 #import "waffle.typ" as waffle-stat
 #import "../utils/bin.typ": panel-bin-grid
 #import "../utils/bin-2d.typ": panel-bin-grid-2d
@@ -214,6 +215,11 @@
     apply: difference-stat.apply,
     reads: ("x", "ymin", "ymax"),
     ctor: difference-stat.stat-difference,
+  ),
+  rle: (
+    apply: rle-stat.apply,
+    reads: ("x", "label"),
+    ctor: rle-stat.stat-rle,
   ),
   waffle: (
     apply: waffle-stat.apply,

@@ -87,7 +87,9 @@
   let scope = args.named().at("_scope", default: "geom-sina")
   let position = if position == auto {
     position-beeswarm(scale: "area", width: 0.45)
-  } else { position }
+  } else {
+    position
+  }
   assert-position(scope, position)
   assert-alpha(scope, alpha)
   geom-point(
