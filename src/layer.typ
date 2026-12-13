@@ -118,9 +118,7 @@
       auto,
     )
     params + (stroke: split.stroke, colour: split.colour)
-  } else {
-    params
-  }
+  } else { params }
   (
     kind: "layer",
     name: geom,
