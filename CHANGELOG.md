@@ -8,6 +8,7 @@
 
 ### Changes
 
+- feat: `stat-rle()` turns runs of a repeated `label` value along `x` into full-height rects for `geom-rect()`, with `align:` to place the run edges and `keep:` to leave only some values. The run value is `after-stat("_value")`. (#430)
 - feat: A `-float.inf` or `float.inf` position sits on the matching panel edge, on a continuous axis, a log10 or sqrt one included, or on a discrete axis. It does not train the scale, and `limits` do not drop it. (#427)
 
 ## 0.10.0 (2026-12-05)
