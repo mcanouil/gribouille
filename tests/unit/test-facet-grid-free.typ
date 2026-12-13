@@ -19,11 +19,11 @@
 
 // --- grouping semantics ----------------------------------------------------
 
-#let layer(xs, ys) = (
+#let layer(xs, ys, index: 0) = (
   mapping: none,
   data: xs.zip(ys).map(((x, y)) => (x: x, y: y)),
   inherit-aes: true,
-  _layer-index: 0,
+  _layer-index: index,
 )
 #let panel(xs, ys) = (layers: (layer(xs, ys),))
 
@@ -81,5 +81,29 @@
 #assert.eq(pt-x.at(0).x.domain, (0.0, 1.0))
 #assert.eq(pt-x.at(1).x.domain, (10.0, 11.0))
 #assert(not pt-x.at(0).keys().contains("y"))
+
+// `at-panel` leaves a layer out of some panels, so layers pair on their
+// `_layer-index`. Here layer 1 sits in r0 c0 only: it stretches row 0's y and
+// column 0's x, and leaves row 1 and column 1 alone.
+#let mixed = (
+  (layers: (layer((0, 1), (0, 1)), layer((5,), (50,), index: 1))),
+  ..panels.slice(1),
+)
+#let pt-mixed = _train-grid-panels(
+  spec,
+  mixed,
+  (:),
+  coord-cartesian(),
+  none,
+  2,
+  2,
+  true,
+  true,
+)
+#assert.eq(pt-mixed.at(0).y.domain, (0.0, 50.0))
+#assert.eq(pt-mixed.at(1).y.domain, (0.0, 50.0))
+#assert.eq(pt-mixed.at(2).y.domain, (100.0, 101.0))
+#assert.eq(pt-mixed.at(0).x.domain, (0.0, 5.0))
+#assert.eq(pt-mixed.at(1).x.domain, (10.0, 11.0))
 
 Facet-grid free scale tests passed.

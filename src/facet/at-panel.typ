@@ -9,9 +9,12 @@
 /// Restrict a layer to the facet panels that match a filter.
 ///
 /// The layer draws only in the panels that `where` selects, and its stat runs
-/// only on the data of those panels. Free scales fit only what each panel
-/// draws, so an excluded layer does not stretch the axes of a panel. Fixed
-/// scales and legends train on the data of the selected panels.
+/// only on the data of those panels. Free scales fit only what the panels
+/// draw: under \@facet-wrap each panel fits its own layers, and under
+/// \@facet-grid an axis fits what any panel of its column (x) or row (y)
+/// draws. Fixed scales and legends train on the data of the selected panels.
+/// The panels themselves come from the data of every layer, so a level that
+/// only an excluded layer carries still lays out a panel, drawn without it.
 /// On a plot without facets, the layer draws as usual.
 ///
 /// \@category Facets
