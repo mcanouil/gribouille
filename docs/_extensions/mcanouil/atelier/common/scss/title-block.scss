@@ -80,7 +80,9 @@ body {
 // spans the screen, which it does when `main` is a page grid too. In a `main`
 // that is not, the block is as wide as the body, so it holds its text in the
 // normal flow and its motif in the top right corner of the body.
-main:not(.page-columns) > #title-block-header.kit-title-block {
+// `:where()` keeps the weight of the selector at one id, so a page rule such
+// as `header#title-block-header { display: none; }` still hides the block.
+:where(main:not(.page-columns)) > #title-block-header:where(.kit-title-block) {
   display: block;
 }
 

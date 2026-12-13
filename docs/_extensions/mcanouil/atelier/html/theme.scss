@@ -1301,10 +1301,11 @@ $scrollbar-thumb: body-mix(72%);
   background: var(--atelier-accent-mark);
 }
 
-// Bootstrap derives the primary button text from the primary colour, the
-// outline secondary button from the secondary colour, and the secondary alert
-// from its grey. A brand secondary colour is not held to 4.5:1 against the
-// page, so it cannot be the text of a button.
+// Bootstrap derives the primary button text and the outline primary button
+// from the primary colour, the outline secondary button from the secondary
+// colour, and the secondary alert from its grey. A preset accent, such as the
+// dark accent of `quarto`, and a brand secondary colour are not held to 4.5:1
+// against the page, so they cannot be the text of a button.
 .btn-primary {
   --bs-btn-color: var(--atelier-on-accent);
   --bs-btn-bg: var(--atelier-accent-fill);
@@ -1315,6 +1316,19 @@ $scrollbar-thumb: body-mix(72%);
   --bs-btn-active-color: var(--atelier-bg);
   --bs-btn-active-bg: var(--atelier-accent-text);
   --bs-btn-active-border-color: var(--atelier-accent-text);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--atelier-accent-text);
+  --bs-btn-border-color: var(--atelier-accent-text);
+  --bs-btn-hover-color: var(--atelier-bg);
+  --bs-btn-hover-bg: var(--atelier-accent-text);
+  --bs-btn-hover-border-color: var(--atelier-accent-text);
+  --bs-btn-active-color: var(--atelier-bg);
+  --bs-btn-active-bg: var(--atelier-accent-text);
+  --bs-btn-active-border-color: var(--atelier-accent-text);
+  --bs-btn-disabled-color: var(--atelier-accent-text);
+  --bs-btn-disabled-border-color: var(--atelier-accent-text);
 }
 
 .btn-outline-secondary {

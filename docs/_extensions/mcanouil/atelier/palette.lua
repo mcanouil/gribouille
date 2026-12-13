@@ -28,6 +28,8 @@
 --- `atelier-terminal-decoration`, `atelier-code-ink`, `atelier-text-muted`,
 --- and the Bootstrap `body-bg`, `body-color`, `primary`, `secondary`,
 --- `link-color`, `headings-color`, `blue`, `green`, `yellow`, `orange`, `red`.
+--- A value that names a brand colour alone, such as `$dark` or `$brand-orange`,
+--- takes the colour of that brand colour in the scheme.
 
 local EXTENSION_NAME = 'atelier'
 
@@ -420,6 +422,14 @@ local CALLOUT_HUES = {
   { name = 'red', callout = 'important', default = '#dc3545' },
 }
 
+--- Answer the name of the Sass variable that a value names alone, as `dark`
+--- for `$dark`, or nil for any other value.
+--- @param value any
+--- @return string|nil
+local function colour_reference(value)
+  return type(value) == 'string' and value:match('^%s*%$([%w_-]+)%s*$') or nil
+end
+
 --- The brand values that `colour()` has warned about, so that each warns once.
 --- @type table<string, boolean>
 local warned = {}
@@ -456,11 +466,26 @@ local function variables(initial)
       local key = name .. '=' .. tostring(value)
       if not warned[key] then
         warned[key] = true
-        ctx.warn(
-          'the brand value of "' .. name .. '" is not a colour that Atelier can read outside Sass: "' ..
-          tostring(value) .. '". The colour tokens ignore it; only the Sass colours of HTML use it. ' ..
-          'Use a hex, rgb() or named colour.'
-        )
+        local reference = colour_reference(value)
+        if reference then
+          local palette_name = reference:match('^brand%-(.+)$')
+          local kind = palette_name and 'palette colour' or 'brand colour'
+          local section = palette_name and '`color.palette`' or '`color`'
+          ctx.warn(
+            'the brand value of "' .. name .. '" is "' .. value .. '", but the brand has no ' .. kind ..
+            ' named "' .. (palette_name or reference) .. '" in this scheme. The colour tokens ignore it, and ' ..
+            'these tokens set the chrome, page and link colours in every format. Add "' ..
+            (palette_name or reference) .. '" under ' .. section .. ' in the brand, or use a hex, rgb() or ' ..
+            'named colour.'
+          )
+        else
+          ctx.warn(
+            'the brand value of "' .. name .. '" is not a colour that Atelier can read outside Sass: "' ..
+            tostring(value) .. '". The colour tokens ignore it, and these tokens set the chrome, page and ' ..
+            'link colours in every format. Use a hex, rgb() or named colour, or a brand colour such as ' ..
+            '$primary, $dark or $brand-<name>.'
+          )
+        end
       end
       values[name] = nil
       return nil
@@ -745,15 +770,28 @@ local function brand_variables(scheme)
     background = 'body-bg', foreground = 'body-color', primary = 'primary', secondary = 'secondary',
     link = 'link-color',
   }
+  local brand_sass, kept = {}, {}
   for name, value in pairs(colours) do
     if palette[name] ~= nil then
-      values['brand-' .. name:gsub('[^%w_-]+', '-')] = value
+      local sass_name = 'brand-' .. name:gsub('[^%w_-]+', '-')
+      brand_sass[sass_name] = value
+      kept[sass_name] = value
+    end
+    if data_colour[name] ~= nil then
+      brand_sass[theme_names[name] or name] = value
+      if theme_names[name] ~= nil then
+        kept[theme_names[name]] = value
+      end
     end
   end
-  for name, sass_name in pairs(theme_names) do
-    if data_colour[name] ~= nil and colours[name] ~= nil then
-      values[sass_name] = colours[name]
+  for name, value in pairs(values) do
+    local reference = colour_reference(value)
+    if reference and brand_sass[reference] ~= nil then
+      values[name] = brand_sass[reference]
     end
+  end
+  for name, value in pairs(kept) do
+    values[name] = value
   end
   local typography = processed and processed.typography or {}
   local typography_colours = { headings = 'headings-color', link = 'link-color' }
@@ -819,6 +857,8 @@ local function preset_kit(preset, scheme, vars)
   for token, name in pairs(M.PRESET_VARIABLES) do
     overrides[token] = brand_hex(v, name, white)
   end
+  overrides['chrome-accent'] = brand_hex(v, 'atelier-chrome-accent', white)
+    or brand_hex(v, 'atelier-chrome-' .. (v.get('atelier-chrome') or 'dark') .. '-accent', white)
   overrides.muted = overrides.muted or brand_hex(v, 'secondary', white)
   for _, hue in ipairs(CALLOUT_HUES) do
     overrides[hue.callout] = brand_hex(v, 'brand-' .. hue.name, white) or overrides[hue.callout]
@@ -843,7 +883,9 @@ end
 
 --- The `kit` tokens of the `default` preset: the brand base colours, with the
 --- Atelier tokens of `M.KIT_NAMES` as given colours, so the common tokens
---- keep the Atelier look. Only a lifted brand colour is listed.
+--- keep the Atelier look. A brand chrome accent or a pinned chrome also gives
+--- the chrome accent of the HTML navbar to the `chrome-accent` token. Only a
+--- lifted brand colour is listed.
 --- @param scheme string The painted scheme
 --- @param vars table<string, any> The brand variables
 --- @return table<string, string> tokens
@@ -858,9 +900,13 @@ local function default_kit(scheme, vars)
   for name, token in pairs(M.KIT_NAMES) do
     overrides[token] = M.hex(t[name], t.bg)
   end
+  local v = variables(vars)
+  local chrome = v.get('atelier-chrome')
+  if v.colour('atelier-chrome-accent') ~= nil or chrome == 'light' or chrome == 'dark' then
+    overrides['chrome-accent'] = M.hex(t['navbar-accent'], t.bg)
+  end
   local source = { base = { paper = overrides.paper, ink = overrides.ink, accent = M.hex(base.accent, t.bg), hues = hues } }
   local tokens, lifted = kit.resolve(source, scheme, overrides, {}, ctx)
-  local v = variables(vars)
   local from_brand = {}
   for _, lift in ipairs(lifted) do
     local name = USER_COLOURS[lift.token]

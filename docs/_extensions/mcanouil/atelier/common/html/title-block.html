@@ -106,7 +106,10 @@ $endif$
 </div>
 </header>
 $else$
-<header id="title-block-header">
+$-- In a website, Quarto adds a second `#title-block-header` and moves the title into it when the header has no `quarto-title-block` class. The class keeps one header.
+$-- Upstream: https://github.com/quarto-dev/quarto-cli/issues/13841
+$-- Remove when: the minimum Quarto version includes the fix.
+<header id="title-block-header" class="quarto-title-block">
 $if(title)$<h1 class="title">$title$</h1>$endif$
 $if(subtitle)$
 <p class="subtitle">$subtitle$</p>
