@@ -276,13 +276,27 @@
   }
 }
 
+// Check `breaks` on a discrete position scale: `auto`, `none`, or an array of
+// level names, as strings for the reason `check-limits` gives.
+#let _check-discrete-breaks(scope, breaks) = {
+  if breaks == auto or breaks == none { return }
+  let expected = "an array of level names as strings, `none`, or `auto`"
+  if type(breaks) != array or breaks.any(level => type(level) != str) {
+    fail-type(scope, "breaks", breaks, expected)
+  }
+}
+
 // Check an explicit `breaks` or `minor-breaks` array (or a bare break) on a
 // continuous scale, and `n-minor`. A break is a user argument, not a data cell,
 // so an unparsable break, or one outside the domain of the transform, fails as
 // a limit does.
 #let check-breaks(family, scale) = {
-  if scale.type != "continuous" { return }
   let scope = "scale-" + family
+  if scale.type == "discrete" {
+    _check-discrete-breaks(scope, scale.at("breaks", default: auto))
+    return
+  }
+  if scale.type != "continuous" { return }
   let transform = scale.at("transform", default: "identity")
   for key in ("breaks", "minor-breaks") {
     let breaks = scale.at(key, default: auto)

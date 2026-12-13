@@ -132,7 +132,7 @@ Compare the new render with the old render, element by element.
 | Two plots side by side, a shared title | `compose(defer(plot, ...), labels: labels(title:, subtitle:, caption:))` | `grid` of plots with `text(...)` titles |
 | Fill or stacked bars, stacked areas | `geom-col` or `geom-bar` with `position: "fill"` or `"stack"`; `geom-area` (stacks by default) | `geom-rect` or `place`/`rect` bars, Typst `fold` with `geom-ribbon` |
 | Axis ticks, labels, and gridlines | scale `breaks`, `labels`, `breaks-width`; theme `panel-grid-major-x`; `labels(x:)` | `geom-segment` grids, `geom-typst` tick labels |
-| Categories on rows | `scale-discrete` (`limits`, `labels`) | numeric rows with `scale-continuous(limits: (0.45, n + 0.55), breaks: ())` |
+| Categories on rows | `scale-discrete` (`limits`, `breaks`, `labels`) | numeric rows with `scale-continuous(limits: (0.45, n + 0.55), breaks: ())` |
 | A log axis | `scale-log10(breaks:)` | `log10(n)` computed in the data |
 | Quartiles, swarms, jitter | `geom-pointrange(stat: stat-summary(fun: "median-hilow"))`, `geom-beeswarm`, `position-jitter` | `geom-segment` quartiles, hand-placed points |
 | Number formats and summaries | `format-comma`, `format-percent`, `median`, `quantiles`, `pivot-wider` | your own `thousands`, `pct`, or a `.find` for each cell |

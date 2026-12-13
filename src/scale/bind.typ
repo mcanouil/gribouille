@@ -77,6 +77,7 @@
   "name",
   "limits",
   "oob",
+  "breaks",
   "labels",
   "expand",
   "missing-translate",

@@ -112,7 +112,7 @@
 ///
 /// \@param args Named arguments forwarded to the bound scale.
 ///
-/// \@named-keys name limits oob labels expand palette missing-value missing-translate
+/// \@named-keys name limits oob breaks labels expand palette missing-value missing-translate
 ///
 /// \@param name Axis or legend title, as a string or content; `none` (default)
 ///   falls back to the mapped column name.
@@ -126,9 +126,16 @@
 ///   (default) removes them; `"squish"` censors too, since clamping has no
 ///   meaning on levels.
 ///
+/// \@param breaks Array of level names that get a tick, a label, and a major
+///   gridline, as strings; `none` removes them all, and `auto` (default) keeps
+///   every level. Every level keeps its position, and the ticks follow the
+///   level order. A name that is not a level is ignored, and the missing level
+///   gets a tick only under `auto`. `x`/`y` only.
+///
 /// \@param labels Array of labels in level order, a function of the level
 ///   returning a string or content, or `auto` (default) to print the level
-///   itself. The entry at the position of the missing level relabels it, and
+///   itself. When `breaks` is set, the array follows the ticked levels
+///   instead. The entry at the position of the missing level relabels it, and
 ///   a function gets `none` for it.
 ///
 /// \@param missing-value Value that draws the missing level, which holds the rows
