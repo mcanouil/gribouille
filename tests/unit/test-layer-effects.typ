@@ -1,15 +1,16 @@
 // `with-shadow` and `with-halo` tag a layer record; `shadow-layer` builds the
-// offset copy that the panel draws under the layer, and `halo-paint` resolves
+// offset copy that the panel draws under the layer, and `layer-halo` resolves
 // the casing paint against the theme.
 
 #import "../../src/effects.typ": (
-  halo-paint, shadow-layer, with-halo, with-shadow,
+  layer-halo, shadow-layer, shadow-pass, with-halo, with-shadow,
 )
 #import "../../src/geom/col.typ": geom-col
 #import "../../src/geom/line.typ": geom-line
 #import "../../src/geom/text.typ": geom-text
 #import "../../src/geom/boxplot.typ": geom-boxplot
 #import "../../src/geom/point.typ": geom-point
+#import "../../src/utils/late-binding.typ": after-scale
 
 // The defaults: a soft dark shadow down and to the right.
 #let s = with-shadow(geom-col())
@@ -50,9 +51,9 @@
 // Halo defaults, and the paint against the theme.
 #let h = with-halo(geom-text())
 #assert.eq(h.halo, (colour: auto, width: 1pt))
-#assert.eq(halo-paint(h.halo, theme), white)
-#assert.eq(halo-paint((colour: navy, width: 1pt), theme), navy)
-#assert.eq(halo-paint(h.halo, (:)), white)
+#assert.eq(layer-halo(h, theme), (paint: white, width: 1pt))
+#assert.eq(layer-halo(with-halo(geom-text(), colour: navy), theme).paint, navy)
+#assert.eq(layer-halo(geom-text(), theme), none)
 
 // Only one of colour and fill set: the copy paints only that one, so a point
 // with a mapped colour casts a hollow shadow, like the point itself.
@@ -66,3 +67,13 @@
 #let disc = shadow-layer(with-shadow(geom-point(fill: red)), theme)
 #assert.eq(disc.params.colour, none)
 #assert.eq(disc.params.fill, black)
+
+// The shadow pass drops an `after-scale` paint, which would recolour the
+// pinned shadow paint, and keeps the rest of the mapping.
+#let tinted = (x: "x", y: "y", colour: "g", fill: after-scale(c => c))
+#let pass = shadow-pass(
+  with-shadow(geom-point()),
+  (theme: theme, resolve-mapping: _ => tinted),
+)
+#assert.eq((pass.ctx.resolve-mapping)(pass.layer), (x: "x", y: "y", colour: "g"))
+#assert.eq(pass.layer.params.fill, black)

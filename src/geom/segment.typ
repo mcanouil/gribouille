@@ -3,7 +3,7 @@
 #import "../position/apply.typ": assert-position
 #import "../utils/errors.typ": assert-alpha, assert-linetype
 #import "../deps.typ": cetz
-#import "../effects.typ": draw-casing, halo-paint
+#import "../effects.typ": draw-casing, layer-halo
 #import "../layer.typ": make-layer, split-aes-params
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../utils/arrow.typ": assert-arrow, draw-arrow-heads
@@ -163,8 +163,7 @@
 
   let theme-colour = resolve-geom-colour(resolve-geom-defaults(ctx.theme))
   let arrow-spec = layer.params.at("arrow", default: none)
-  let halo = layer.at("halo", default: none)
-  let halo-colour = if halo != none { halo-paint(halo, ctx.theme) }
+  let halo = layer-halo(layer, ctx.theme)
 
   for row in data {
     let x0 = row.at(x-col, default: none)
@@ -192,9 +191,7 @@
       row,
       0.8pt,
     )
-    if halo != none {
-      draw-casing(pts, halo, halo-colour, thickness)
-    }
+    draw-casing(pts, halo, thickness)
     cetz.draw.line(
       ..pts,
       stroke: (

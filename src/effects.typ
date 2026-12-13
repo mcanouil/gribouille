@@ -1,12 +1,15 @@
 ///! Layer effects: a drop shadow under any layer, and a halo under lines and text.
 ///!
 ///! \@with-shadow and \@with-halo tag a layer record. The panel draw reads the
-///! `shadow` tag through `shadow-layer`, and the line and text geoms read the
-///! `halo` tag through `halo-paint`.
+///! `shadow` tag through `shadow-pass`, and the line and text geoms read the
+///! `halo` tag through `layer-halo`.
 
 #import "deps.typ": cetz
-#import "utils/errors.typ": assert-alpha, assert-paint, fail, fail-type
-#import "theme/defaults.typ": resolve-colour
+#import "utils/errors.typ": (
+  assert-alpha, assert-nonnegative-length, assert-paint, fail, fail-type,
+)
+#import "theme/theme.typ": resolve-geom-defaults
+#import "utils/late-binding.typ": is-after-scale
 #import "utils/aes-pair.typ": aes-set
 
 #let HALO-GEOMS = ("line", "path", "step", "segment", "text")
@@ -147,10 +150,7 @@
 #let with-halo(layers, colour: auto, width: 1pt) = {
   let scope = "with-halo"
   if colour != auto { assert-paint(scope, "colour", colour) }
-  _assert-offset(scope, "width", width)
-  if width < 0pt {
-    fail(scope, "width must not be negative; got " + repr(width))
-  }
+  assert-nonnegative-length(scope, "width", width)
   let check(layer) = {
     if layer.name not in HALO-GEOMS {
       fail(
@@ -180,9 +180,9 @@
 ///   shadow opacity, and no shadow or halo tag.
 #let shadow-layer(layer, theme, mapping: none) = {
   let shadow = layer.shadow
-  let paint = if shadow.colour == auto { resolve-colour(theme, "ink") } else {
-    shadow.colour
-  }
+  let paint = if shadow.colour == auto {
+    resolve-geom-defaults(theme).ink
+  } else { shadow.colour }
   let colour-set = aes-set(layer, mapping, "colour")
   let fill-set = aes-set(layer, mapping, "fill")
   let params = layer.params
@@ -205,36 +205,62 @@
   layer
 }
 
-/// The paint of a halo.
+/// The layer and the draw context of the shadow pass of a layer.
 ///
 /// \@internal
-/// \@param halo The `halo` tag of a layer, set by \@with-halo.
+/// \@param layer Layer record tagged by \@with-shadow.
+///
+/// \@param ctx The draw context of the panel.
+///
+/// \@returns Dict with the shadow `layer` and its `ctx`. The context resolves
+///   the mapping without any `after-scale` paint, which would recolour the
+///   pinned shadow paint.
+#let shadow-pass(layer, ctx) = {
+  let mapping = (ctx.resolve-mapping)(layer)
+  let shadow = shadow-layer(layer, ctx.theme, mapping: mapping)
+  if mapping != none {
+    for key in ("colour", "fill") {
+      if is-after-scale(mapping.at(key, default: none)) { mapping.remove(key) }
+    }
+  }
+  ctx.resolve-mapping = _ => mapping
+  (layer: shadow, ctx: ctx)
+}
+
+/// The resolved halo of a layer.
+///
+/// \@internal
+/// \@param layer Layer record, tagged or not by \@with-halo.
 ///
 /// \@param theme Resolved theme, read for the `paper` fallback paint.
 ///
-/// \@returns The halo paint.
-#let halo-paint(halo, theme) = {
-  if halo.colour != auto { return halo.colour }
-  let paper = theme.at("paper", default: none)
-  if paper == none { white } else { paper }
+/// \@returns `none` for a layer without a halo, else a dict with the halo
+///   `paint` and `width`.
+#let layer-halo(layer, theme) = {
+  let halo = layer.at("halo", default: none)
+  if halo == none { return none }
+  let paint = if halo.colour == auto {
+    resolve-geom-defaults(theme).paper
+  } else { halo.colour }
+  (paint: paint, width: halo.width)
 }
 
 /// Draw the casing of a line: the line in the halo paint, wider by the halo
-/// width on each side, with round caps and joins.
+/// width on each side, with round caps and joins. Draws nothing without a
+/// halo.
 ///
 /// \@internal
 /// \@param pts Canvas points of the line.
 ///
-/// \@param halo The `halo` tag of the layer.
-///
-/// \@param paint The halo paint, from `halo-paint`.
+/// \@param halo The resolved halo, from `layer-halo`, or `none`.
 ///
 /// \@param thickness Thickness of the line the casing sits under.
-#let draw-casing(pts, halo, paint, thickness) = {
+#let draw-casing(pts, halo, thickness) = {
+  if halo == none { return }
   cetz.draw.line(
     ..pts,
     stroke: (
-      paint: paint,
+      paint: halo.paint,
       thickness: thickness + 2 * halo.width,
       cap: "round",
       join: "round",

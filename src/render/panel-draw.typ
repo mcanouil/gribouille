@@ -24,8 +24,7 @@
 )
 
 #import "../geom/registry.typ": GEOMS
-#import "../effects.typ": shadow-layer
-#import "../utils/late-binding.typ": is-after-scale
+#import "../effects.typ": shadow-pass
 
 #let _draw-axis-and-layers(
   prepared,
@@ -243,34 +242,16 @@
   // bounds; only the `hide(rect ...)` does. Each subset canvas is therefore
   // exactly panel-sized with its origin at the south-west corner, so the
   // clipped and unclipped passes overlay in perfect register.
-  // An `after-scale` paint would recolour the pinned shadow paint, so the
-  // shadow copy drops it.
-  let shadow-ctx = inner-ctx
-  shadow-ctx.resolve-mapping = layer => {
-    let m = (inner-ctx.resolve-mapping)(layer)
-    if m == none { return m }
-    for key in ("colour", "fill") {
-      if is-after-scale(m.at(key, default: none)) { m.remove(key) }
-    }
-    m
-  }
   let _draw-subset = subset => cetz.canvas({
     import cetz.draw: floating, group, hide, rect, translate
     hide(rect((0, 0), (panel-w, panel-h)), bounds: true)
     for layer in subset {
       let draw = GEOMS.at(layer.name).draw
-      let shadow = layer.at("shadow", default: none)
-      if shadow != none {
+      if layer.at("shadow", default: none) != none {
+        let pass = shadow-pass(layer, inner-ctx)
         floating(group({
-          translate((shadow.dx / 1cm, -shadow.dy / 1cm))
-          draw(
-            shadow-layer(
-              layer,
-              theme,
-              mapping: (inner-ctx.resolve-mapping)(layer),
-            ),
-            shadow-ctx,
-          )
+          translate((layer.shadow.dx / 1cm, -layer.shadow.dy / 1cm))
+          draw(pass.layer, pass.ctx)
         }))
       }
       floating({ draw(layer, inner-ctx) })
