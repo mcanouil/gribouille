@@ -306,6 +306,140 @@
   }
 }
 
+/// Format a numeric break as a size in bytes, with an automatic unit.
+///
+/// Picks the largest unit that keeps the number at or above one, so
+/// `1536` reads `1.5 kB`. The default `"si"` base divides by 1000 (kB, MB,
+/// GB); `"binary"` divides by 1024 (KiB, MiB, GiB). The counterpart of
+/// `scales::label_bytes()`.
+///
+/// \@category Helpers
+/// \@subcategory Formatters
+/// \@stability stable
+///
+/// \@param base `"si"` for powers of 1000 or `"binary"` for powers of 1024.
+///
+/// \@param digits Decimal digits to keep before trailing zeros are dropped.
+///
+/// \@param decimal-mark Decimal separator.
+///
+/// \@param space String between the number and the unit.
+///
+/// \@returns A closure `value => string`.
+///
+/// \@examples Label a y axis of file sizes in binary units.
+/// ```
+/// //| alt: "Scatter chart of four file sizes with y-axis tick labels written in binary byte units such as KiB and MiB via format-bytes."
+/// #plot(
+///   data: ((x: 1, y: 2048), (x: 2, y: 524288), (x: 3, y: 3145728), (x: 4, y: 5242880)),
+///   mapping: aes(x: "x", y: "y"),
+///   layers: (geom-point(size: 3pt),),
+///   scales: scales(y: scale-continuous(labels: format-bytes(base: "binary"))),
+///   width: 10cm,
+///   height: 6cm,
+/// )
+/// ```
+///
+/// \@see \@format-number, \@format-comma
+#let format-bytes(base: "si", digits: 1, decimal-mark: ".", space: " ") = {
+  check(
+    base in ("si", "binary"),
+    "format-bytes",
+    "base must be \"si\" or \"binary\"; got " + repr(base),
+  )
+  _check-digits("format-bytes", digits, allow-auto: false)
+  _check-string("format-bytes", "decimal-mark", decimal-mark)
+  _check-string("format-bytes", "space", space)
+  let step = if base == "si" { 1000 } else { 1024 }
+  let units = if base == "si" {
+    ("B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB")
+  } else {
+    ("B", "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "ZiB", "YiB")
+  }
+  value => {
+    if value == none { return none }
+    let v = _numeric(value)
+    if v == none { return str(value) }
+    let abs-v = calc.abs(v)
+    let i = 0
+    while abs-v >= step and i < units.len() - 1 {
+      abs-v = abs-v / step
+      v = v / step
+      i += 1
+    }
+    // Rounding can carry a value up to the next unit (999.96 kB to 1000 kB).
+    if calc.round(calc.abs(v), digits: digits) >= step and i < units.len() - 1 {
+      v = v / step
+      i += 1
+    }
+    let n = _format-number-impl(
+      v,
+      big-mark: "",
+      decimal-mark: decimal-mark,
+      digits: digits,
+    )
+    // Fixed digits would read "1.0 kB"; trim zeros so a whole size is plain.
+    if decimal-mark in n {
+      n = n.trim("0", at: end).trim(decimal-mark, at: end)
+    }
+    n + space + units.at(i)
+  }
+}
+
+/// Format a numeric break as a p-value.
+///
+/// Values below `10^-digits` read `<0.001` and values above `1 - 10^-digits`
+/// read `>0.999`, for the default three digits. Other values keep `digits`
+/// decimals. The counterpart of `scales::label_pvalue()`.
+///
+/// \@category Helpers
+/// \@subcategory Formatters
+/// \@stability stable
+///
+/// \@param digits Decimal digits to keep; sets the `<` and `>` thresholds.
+///
+/// \@param decimal-mark Decimal separator.
+///
+/// \@param add-p If `true`, write `p = 0.012` and `p < 0.001` instead of the bare number.
+///
+/// \@returns A closure `value => string`.
+///
+/// \@examples Label an axis of p-values with the `<0.001` convention.
+/// ```
+/// //| alt: "Scatter chart of four p-values with y-axis tick labels written with the less-than convention for very small values via format-pvalue."
+/// #plot(
+///   data: ((x: 1, y: 0.0001), (x: 2, y: 0.004), (x: 3, y: 0.03), (x: 4, y: 0.2)),
+///   mapping: aes(x: "x", y: "y"),
+///   layers: (geom-point(size: 3pt),),
+///   scales: scales(y: scale-continuous(labels: format-pvalue())),
+///   width: 10cm,
+///   height: 6cm,
+/// )
+/// ```
+///
+/// \@see \@format-number, \@format-percent
+#let format-pvalue(digits: 3, decimal-mark: ".", add-p: false) = {
+  _check-digits("format-pvalue", digits, allow-auto: false)
+  check(digits >= 1, "format-pvalue", "digits must be at least 1; got " + repr(digits))
+  _check-string("format-pvalue", "decimal-mark", decimal-mark)
+  if type(add-p) != bool { fail-type("format-pvalue", "add-p", add-p, "a boolean") }
+  let floor-v = calc.pow(10.0, -digits)
+  let num(x) = _format-number-impl(x, big-mark: "", decimal-mark: decimal-mark, digits: digits)
+  value => {
+    if value == none { return none }
+    let v = _numeric(value)
+    if v == none { return str(value) }
+    let (op, body) = if v < floor-v {
+      ("<", num(floor-v))
+    } else if v > 1 - floor-v {
+      (">", num(1 - floor-v))
+    } else {
+      ("=", num(v))
+    }
+    if add-p { "p " + op + " " + body } else if op == "=" { body } else { op + body }
+  }
+}
+
 /// Format a numeric break in scientific notation as Typst math.
 ///
 /// Returns a `typst()`-tagged string so the render path evaluates the
