@@ -3,6 +3,7 @@
 // (path: input order; line: sort by x; step: sort + stair).
 
 #import "../deps.typ": cetz
+#import "../effects.typ": draw-casing, halo-paint
 #import "../utils/aes-resolve.typ": resolve-channel
 #import "../utils/arrow.typ": draw-arrow-heads
 #import "../utils/level-resolve.typ": discrete-index
@@ -87,6 +88,8 @@
   // One head per group, at the ends of the whole path rather than each join.
   let arrow-spec = params.at("arrow", default: none)
   let dodge = dodge-geometry(ctx, layer)
+  let halo = layer.at("halo", default: none)
+  let halo-colour = if halo != none { halo-paint(halo, ctx.theme) }
 
   for g in partition-by-group(data, mapping, trained: ctx.trained) {
     let rows = g.data
@@ -118,6 +121,9 @@
       leader,
       0.8pt,
     )
+    if halo != none {
+      draw-casing(pts, halo, halo-colour, thickness)
+    }
     cetz.draw.line(
       ..pts,
       stroke: (paint: final-colour, thickness: thickness, dash: dash),
