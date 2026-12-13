@@ -26,6 +26,18 @@
   if type(layers) != array {
     fail-type("plot", "layers", layers, "an array of geom layers")
   }
+  for entry in layers {
+    if type(entry) == array {
+      fail(
+        "plot",
+        "a layers entry is an array of layers",
+        hint: "Spread it into `layers:` with `..`.",
+      )
+    }
+    if type(entry) != dictionary or entry.at("kind", default: none) != "layer" {
+      fail-type("plot", "layers entry", entry, "a geom layer")
+    }
+  }
   for (name, value) in (("width", width), ("height", height)) {
     if value != auto and type(value) != length {
       fail-type("plot", name, value, "a length or `auto`")

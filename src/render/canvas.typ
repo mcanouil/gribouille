@@ -276,17 +276,31 @@
   free-y,
 ) = {
   if not (free-x or free-y) { return () }
-  let n-layers = panels.at(0).layers.len()
   // Concatenate layer `li`'s data across a set of panel indices, preserving
   // layer order so `train` folds the group exactly like a single panel would.
+  // `at-panel` can leave a layer out of some panels, so layers pair on their
+  // `spec.layers` index, and a layer absent from the whole group is skipped.
+  let n-layers = panels.fold(0, (n, p) => p.layers.fold(
+    n,
+    (m, layer) => calc.max(m, layer._layer-index + 1),
+  ))
   let union-layers = idxs => {
-    range(n-layers).map(li => {
-      let merged = panels.at(idxs.at(0)).layers.at(li)
+    let out = ()
+    for li in range(n-layers) {
+      let merged = none
       let data = ()
-      for pi in idxs { data += panels.at(pi).layers.at(li).data }
+      for pi in idxs {
+        for layer in panels.at(pi).layers {
+          if layer._layer-index != li { continue }
+          if merged == none { merged = layer }
+          data += layer.data
+        }
+      }
+      if merged == none { continue }
       merged.data = data
-      merged
-    })
+      out.push(merged)
+    }
+    out
   }
   // Same positional pipeline as `_train-panels`, run once per group.
   let train-group = group-layers => _train-positional(
