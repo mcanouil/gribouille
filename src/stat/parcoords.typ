@@ -21,7 +21,9 @@
   let mean = values.sum() / n
   let sd = if n > 1 {
     calc.sqrt(values.map(v => calc.pow(v - mean, 2)).sum() / (n - 1))
-  } else { 0 }
+  } else {
+    0
+  }
   (mean: mean, sd: sd, lo: calc.min(..values), hi: calc.max(..values))
 }
 
@@ -134,7 +136,11 @@
   let out = ()
   // One partition per colour or group value reaches `apply`, so the partition
   // key keeps the row numbers of different partitions apart.
-  let prefix = if data.len() > 0 { group-key(data.first(), mapping) } else { "" }
+  let prefix = if data.len() > 0 {
+    group-key(data.first(), mapping)
+  } else {
+    ""
+  }
   for (i, row) in data.enumerate() {
     let id = prefix + ":" + str(i)
     for v in vars {

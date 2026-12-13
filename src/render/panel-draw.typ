@@ -24,6 +24,7 @@
 )
 
 #import "../geom/registry.typ": GEOMS
+#import "../effects.typ": shadow-pass
 
 #let _draw-axis-and-layers(
   prepared,
@@ -242,10 +243,18 @@
   // exactly panel-sized with its origin at the south-west corner, so the
   // clipped and unclipped passes overlay in perfect register.
   let _draw-subset = subset => cetz.canvas({
-    import cetz.draw: floating, hide, rect
+    import cetz.draw: floating, group, hide, rect, translate
     hide(rect((0, 0), (panel-w, panel-h)), bounds: true)
     for layer in subset {
-      floating({ (GEOMS.at(layer.name).draw)(layer, inner-ctx) })
+      let draw = GEOMS.at(layer.name).draw
+      if layer.at("shadow", default: none) != none {
+        let pass = shadow-pass(layer, inner-ctx)
+        floating(group({
+          translate((layer.shadow.dx / 1cm, -layer.shadow.dy / 1cm))
+          draw(pass.layer, pass.ctx)
+        }))
+      }
+      floating({ draw(layer, inner-ctx) })
     }
   })
   // `annotate(clip: false)` opts a layer out of the panel clip; render it in a

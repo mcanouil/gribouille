@@ -6,6 +6,7 @@
 #import "../position/apply.typ": assert-position
 #import "../utils/errors.typ": assert-alpha, assert-anchor, assert-paint
 #import "../deps.typ": cetz
+#import "../effects.typ": layer-halo
 #import "../layer.typ": make-layer, split-aes-params
 #import "../utils/arrow.typ": assert-arrow
 #import "../utils/aes-resolve.typ": resolve-channel
@@ -224,6 +225,7 @@
     .at("typst-marks", default: (:))
     .at("label", default: false)
   let state = prepare-draw(layer, ctx, mapping, data, theme-colour)
+  let halo = layer-halo(layer, ctx.theme)
 
   for (idx, row) in data.enumerate() {
     let centre = row-centre(state, ctx, mapping, idx, row)
@@ -252,11 +254,20 @@
     if state.segment-on {
       draw-segment(idx, state.placements.at(idx), state.aabbs, state.seg-cfg)
     }
-    cetz.draw.content(
+    let place(body) = cetz.draw.content(
       centre,
-      text(size: text-size, fill: colour, ..font-args)[#label],
+      body,
       anchor: layer.params.anchor,
       angle: layer.params.angle,
     )
+    let glyphs(..paint) = text(size: text-size, ..paint, ..font-args)[#label]
+    if halo != none {
+      place(glyphs(fill: halo.paint, stroke: (
+        paint: halo.paint,
+        thickness: 2 * halo.width,
+        join: "round",
+      )))
+    }
+    place(glyphs(fill: colour))
   }
 }

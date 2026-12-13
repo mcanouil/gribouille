@@ -30,6 +30,7 @@
 
 // Geoms.
 #import "src/annotate.typ": annotate
+#import "src/effects.typ": with-halo, with-shadow
 #import "src/geom/point.typ": geom-point
 #import "src/geom/line.typ": geom-line
 #import "src/geom/path.typ": geom-path

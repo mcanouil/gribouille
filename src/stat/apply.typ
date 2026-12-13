@@ -277,7 +277,9 @@
 // stat. A `stat-*()` dict carries its own name and params instead.
 #let resolve-stat-spec(stat-spec, geom-params) = {
   let is-str = type(stat-spec) == str
-  let name = if is-str { stat-spec } else {
+  let name = if is-str {
+    stat-spec
+  } else {
     stat-spec.at("name", default: "identity")
   }
   _check-stat-name(name)
