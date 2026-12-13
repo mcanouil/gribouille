@@ -173,6 +173,18 @@ $crayon-mint-dk:     #9CDCC0;
   --atelier-sidebar-control-border: var(--atelier-control-border);
 }
 
+// With `atelier-chrome: dark`, atelier shows the dark logo in the sidebar as
+// well. This sidebar follows the page, so the logo follows the colour scheme.
+@include media-breakpoint-up(lg) {
+  html body.quarto-light #quarto-sidebar img.sidebar-logo.dark-content {
+    display: none !important;
+  }
+
+  html body.quarto-light #quarto-sidebar img.sidebar-logo.light-content {
+    display: inline !important;
+  }
+}
+
 // --- Paper. ---------------------------------------------------------------
 // Atelier paints the page from the brand; the grain texture sits on top.
 body {
