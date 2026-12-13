@@ -19,7 +19,8 @@
 
 /// Run-length statistic: one rect row per run of equal values.
 ///
-/// Consumes `x` and `label`. Rows are sorted by `x`, and consecutive rows
+/// Consumes `x` and `label`. `x` must be numeric or a date: a row with a
+/// categorical `x` is dropped. Rows are sorted by `x`, and consecutive rows
 /// with the same `label` value form a run. Each output row holds the run's
 /// extent in `xmin` and `xmax`, the full panel height in `ymin` and `ymax`,
 /// the run's value in `_value`, its number of rows in `_length`, and a
