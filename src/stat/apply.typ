@@ -32,6 +32,7 @@
 #import "connect.typ" as connect-stat
 #import "align.typ" as align-stat
 #import "difference.typ" as difference-stat
+#import "parcoords.typ" as parcoords-stat
 #import "waffle.typ" as waffle-stat
 #import "../utils/bin.typ": panel-bin-grid
 #import "../utils/bin-2d.typ": panel-bin-grid-2d
@@ -214,6 +215,16 @@
     apply: difference-stat.apply,
     reads: ("x", "ymin", "ymax"),
     ctor: difference-stat.stat-difference,
+  ),
+  parcoords: (
+    apply: parcoords-stat.apply,
+    reads: (),
+    ctor: parcoords-stat.stat-parcoords,
+    setup: (data, mapping, params) => parcoords-stat.setup(
+      data,
+      mapping,
+      params: params,
+    ),
   ),
   waffle: (
     apply: waffle-stat.apply,

@@ -8,6 +8,7 @@
 
 ### Changes
 
+- feat: `stat-parcoords()` draws one path per row across the columns in `vars`, rescaled with `scale:` (`"uniminmax"`, `"std"` or `"none"`), for `geom-path()` and parallel-coordinates plots. (#431)
 - feat: A `-float.inf` or `float.inf` position sits on the matching panel edge, on a continuous axis, a log10 or sqrt one included, or on a discrete axis. It does not train the scale, and `limits` do not drop it. (#427)
 
 ## 0.10.0 (2026-12-05)
