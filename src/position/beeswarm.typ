@@ -10,7 +10,7 @@
 #import "../utils/errors.typ": assert-number, fail, fail-enum
 #import "../utils/bucket.typ": bucket-dict
 #import "../utils/types.typ": parse-number
-#import "../utils/kde.typ": bw-nrd0
+#import "../utils/kde.typ": bw-nrd0, kde-1d, width-denominator
 
 #let _SCALE-MODES = ("width", "area", "count")
 
@@ -19,7 +19,7 @@
 /// For every bucket of rows sharing a swarm-axis value (x by default), each
 /// point is offset along that axis by `width × (2·v − 1) × d`, where `v` walks the van der Corput
 /// base-2 sequence in value order and `d` is the point's Gaussian kernel density
-/// estimate normalised to the bucket's peak. Dense regions spread wide,
+/// estimate divided by a peak that `scale` sets: the bucket's own peak by default, or a peak shared across buckets. Dense regions spread wide,
 /// sparse tails stay close to the spine, and the result is a violin-shaped
 /// swarm.
 ///
@@ -328,13 +328,17 @@
 
   // Gaussian kernel density at each point of a bucket of two or more rows.
   // A bucket of one row has no density and stays on its slot.
+  // Across buckets, the peak is the one of the violin: the maximum of the
+  // density grid of stat-ydensity, so the widest point cannot pass its outline.
   let fixed-bw = params.at("bw", default: auto)
+  let scale-mode = params.at("scale", default: "width")
   let estimates = buckets
     .values()
     .filter(bucket => bucket.len() >= 2)
     .map(bucket => {
       let ys = bucket.map(e => e.y)
       let bw = if fixed-bw == auto { bw-nrd0(ys) } else { fixed-bw } * adjust
+      let norm = 1 / (bw * calc.sqrt(2 * calc.pi))
       let densities = ys.map(y => (
         ys
           .map(v => {
@@ -342,16 +346,25 @@
             calc.exp(-0.5 * z * z)
           })
           .sum()
-          / (ys.len() * bw)
+          * norm
+          / ys.len()
       ))
-      (bucket: bucket, densities: densities, peak: calc.max(..densities))
+      let peak = calc.max(..densities)
+      if scale-mode != "width" {
+        let grid = kde-1d(
+          ys.map(y => (x: y, w: 1)),
+          bw: bw,
+          trim: true,
+        )
+        peak = calc.max(peak, ..grid.rows.map(r => r.density))
+      }
+      (
+        bucket: bucket,
+        densities: densities,
+        peak: peak,
+        n-obs: bucket.len(),
+      )
     })
-  let scale-mode = params.at("scale", default: "width")
-  let denominator(est) = if scale-mode == "area" {
-    calc.max(..estimates.map(e => e.peak))
-  } else if scale-mode == "count" {
-    calc.max(..estimates.map(e => e.peak * e.bucket.len())) / est.bucket.len()
-  } else { est.peak }
 
   let offsets = (:)
   for bucket in buckets.values().filter(bucket => bucket.len() < 2) {
@@ -359,7 +372,7 @@
   }
   for est in estimates {
     let bucket = est.bucket
-    let denom = denominator(est)
+    let denom = width-denominator(scale-mode, est, estimates)
     // Rank in y order (stable: ties keep input order) drives the van der
     // Corput walk so neighbouring values land on opposite sides.
     let by-y = range(bucket.len()).sorted(key: j => bucket.at(j).y)

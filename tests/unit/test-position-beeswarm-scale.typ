@@ -2,6 +2,7 @@
 
 #import "../../src/position/apply.typ": apply-position
 #import "../../src/position/beeswarm.typ": position-beeswarm
+#import "../../src/utils/kde.typ": bw-nrd0, kde-1d
 
 #let close(a, b, tol: 1e-9) = calc.abs(a - b) < tol
 
@@ -28,13 +29,15 @@
 #let by-width = run()
 #assert.eq(by-width, run(scale: "width"))
 
-// `scale: "area"`: the stretched bucket is half as wide, the first is unchanged.
+// `scale: "area"`: the grid peak is never below the peak at the points, so no
+// offset grows. The stretched bucket has half the peak, so it is half as wide
+// as the first, row for row.
 #let by-area = run(scale: "area")
 #let w = offsets(by-width)
 #let a = offsets(by-area)
 #for i in range(8) {
-  assert(close(a.at(i), w.at(i)))
-  assert(close(a.at(i + 8), w.at(i + 8) / 2))
+  assert(calc.abs(a.at(i)) <= calc.abs(w.at(i)) + 1e-12)
+  assert(close(a.at(i + 8), a.at(i) / 2))
 }
 
 // `scale: "count"` with equal counts matches `"area"`.
@@ -56,3 +59,35 @@
 ).data
 #assert.eq(single.last().x, 3)
 #for i in range(16) { assert(close(single.at(i).x, by-area.at(i).x)) }
+
+// Under `"area"` the peak is the one `stat-ydensity` uses: the maximum of its
+// density grid, which sits above the density at any observation when the
+// observations are far apart.
+// Offsets are `width × (2·v − 1) × density / grid peak`, with `v` the van der
+// Corput value of the rank in y order: 0.5, 0.25, 0.75, 0.125 for the rows at
+// y = 0, 0.1, 2, 2.1.
+#let sparse = ((0.0, 0.5), (2.0, 0.75), (0.1, 0.25), (2.1, 0.125))
+#let sparse-ys = sparse.map(p => p.first())
+#let sparse-bw = bw-nrd0(sparse-ys)
+#let norm = 1 / (sparse-bw * calc.sqrt(2 * calc.pi))
+#let density-at(y) = (
+  sparse-ys
+    .map(v => calc.exp(-0.5 * calc.pow((y - v) / sparse-bw, 2)))
+    .sum()
+    * norm
+    / sparse-ys.len()
+)
+#let grid-peak = calc.max(..kde-1d(
+  sparse-ys.map(y => (x: y, w: 1)),
+  trim: true,
+).rows.map(r => r.density))
+#assert(grid-peak > calc.max(..sparse-ys.map(density-at)))
+#let sparse-rows = apply-position(
+  "beeswarm",
+  sparse-ys.map(y => (x: 1, y: y)),
+  (x: "x", y: "y"),
+  params: position-beeswarm(scale: "area", width: 1).params,
+).data
+#for (i, (y, v)) in sparse.enumerate() {
+  assert(close(sparse-rows.at(i).x - 1, (2 * v - 1) * density-at(y) / grid-peak))
+}
