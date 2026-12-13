@@ -125,6 +125,7 @@
   let summaries = params.at("summaries", default: (:))
   let out = ()
   for (i, row) in data.enumerate() {
+    let id = str(i)
     for v in vars {
       let cell = parse-number(row.at(v, default: none))
       if cell == none { continue }
@@ -133,7 +134,7 @@
           + (
             x: v,
             y: _rescale(cell, summaries.at(v), method),
-            group: str(i),
+            group: id,
           ),
       )
     }
