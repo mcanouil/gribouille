@@ -58,3 +58,20 @@
 #assert.eq(apply-stat("rle", d, (x: "x"), params()).data, ())
 
 #assert.eq(stat-rle().params, (align: "center", keep: auto))
+
+// --- contract ----------------------------------------------------------------
+#import "../../src/stat/info.typ": stat-info, stat-names
+#assert.eq(
+  stat-info("rle").outputs,
+  ("x", "xmin", "xmax", "ymin", "ymax", "group", "_value", "_length"),
+)
+#assert("rle" in stat-names())
+// The output mapping names the `x` column the rows carry, whatever the input
+// column was called.
+#let renamed = apply-stat(
+  "rle",
+  ((t: 1, v: 1), (t: 2, v: 2)),
+  (x: "t", label: "v"),
+  params(),
+)
+#assert.eq(renamed.mapping.x, "x")

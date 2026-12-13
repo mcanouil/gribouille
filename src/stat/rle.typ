@@ -44,7 +44,8 @@
 ///   where a condition holds.
 ///
 /// \@returns Statistic object with `name: "rle"`, consumed by geom layers
-///   (usually \@geom-rect).
+///   (usually \@geom-rect). A layer that draws only these rects trains no
+///   `y` axis, so pair it with a layer that maps `y`.
 ///
 /// \@examples Shade the stretches of a series that stay above a threshold.
 /// ```
@@ -106,6 +107,7 @@
   let new-mapping = stat-output-mapping(
     mapping,
     (
+      x: "x",
       xmin: "xmin",
       xmax: "xmax",
       ymin: "ymin",
