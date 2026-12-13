@@ -16,6 +16,7 @@
 - feat: `geom-sina()` spreads points inside the silhouette of a violin, and `position-beeswarm(scale:, bw:)` sets how the spread compares across groups. (#429)
 - feat: `at-panel()` draws a layer only in the facet panels that a dictionary of facet values, or a function, selects. Free scales fit only what the panels draw. (#428)
 - feat: A `-float.inf` or `float.inf` position sits on the matching panel edge, on a continuous axis, a log10 or sqrt one included, or on a discrete axis. It does not train the scale, and `limits` do not drop it. (#427)
+- feat: `nanoplot(coord: coord-flip())` draws horizontal marks in a keisen column: the column domain applies to the y scale, so a stacked bar or a strip over one category shares the axis below the cells. (299e4e68)
 
 ## 0.10.0 (2026-12-05)
 

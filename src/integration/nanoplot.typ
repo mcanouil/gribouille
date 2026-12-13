@@ -17,8 +17,7 @@
 #import "../scale/secondary.typ": dup-axis
 #import "../theme/void.typ": theme-void
 #import "../theme/theme.typ": (
-  _normalise-margin, _text-style, _theme-size-pt, _tick-length,
-  resolve-element,
+  _normalise-margin, _text-style, _theme-size-pt, _tick-length, resolve-element,
 )
 #import "../theme/elements.typ": (
   element-blank, element-rect, element-text, margin,
@@ -58,16 +57,46 @@
     ))
 }
 
-// The x scale the cells and the axis share: the user's scale, expansion
-// included.
-#let _x-scale(scales) = scales.at("x", default: _continuous-scale("x"))
+// Whether the coord of the cells turns x and y round, so the column runs along
+// the y scale of the plot.
+#let _is-flipped(coord) = coord != none and coord.at("flipped", default: false)
+
+// The aesthetic whose scale the column domain applies to.
+#let _value-aes(coord) = if _is-flipped(coord) { "y" } else { "x" }
+
+// The scale the cells and the axis share: the user's scale of the value
+// aesthetic, expansion included.
+#let _x-scale(scales, key: "x") = scales.at(
+  key,
+  default: _continuous-scale(key),
+)
+
+// The scales of a cell. A flipped coord has no limits of its own, so the domain
+// is set as the limits of the y scale.
+#let _cell-scales(scales, coord, domain) = {
+  let key = _value-aes(coord)
+  let value = _x-scale(scales, key: key)
+  if key == "y" and domain != none {
+    value.insert("limits", (domain.first(), domain.last()))
+  }
+  scales + ((key): value)
+}
 
 // The coordinate system the cells and the axis share. The column domain is set
 // as `x-limits` and not as scale limits, because a geom that draws whole marks
 // widens a scale past its limits, and each cell would then widen its own scale.
-#let _coord(domain) = if domain == none { none } else {
+#let _coord(domain, coord: none) = if _is-flipped(coord) {
+  coord
+} else if (
+  domain == none
+) {
+  none
+} else {
   coord-cartesian(x-limits: (domain.first(), domain.last()))
 }
+
+// The coord of the axis: the value scale is drawn as x, so it is never flipped.
+#let _axis-coord(domain) = _coord(domain)
 
 // The axis is drawn on a canvas `pad` wider on each side, with `pad` added to
 // the expansion, so its data area is the cells' data area moved right by `pad`.
@@ -89,7 +118,9 @@
       breaks: x.at("breaks", default: auto),
       labels: x.at("labels", default: auto),
     )
-  } else { none })
+  } else {
+    none
+  })
   x
 }
 
@@ -129,7 +160,11 @@
     let numeric = type(value) in (int, float)
     let label = if labels != auto {
       labels(value)
-    } else if numeric { format-break(value) } else { value }
+    } else if numeric {
+      format-break(value)
+    } else {
+      value
+    }
     if not numeric or label == none { return label }
     let at = (
       inset.left + add-lo + unit * (mult-lo * span + value - domain.first())
@@ -166,7 +201,9 @@
   value * width
 } else if type(value) == relative {
   value.ratio * width + value.length
-} else { value }
+} else {
+  value
+}
 
 // The axis theme: the cell theme with no panel, nothing on the other side, and
 // labels on the asked side even when the theme hides them, as theme-void does.
@@ -255,6 +292,10 @@
 ///   The x scale gets the column domain as its `limits`.
 ///   It must be continuous, because the column domain is numeric.
 ///
+/// \@param coord Coordinate system of the cells, \@coord-cartesian (the default when `none`) or \@coord-flip.
+///   Under \@coord-flip the column runs along the y scale of the cells: `domain-field` names the field mapped to y, the domain is the limits of the y scale, and `scales.y` must be continuous.
+///   The axis draws that scale along the column.
+///
 /// \@param theme Theme for the cells and the axis; `none` (default) uses \@theme-void.
 ///
 /// \@param domain-field Name of the record field that holds the x values, as a string.
@@ -316,6 +357,7 @@
   mapping: none,
   layers: (),
   scales: (:),
+  coord: none,
   theme: none,
   domain-field: none,
   axis: true,
@@ -339,14 +381,33 @@
       hint: "Build it with scales(x: scale-continuous(...)).",
     )
   }
-  let x-type = scales.at("x", default: (:)).at("type", default: "continuous")
-  if x-type != "continuous" {
+  if (
+    coord != none
+      and (
+        type(coord) != dictionary
+          or coord.at("name", default: none) not in ("cartesian", "flip")
+      )
+  ) {
     fail-type(
       "nanoplot",
-      "scales.x",
-      x-type,
+      "coord",
+      coord,
+      "none, coord-cartesian() or coord-flip()",
+    )
+  }
+  let value-aes = _value-aes(coord)
+  let value-type = scales
+    .at(value-aes, default: (:))
+    .at("type", default: "continuous")
+  if value-type != "continuous" {
+    fail-type(
+      "nanoplot",
+      "scales." + value-aes,
+      value-type,
       "a continuous scale",
-      hint: "The column domain is numeric. Use scale-continuous() for x.",
+      hint: "The column domain is numeric. Use scale-continuous() for "
+        + value-aes
+        + ".",
     )
   }
   if type(axis) != bool {
@@ -378,8 +439,8 @@
     data: value,
     mapping: mapping,
     layers: layers,
-    scales: scales + (x: _x-scale(scales)),
-    coord: _coord(domain),
+    scales: _cell-scales(scales, coord, domain),
+    coord: _coord(domain, coord: coord),
     theme: cell-theme,
     labels: labels(x: none, y: none),
     guides: guides(default: none, x: none, y: none),
@@ -395,25 +456,29 @@
       let axis-theme = _axis-theme(cell-theme, side, width)
       let height = if axis-height == auto {
         _auto-axis-height(axis-theme, side)
-      } else { axis-height.to-absolute() }
+      } else {
+        axis-height.to-absolute()
+      }
       // Wider than half of any tick label, so no label reaches past the canvas.
       let pad = width + 4cm
       box(width: width, height: height, place(top + left, dx: -pad, plot(
         data: ((x: domain.first(), y: 0), (x: domain.last(), y: 0)),
         mapping: aes(x: "x", y: "y"),
         layers: (geom-blank(),),
-        scales: (x: _axis-scale(
-          _inside-labels(
-            _x-scale(scales),
-            domain,
-            width,
-            _x-inset(axis-theme),
-            _is-flat(axis-theme, side),
+        scales: (
+          x: _axis-scale(
+            _inside-labels(
+              _x-scale(scales, key: value-aes),
+              domain,
+              width,
+              _x-inset(axis-theme),
+              _is-flat(axis-theme, side),
+            ),
+            pad,
+            side,
           ),
-          pad,
-          side,
-        )),
-        coord: _coord(domain),
+        ),
+        coord: _axis-coord(domain),
         theme: axis-theme,
         labels: labels(x: none, y: none),
         guides: guides(default: none, y: none),

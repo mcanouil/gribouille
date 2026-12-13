@@ -4,7 +4,8 @@
 
 #import "../../lib.typ": *
 #import "../../src/integration/nanoplot.typ": (
-  _auto-axis-height, _axis-theme, _coord, _inside-labels, _x-inset, _x-scale,
+  _auto-axis-height, _axis-theme, _cell-scales, _coord, _inside-labels,
+  _x-inset, _x-scale,
 )
 #import "../../src/theme/theme.typ": _rect-style, resolve-element
 
@@ -59,6 +60,30 @@
 // The domain is the x limits of the coordinate system.
 #assert.eq(_coord(none), none)
 #assert.eq(_coord((0, 10)).x-limits, (0, 10))
+
+// Under coord-flip the column runs along y: the coord is kept, and the domain
+// is the limits of the y scale.
+#let flipped = coord-flip()
+#assert.eq(_coord((0, 10), coord: flipped), flipped)
+#assert.eq(_cell-scales((:), flipped, (0, 10)).y.limits, (0, 10))
+#assert.eq(_cell-scales((:), none, (0, 10)).at("y", default: none), none)
+#assert.eq(
+  _cell-scales(scales(y: scale-continuous(expand: 5%)), flipped, (0, 10))
+    .y
+    .expand,
+  5%,
+)
+#assert.eq(
+  type((
+    nanoplot(
+      mapping: aes(x: "who", y: "share"),
+      layers: (geom-col(),),
+      coord: flipped,
+      domain-field: "share",
+    ).draw
+  )(((who: "a", share: 3),), domain: (0, 10), width: 3cm, height: 0.5cm)),
+  content,
+)
 
 // The default axis height follows the axis text of the theme and its tick.
 #let height(theme) = _auto-axis-height(
@@ -176,14 +201,19 @@
       outset: margin(left: 50%),
     )),
   ),
-  (scale-continuous(), theme-minimal(axis-text-x-bottom: element-text(angle: 45deg))),
+  (
+    scale-continuous(),
+    theme-minimal(axis-text-x-bottom: element-text(angle: 45deg)),
+  ),
   (scale-date(), none),
 ) {
-  (nanoplot(
-    mapping: aes(x: "salary", y: "y"),
-    layers: (geom-point(),),
-    scales: scales(x: x),
-    theme: th,
-    domain-field: "salary",
-  ).axis)(domain: (19000, 19100), width: 4cm, side: "bottom")
+  (
+    nanoplot(
+      mapping: aes(x: "salary", y: "y"),
+      layers: (geom-point(),),
+      scales: scales(x: x),
+      theme: th,
+      domain-field: "salary",
+    ).axis
+  )(domain: (19000, 19100), width: 4cm, side: "bottom")
 }
