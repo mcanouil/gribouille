@@ -286,4 +286,4 @@ contributes:
         - path: atelier-revealjs.lua
           at: post-quarto
 source: mcanouil/quarto-atelier@0.18.0
-source-type: registry
+source-type: github
