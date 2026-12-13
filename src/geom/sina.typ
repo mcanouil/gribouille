@@ -14,7 +14,8 @@
 ///
 /// Mapping must provide `x` and `y`.
 /// Each group of points shares a column whose width follows the density of its values.
-/// The scale is the one of \@geom-violin, so the two geoms overlay without further settings.
+/// The scale is the one of \@geom-violin, so the two geoms overlay without further settings when no `colour`, `fill` or `weight` aesthetic splits or weights the groups.
+/// The position buckets rows by x only, so with such an aesthetic the points can leave the outline of their violin.
 /// A discrete (categorical) x is spread directly.
 /// The spread is deterministic: there is no seed.
 /// Customise the spread by passing `position: position-beeswarm(...)`.
