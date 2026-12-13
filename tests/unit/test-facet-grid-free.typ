@@ -23,6 +23,7 @@
   mapping: none,
   data: xs.zip(ys).map(((x, y)) => (x: x, y: y)),
   inherit-aes: true,
+  _layer-index: 0,
 )
 #let panel(xs, ys) = (layers: (layer(xs, ys),))
 

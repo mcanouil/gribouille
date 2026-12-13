@@ -304,9 +304,11 @@
   out
 }
 
-// The layers one panel draws, each cut to the panel's rows. A layer that
-// `at-panel` excludes is dropped rather than emptied, since a geom such as
-// `geom-hline` draws from its params and would still paint with no rows.
+// The layers one panel draws, each cut to the panel's rows and stamped with
+// its index in `spec.layers`. A layer that `at-panel` excludes is dropped
+// rather than emptied, since a geom such as `geom-hline` draws from its params
+// and would still paint with no rows; panels can therefore hold different
+// layers, and code that pairs layers across panels matches on the index.
 #let _panel-layers(layers, layer-groups, key, values) = {
   let out = ()
   for (i, layer) in layers.enumerate() {
@@ -314,6 +316,7 @@
     let with-subset = layer
     with-subset.data = layer-groups.at(i).at(key, default: ())
     with-subset.insert("data-trusted", true)
+    with-subset.insert("_layer-index", i)
     out.push(with-subset)
   }
   out
