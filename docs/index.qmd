@@ -4,13 +4,6 @@ subtitle: "Create elegant graphics with the Grammar of Graphics for Typst."
 toc: false
 sidebar: false
 engine: markdown
-include-in-header:
-  - text: |
-      <style>
-        header#title-block-header {
-          display: none;
-        }
-      </style>
 ---
 
 ::: {.hero}
