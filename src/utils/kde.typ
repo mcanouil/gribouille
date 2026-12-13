@@ -60,7 +60,9 @@
 #let validate-kde-2d-params(scope, params) = {
   let each-axis(value, ok) = if type(value) == array {
     value.len() == 2 and value.all(ok)
-  } else { ok(value) }
+  } else {
+    ok(value)
+  }
   let bw = params.at("bw", default: auto)
   if not each-axis(bw, v => v == auto or (type(v) in (int, float) and v > 0)) {
     fail-type(
@@ -105,7 +107,9 @@
   let norm = 1 / (resolved-bw * calc.sqrt(2 * calc.pi))
 
   let rows = range(n).map(i => {
-    let g = if x-hi == x-lo { x-lo } else {
+    let g = if x-hi == x-lo {
+      x-lo
+    } else {
       x-lo + (x-hi - x-lo) * i / (n - 1)
     }
     let density = (
@@ -121,6 +125,19 @@
     (x: g, density: density)
   })
   (rows: rows, bw: resolved-bw)
+}
+
+// Divisor that turns a density into a display width in `[0, 1]`, shared by
+// stat-ydensity and position-beeswarm so a swarm follows its violin.
+// `estimates` hold `peak` (highest density) and `n-obs` (row count) per bucket;
+// `est` is the one being scaled. `"area"` shares the highest peak, `"count"`
+// also weights each bucket by its count, `"width"` gives each its own peak.
+#let width-denominator(scale-mode, est, estimates) = if scale-mode == "area" {
+  calc.max(..estimates.map(e => e.peak))
+} else if scale-mode == "count" {
+  calc.max(..estimates.map(e => e.peak * e.n-obs)) / est.n-obs
+} else {
+  est.peak
 }
 
 // Evenly spaced grid over the data range extended by `_CUT` bandwidths so

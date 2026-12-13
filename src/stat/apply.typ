@@ -33,6 +33,7 @@
 #import "align.typ" as align-stat
 #import "difference.typ" as difference-stat
 #import "parcoords.typ" as parcoords-stat
+#import "rle.typ" as rle-stat
 #import "waffle.typ" as waffle-stat
 #import "../utils/bin.typ": panel-bin-grid
 #import "../utils/bin-2d.typ": panel-bin-grid-2d
@@ -225,6 +226,11 @@
       mapping,
       params: params,
     ),
+  ),
+  rle: (
+    apply: rle-stat.apply,
+    reads: ("x", "label"),
+    ctor: rle-stat.stat-rle,
   ),
   waffle: (
     apply: waffle-stat.apply,

@@ -129,7 +129,9 @@
 
   let x-trained = trained.at("x", default: none)
   let y-trained = trained.at("y", default: none)
-  let _map-name(axis) = if spec.mapping == none { none } else {
+  let _map-name(axis) = if spec.mapping == none {
+    none
+  } else {
     mapping-display-name(spec.mapping.at(axis, default: none))
   }
   let x-title = _axis-title(x-trained, _map-name("x"))
@@ -276,17 +278,31 @@
   free-y,
 ) = {
   if not (free-x or free-y) { return () }
-  let n-layers = panels.at(0).layers.len()
   // Concatenate layer `li`'s data across a set of panel indices, preserving
   // layer order so `train` folds the group exactly like a single panel would.
+  // `at-panel` can leave a layer out of some panels, so layers pair on their
+  // `spec.layers` index, and a layer absent from the whole group is skipped.
+  let n-layers = panels.fold(0, (n, p) => p.layers.fold(
+    n,
+    (m, layer) => calc.max(m, layer._layer-index + 1),
+  ))
   let union-layers = idxs => {
-    range(n-layers).map(li => {
-      let merged = panels.at(idxs.at(0)).layers.at(li)
+    let out = ()
+    for li in range(n-layers) {
+      let merged = none
       let data = ()
-      for pi in idxs { data += panels.at(pi).layers.at(li).data }
+      for pi in idxs {
+        for layer in panels.at(pi).layers {
+          if layer._layer-index != li { continue }
+          if merged == none { merged = layer }
+          data += layer.data
+        }
+      }
+      if merged == none { continue }
       merged.data = data
-      merged
-    })
+      out.push(merged)
+    }
+    out
   }
   // Same positional pipeline as `_train-panels`, run once per group.
   let train-group = group-layers => _train-positional(
@@ -301,13 +317,17 @@
       let idxs = range(n-rows).map(r => r * n-cols + c)
       train-group(union-layers(idxs)).at("x", default: none)
     })
-  } else { none }
+  } else {
+    none
+  }
   let row-y = if free-y {
     range(n-rows).map(r => {
       let idxs = range(n-cols).map(c => r * n-cols + c)
       train-group(union-layers(idxs)).at("y", default: none)
     })
-  } else { none }
+  } else {
+    none
+  }
   let out = ()
   for r in range(n-rows) {
     for c in range(n-cols) {
@@ -331,7 +351,9 @@
   if style.size <= 0pt { return 0.0 }
   let key = axis + "-sec"
   let base = if axis == "x" { ctx.x-sec-extents } else { ctx.y-sec-extents }
-  let ext = if panel-extents == none { base } else {
+  let ext = if panel-extents == none {
+    base
+  } else {
     _merge-extents(base, panel-extents.map(pe => pe.at(key, default: base)))
   }
   let side = if axis == "x" { "axis-ticks-xt" } else { "axis-ticks-yr" }
@@ -379,7 +401,9 @@
             coord,
             typst-eval: ax-text.xb.typst,
           )
-        } else { x-extents },
+        } else {
+          x-extents
+        },
         y: if free-y {
           _axis-label-extents(
             yt,
@@ -388,7 +412,9 @@
             coord,
             typst-eval: ax-text.yl.typst,
           )
-        } else { y-extents },
+        } else {
+          y-extents
+        },
         x-sec: if free-x {
           _secondary-label-extents(
             xt,
@@ -396,7 +422,9 @@
             ax-text.xt.size,
             typst-eval: ax-text.xt.typst,
           )
-        } else { x-sec-extents },
+        } else {
+          x-sec-extents
+        },
         y-sec: if free-y {
           _secondary-label-extents(
             yt,
@@ -404,7 +432,9 @@
             ax-text.yr.size,
             typst-eval: ax-text.yr.typst,
           )
-        } else { y-sec-extents },
+        } else {
+          y-sec-extents
+        },
       )
     })
   }
@@ -431,7 +461,9 @@
   let sec-band = _facet-sec-band(ctx, panel-extents, "x")
   let _sec-band-of = row => if sec-band > 0 and (free-x or all-x or row == 0) {
     sec-band
-  } else { 0.0 }
+  } else {
+    0.0
+  }
 
   let grid-w = width-units - margin.left - margin.right
   let grid-h = height-units - margin.bottom - margin.top
@@ -506,7 +538,9 @@
       )
       let panel-trained = if panel-trained-list.len() == 0 {
         trained
-      } else { panel-trained-list.at(i) }
+      } else {
+        panel-trained-list.at(i)
+      }
       let (inner-w, inner-h) = (coord.panel-size)(
         panel-trained,
         panel-w,
@@ -599,10 +633,14 @@
     }
     n
   }
-  let col-strip-texts = if col-var == none { () } else {
+  let col-strip-texts = if col-var == none {
+    ()
+  } else {
     _strip-texts(_grid-labeller, col-var, col-levels, _col-count)
   }
-  let row-strip-texts = if row-var == none { () } else {
+  let row-strip-texts = if row-var == none {
+    ()
+  } else {
     _strip-texts(_grid-labeller, row-var, row-levels, _row-count)
   }
   let gutters = _facet-gutter(spec.facet, theme, "facet-grid")
@@ -610,10 +648,14 @@
   // column strips, which are painted after every panel and would cover it.
   // Reserve the axis depth between the two. The right column's secondary y
   // does the same against the row strips.
-  let sec-band-x = if col-var == none { 0.0 } else {
+  let sec-band-x = if col-var == none {
+    0.0
+  } else {
     _facet-sec-band(ctx, none, "x")
   }
-  let sec-band-y = if row-var == none { 0.0 } else {
+  let sec-band-y = if row-var == none {
+    0.0
+  } else {
     _facet-sec-band(ctx, none, "y")
   }
   // One band above the whole grid and one beside it, each budgeted against
@@ -701,7 +743,9 @@
         let panel-layers = panels.at(r * n-cols + c).layers
         let panel-trained = if panel-trained-list.len() == 0 {
           trained
-        } else { panel-trained-list.at(r * n-cols + c) }
+        } else {
+          panel-trained-list.at(r * n-cols + c)
+        }
         let (inner-w, inner-h) = (coord.panel-size)(
           panel-trained,
           panel-w,
