@@ -75,3 +75,12 @@
   params(),
 )
 #assert.eq(renamed.mapping.x, "x")
+
+// An empty string is a missing cell too, as in the other stats.
+#let em = apply-stat(
+  "rle",
+  ((x: 1, v: "a"), (x: 2, v: ""), (x: 3, v: ""), (x: 4, v: "a")),
+  mapping,
+  params(),
+)
+#assert.eq(em.data.map(p => p._length), (1, 1))

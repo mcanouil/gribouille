@@ -6,7 +6,7 @@
 ///! \@geom-rect.
 
 #import "../utils/aes-resolve.typ": stat-output-mapping
-#import "../utils/types.typ": parse-number
+#import "../utils/types.typ": is-missing, parse-number
 #import "../utils/errors.typ": fail-enum, fail-type
 
 // Distance between two neighbouring positions, used to give the outer runs
@@ -134,6 +134,7 @@
   let runs = ()
   for (i, p) in pts.enumerate() {
     let v = p.row.at(label-col, default: none)
+    if is-missing(v) { v = none }
     let last = runs.len() - 1
     if i > 0 and runs.at(last).value == v {
       runs.at(last).last = i
