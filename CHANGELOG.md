@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.11.0 (2026-12-14)
+
 ### Breaking changes
 
 - feat!: `stat-ecdf()` adds a row at `(-float.inf, 0)` and one at `(float.inf, 1)` to each curve by default, so it starts on the baseline at the left edge and ends at one on the right edge, as in ggplot2. Existing ECDF plots change; `stat-ecdf(pad: false)` gives the old output. (#427)
