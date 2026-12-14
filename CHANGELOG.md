@@ -8,6 +8,7 @@
 
 ### Changes
 
+- feat: `format-bytes()` labels a size with an automatic SI or binary unit, `format-pvalue()` labels a p-value with the `<0.001` convention, and `help-secondary()` builds the straight-line `transform:` of `sec-axis()` from two matching pairs of values. (#436)
 - feat: `scale-discrete(breaks:)` on `x` or `y` ticks and labels only the levels it names, while every level in `limits` keeps its slot, so an empty spacer level between two groups gets no tick. (#434)
 - feat: `with-shadow()` draws an offset copy of a layer under it in one paint, and `with-halo()` draws a casing in the background colour under each line or label of a layer, so crossing lines and labels over busy marks stay readable. (#433)
 - feat: `stat-parcoords()` draws one path per row across the columns in `vars`, rescaled with `scale:` (`"uniminmax"`, `"std"` or `"none"`), for `geom-path()` and parallel-coordinates plots. (#431)

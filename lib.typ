@@ -123,8 +123,9 @@
 #import "src/plot.typ": get-alt-text
 #import "src/utils/arrow.typ": arrow
 #import "src/utils/format.typ": (
-  format-comma, format-currency, format-log, format-lower, format-number,
-  format-percent, format-scientific, format-title, format-upper, format-wrap,
+  format-bytes, format-comma, format-currency, format-log, format-lower,
+  format-number, format-percent, format-pvalue, format-scientific, format-title,
+  format-upper, format-wrap,
 )
 #import "src/utils/summaries.typ": (
   mean, mean-cl-boot, mean-cl-normal, mean-sd, mean-se, median, median-hilow,
@@ -155,7 +156,7 @@
   scale-reverse, scale-sqrt, scale-steps, scale-steps2, scale-stepsn,
   scale-time, scale-viridis-b, scale-viridis-c, scale-viridis-d,
 )
-#import "src/scale/secondary.typ": dup-axis, sec-axis
+#import "src/scale/secondary.typ": dup-axis, help-secondary, sec-axis
 #import "src/scale/breaks.typ": (
   breaks-extended, breaks-log, breaks-pretty, breaks-quantile, breaks-width,
 )

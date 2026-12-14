@@ -8,7 +8,7 @@
 ///! A panel has no opposite edge to draw on under `coord-radial`, so a
 ///! secondary axis degrades to a no-op there.
 
-#import "../utils/errors.typ": fail-type
+#import "../utils/errors.typ": check, fail-type
 
 /// Duplicate the primary axis on the opposite side of the panel.
 ///
@@ -163,6 +163,64 @@
     breaks: breaks,
     labels: labels,
   )
+}
+
+/// Line up a secondary axis with the primary through a straight line.
+///
+/// Returns the function that sends `primary.at(0)` to `secondary.at(0)` and
+/// `primary.at(1)` to `secondary.at(1)`, with every value in between placed
+/// in proportion. Pass it as `transform:` of \@sec-axis when the two axes
+/// measure the same thing in different units and you know one pair of values
+/// on each. The counterpart of `ggplot2::help_secondary()`.
+///
+/// \@category Scales
+/// \@subcategory Secondary axes
+/// \@stability stable
+///
+/// \@param primary Array of two different primary-axis values.
+///
+/// \@param secondary Array of the two secondary-axis values that match them.
+///
+/// \@returns A function `value => value` for the `transform:` of \@sec-axis.
+///
+/// \@examples A secondary axis in percent of the largest value, 0 to 50 on
+/// the primary matching 0 to 100.
+/// ```
+/// //| alt: "Scatter chart of six values with a primary y axis from 0 to 50 and a secondary axis on the right that reads in percent of the largest value."
+/// #let d = range(0, 6).map(i => (x: i, y: i * 10))
+/// #plot(
+///   data: d,
+///   mapping: aes(x: "x", y: "y"),
+///   layers: (geom-point(size: 2pt),),
+///   scales: scales(
+///     y: scale-continuous(
+///       secondary: sec-axis(
+///         transform: help-secondary((0, 50), (0, 100)),
+///         name: "Percent",
+///       ),
+///     ),
+///   ),
+///   width: 10cm,
+///   height: 6cm,
+/// )
+/// ```
+///
+/// \@see \@sec-axis
+#let help-secondary(primary, secondary) = {
+  for (name, pair) in (primary: primary, secondary: secondary) {
+    if type(pair) != array or pair.len() != 2 or pair.any(v => type(v) not in (int, float)) {
+      fail-type("help-secondary", name, pair, "an array of two numbers")
+    }
+  }
+  check(
+    primary.at(0) != primary.at(1),
+    "help-secondary",
+    "primary needs two different values; got " + repr(primary),
+  )
+  let (p0, p1) = primary
+  let (s0, s1) = secondary
+  let slope = (s1 - s0) / (p1 - p0)
+  value => s0 + (value - p0) * slope
 }
 
 // Map a primary value through the secondary's transformation.

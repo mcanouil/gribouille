@@ -1,8 +1,9 @@
 // Unit tests for the format-* formatter helpers.
 
 #import "../../src/utils/format.typ": (
-  format-comma, format-currency, format-log, format-lower, format-number,
-  format-percent, format-scientific, format-title, format-upper, format-wrap,
+  format-bytes, format-comma, format-currency, format-log, format-lower,
+  format-number, format-percent, format-pvalue, format-scientific, format-title,
+  format-upper, format-wrap,
 )
 #import "../../src/utils/typst-markup.typ": is-typst-markup
 
@@ -104,5 +105,31 @@
 // Wrapping counts characters, and a long word splits at the width.
 #assert.eq(format-wrap(width: 3)("é é"), "é é")
 #assert.eq(format-wrap(width: 8)("abcdefgh ij"), "abcdefgh\nij")
+
+// format-bytes: SI and binary units, trimmed zeros, unit carry.
+#let b = format-bytes()
+#assert.eq(b(0), "0 B")
+#assert.eq(b(999), "999 B")
+#assert.eq(b(1000), "1 kB")
+#assert.eq(b(1536), "1.5 kB")
+#assert.eq(b(2500000), "2.5 MB")
+#assert.eq(b(999960), "1 MB")
+#assert.eq(b(-1500), "-1.5 kB")
+#assert.eq(format-bytes(base: "binary")(1536), "1.5 KiB")
+#assert.eq(format-bytes(base: "binary")(1048576), "1 MiB")
+#assert.eq(format-bytes(space: "")(2000), "2kB")
+#assert.eq(b(none), none)
+
+// format-pvalue: threshold conventions.
+#let pv = format-pvalue()
+#assert.eq(pv(0.0001), "<0.001")
+#assert.eq(pv(0.001), "0.001")
+#assert.eq(pv(0.0456), "0.046")
+#assert.eq(pv(0.9999), ">0.999")
+#assert.eq(pv(0), "<0.001")
+#assert.eq(format-pvalue(digits: 2)(0.004), "<0.01")
+#assert.eq(format-pvalue(add-p: true)(0.0001), "p < 0.001")
+#assert.eq(format-pvalue(add-p: true)(0.0123), "p = 0.012")
+#assert.eq(pv(none), none)
 
 format helper tests passed.
