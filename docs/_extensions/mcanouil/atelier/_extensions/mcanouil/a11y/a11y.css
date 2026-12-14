@@ -409,12 +409,12 @@
    Transcript - Hide blocks in normal slide view
    ========================================================================= */
 
-.reveal .slides .transcript {
+.reveal.revealjs-a11y .slides .transcript {
   display: none;
 }
 
 /* Show transcript blocks below each slide in print-pdf mode. */
-.print-pdf .reveal .slides .transcript {
+.print-pdf .reveal.revealjs-a11y .slides .transcript {
   display: block;
   margin-top: 1rem;
   padding: 1rem;
@@ -581,11 +581,11 @@
   }
 
   /* Reset user preference overrides */
-  .reveal .slides {
+  .reveal.revealjs-a11y .slides {
     font-size: unset !important;
   }
 
-  .reveal {
+  .reveal.revealjs-a11y {
     --a11y-font-override: unset !important;
     --a11y-line-height: unset !important;
     --a11y-letter-spacing: unset !important;
@@ -603,60 +603,60 @@
   }
 
   /* Force background colour/image printing */
-  .reveal,
-  .reveal * {
+  .reveal.revealjs-a11y,
+  .reveal.revealjs-a11y * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
   }
 
   /* Prevent slides from breaking across pages */
-  .reveal .slides > section,
-  .reveal .slides > section > section {
+  .reveal.revealjs-a11y .slides > section,
+  .reveal.revealjs-a11y .slides > section > section {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  .reveal .slides > section {
+  .reveal.revealjs-a11y .slides > section {
     page-break-before: always !important;
     break-before: page !important;
   }
 
-  .reveal .slides > section:first-child {
+  .reveal.revealjs-a11y .slides > section:first-child {
     page-break-before: avoid !important;
     break-before: auto !important;
   }
 
   /* Preserve code block styling */
-  .reveal pre,
-  .reveal code {
+  .reveal.revealjs-a11y pre,
+  .reveal.revealjs-a11y code {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   /* Prevent images from being cut off */
-  .reveal img {
+  .reveal.revealjs-a11y img {
     max-width: 100% !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
   /* Preserve table styling */
-  .reveal table {
+  .reveal.revealjs-a11y table {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
 
-  .reveal table th,
-  .reveal table td {
+  .reveal.revealjs-a11y table th,
+  .reveal.revealjs-a11y table td {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
   /* Preserve callout block styling */
-  .reveal .callout {
+  .reveal.revealjs-a11y .callout {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     page-break-inside: avoid !important;
@@ -664,9 +664,9 @@
   }
 
   /* Remove transitions and animations */
-  .reveal *,
-  .reveal *::before,
-  .reveal *::after {
+  .reveal.revealjs-a11y *,
+  .reveal.revealjs-a11y *::before,
+  .reveal.revealjs-a11y *::after {
     transition: none !important;
     animation: none !important;
   }

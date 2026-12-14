@@ -1,0 +1,130 @@
+# _schema.yml for "clip" shortcode extension
+# Describes shortcode arguments and attributes for IDE tooling and runtime validation.
+#
+# The `examples` of `src`, `poster` and the tracks name fixtures of the tests, as a path from
+# `tests/generated/`. The smoke layer of quarto-extension-test 0.7.1 writes its
+# documents there with the first example, and each file must exist.
+
+$schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
+
+options:
+  strict:
+    type: boolean
+    default: false
+    description: "Turn each accessibility warning of a clip into an error."
+
+shortcodes:
+  clip:
+    description: "Embed a short, silent video clip with accessible controls."
+    arguments:
+      - name: src
+        type: string
+        examples: ["../fixtures/ok.mp4"]
+        description: "Path of the MP4 or WebM file, when the `src` attribute is not written."
+        completion:
+          type: file
+          extensions:
+            - .mp4
+            - .webm
+    required:
+      - src
+    attributes:
+      src:
+        type: string
+        examples: ["../fixtures/ok.mp4"]
+        description: "Path of the MP4 or WebM file, from the folder of the page, or from the project root when it starts with `/`."
+        completion:
+          type: file
+          extensions:
+            - .mp4
+            - .webm
+      poster:
+        type: string
+        examples: ["../fixtures/ok.png"]
+        description: "Cover image of the clip. It stands in for the clip in each format that has no video."
+        completion:
+          type: file
+          extensions:
+            - .png
+            - .jpg
+            - .jpeg
+            - .webp
+            - .svg
+      aria-label:
+        type: string
+        description: "Short name of the clip, for readers who cannot see it."
+      title:
+        type: string
+        description: "Short name of the clip, used when `aria-label` is not set."
+      alt:
+        type: string
+        description: "Short name of the clip, used when `aria-label` and `title` are not set."
+      description:
+        type: string
+        description: "Longer description of what the clip shows, written in the page."
+      transcript:
+        type: string
+        description: "Transcript of the clip: a file, or the text itself."
+      captions:
+        type: string
+        examples: ["../fixtures/ok.vtt"]
+        description: "WebVTT captions files, separated by commas. A name such as `demo.fr.vtt` sets the language of the track."
+        completion:
+          type: file
+          extensions:
+            - .vtt
+      descriptions:
+        type: string
+        examples: ["../fixtures/ok.vtt"]
+        description: "WebVTT descriptions files, separated by commas."
+        completion:
+          type: file
+          extensions:
+            - .vtt
+      chapters:
+        type: string
+        examples: ["../fixtures/ok.vtt"]
+        description: "WebVTT chapters files, separated by commas."
+        completion:
+          type: file
+          extensions:
+            - .vtt
+      href:
+        type: string
+        format: uri
+        description: "URL of the clip, for the formats that have no video."
+      figcaption:
+        type: string
+        description: "Visible line under the clip."
+      autoplay:
+        type: boolean
+        description: "Start the clip on its own, when the reader allows motion. Also written as the bare word `autoplay`."
+      loop:
+        type: boolean
+        description: "Start the clip again when it ends. Also written as the bare word `loop`."
+      muted:
+        type: boolean
+        description: "Play the clip without sound. Always on with `autoplay` or `loop`. Also written as the bare word `muted`."
+      controls:
+        type: boolean
+        description: "Accepted for compatibility with a `<video>` element. The controls are always shown."
+      preload:
+        type: string
+        enum:
+          - none
+          - metadata
+          - auto
+        description: "How much of the clip the browser loads before the reader plays it."
+      start:
+        type: number
+        minimum: 0
+        description: "Time in seconds at which the clip starts."
+      width:
+        type: string
+        description: "Width of the clip, as for a `<video>` element."
+      height:
+        type: string
+        description: "Height of the clip, as for a `<video>` element."
+      strict:
+        type: boolean
+        description: "Turn each accessibility warning of this clip into an error. Also written as the bare word `strict`."

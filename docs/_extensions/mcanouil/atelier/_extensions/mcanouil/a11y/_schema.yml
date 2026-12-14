@@ -1,16 +1,21 @@
 # Schema for the a11y extension
 # Describes plugin options for IDE tooling and runtime validation.
 #
-# Configure in document front matter under format: revealjs:
-#   format:
-#     revealjs:
-#       revealjs-a11y:
-#         skip-navigation: true
-#         high-contrast: false
+# Configure in _quarto.yml, _metadata.yml, or document front matter:
+#   revealjs-a11y:
+#     enabled: true
+#     skip-navigation: true
+#     high-contrast: false
 
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
+optionsKey: revealjs-a11y
+
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable a11y."
   skip-navigation:
     type: boolean
     default: true

@@ -6,7 +6,9 @@
 <script id="atelier-toc-early" type="text/javascript">
 	(function () {
 		// This script is in the head. It adds the rows of the table of contents
-		// first, so the table of contents has its final layout at the first paint.
+		// first, so the table of contents has its final layout at the first paint:
+		// the progress of a workshop page, or the card rows and the date of the
+		// last update.
 		// When content spans into the margin, Quarto clones the table of contents
 		// into a toggle on DOMContentLoaded, so the clone gets these rows too.
 		var element = window.atelierStages.element;
@@ -36,20 +38,34 @@
 			afterTitle(toc, progress);
 		}
 
+		function readLabels() {
+			var node = document.getElementById("kit-labels");
+			if (!node) return {};
+			try {
+				return JSON.parse(node.textContent) || {};
+			} catch (error) {
+				console.warn("Atelier: the labels in #kit-labels are not valid JSON.", error);
+				return {};
+			}
+		}
+
 		function ensureMeta(toc) {
-			var meta = toc.querySelector(".atelier-toc-meta");
+			var meta = toc.querySelector(".kit-toc-meta");
 			if (!meta) {
-				meta = element("div", "atelier-toc-meta");
+				meta = element("div", "kit-toc-meta");
 				afterTitle(toc, meta);
 			}
 			return meta;
 		}
 
+		// The rows of `common/html/toc-card.html`, with its classes, which that
+		// script keeps and fills.
 		function addCard(toc, labels) {
-			if (labels["toc-reading-time"]) {
+			toc.classList.add("kit-toc-card");
+			if (labels["kit-toc-reading-time"]) {
 				var meta = ensureMeta(toc);
 				meta.setAttribute("aria-hidden", "true");
-				meta.appendChild(element("span", "atelier-toc-reading-time"));
+				meta.appendChild(element("span", "kit-toc-reading-time"));
 			}
 
 			// Quarto writes the actions list only when the site has actions.
@@ -63,10 +79,10 @@
 				list = document.createElement("ul");
 				actions.appendChild(list);
 			}
-			var button = element("button", "toc-action atelier-copy-link");
+			var button = element("button", "toc-action kit-copy-link");
 			button.type = "button";
 			button.innerHTML = '<i class="bi bi-link-45deg" aria-hidden="true"></i>';
-			button.appendChild(document.createTextNode(labels["toc-copy-link"] || ""));
+			button.appendChild(document.createTextNode(labels["kit-toc-copy-link"] || ""));
 			var item = document.createElement("li");
 			item.appendChild(button);
 			list.appendChild(item);
@@ -91,8 +107,8 @@
 				addDots(toc, course);
 				return;
 			}
+			addCard(toc, readLabels());
 			var labels = window.atelierStages.options().labels || {};
-			addCard(toc, labels);
 			window.atelierStages.on("title", function () {
 				addUpdated(toc, labels["toc-updated"]);
 			});

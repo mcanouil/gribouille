@@ -1,9 +1,19 @@
 # _schema.yml for "tabset" revealjs-plugin extension
-# Documents the per-slide and per-tabset attributes the plugin recognises.
+# Documents the plugin switch and the per-slide and per-tabset attributes the plugin recognises.
+#
+# Configured in _quarto.yml, _metadata.yml, or document front matter:
+#   revealjs-tabset:
+#     enabled: true
 
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
-options: {}
+optionsKey: revealjs-tabset
+
+options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable tabset."
 
 attributes:
   panel-tabset:

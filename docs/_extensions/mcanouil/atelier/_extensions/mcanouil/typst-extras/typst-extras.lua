@@ -21,6 +21,7 @@ local modules = {
   require(quarto.utils.resolve_path('_modules/sections.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/list-of.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/math-alt.lua'):gsub('%.lua$', '')),
+  require(quarto.utils.resolve_path('_modules/fig-alt.lua'):gsub('%.lua$', '')),
   require(quarto.utils.resolve_path('_modules/watermark.lua'):gsub('%.lua$', '')),
 }
 
@@ -58,8 +59,8 @@ local function process_document(doc)
   return doc
 end
 
-return {
+return check.guard(checker, {
   { Meta = read_options },
   { Div = check_element, Span = check_element },
   { Pandoc = process_document }
-}
+})

@@ -5,6 +5,10 @@
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable highlight-text."
   styles:
     type: object
     description: "Named styles. Each key is a class name, and each value is a map of the attributes that class applies, e.g. `[text]{.alert}`."

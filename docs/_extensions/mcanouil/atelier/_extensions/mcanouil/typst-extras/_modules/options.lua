@@ -15,7 +15,7 @@ local M = {}
 local EXTENSION_NAME = 'typst-extras'
 
 --- Keys accepted in the `extensions.typst-extras` block, in the order shown in messages.
-local KNOWN_KEYS = { 'list-of', 'watermark', 'sections' }
+local KNOWN_KEYS = { 'enabled', 'list-of', 'watermark', 'sections', 'math-alt-fallback' }
 
 --- Metatable that marks the arrays made from metadata lists, so that an empty list differs from an empty map.
 local LIST = {}

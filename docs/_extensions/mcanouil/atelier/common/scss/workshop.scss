@@ -1,0 +1,171 @@
+/*-- scss:defaults --*/
+
+// Workshop blocks (objectives, prerequisites, checkpoints, exercises and
+// answers) and terminal blocks, in HTML and in Reveal.js. Each block has a
+// visible text title, so none relies on colour alone. The mark before the
+// title and the box before an objective are decoration, hidden from
+// assistive technology.
+$kit-ws-mark-size: 0.5em !default;
+$kit-ws-radius: 0.25rem !default;
+
+/*-- scss:rules --*/
+
+.kit-ws {
+  margin: 1.25rem 0;
+  border: 1px solid var(--kit-line);
+  border-radius: $kit-ws-radius;
+  background-color: var(--kit-paper);
+  color: var(--kit-ink);
+}
+
+.kit-ws-body {
+  padding: 0.75rem 1rem;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+.kit-ws-head {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  color: var(--kit-accent-text);
+  font-weight: 700;
+}
+
+.kit-ws-title {
+  flex: 1 1 auto;
+}
+
+.kit-ws-mark {
+  flex: none;
+  width: $kit-ws-mark-size;
+  height: $kit-ws-mark-size;
+  background-color: currentColor;
+}
+
+.kit-ws-time {
+  flex: none;
+  padding: 0.1em 0.5em;
+  border: 1px solid currentColor;
+  border-radius: 99rem;
+  font-size: 0.8em;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.kit-ws-band > .kit-ws-head {
+  border-bottom: 1px solid var(--kit-line);
+  background-color: var(--kit-tint);
+}
+
+.kit-ws-label {
+  > .kit-ws-head {
+    padding-bottom: 0;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+.kit-ws-prerequisites > .kit-ws-head {
+  color: var(--kit-ink);
+}
+
+.kit-ws-exercise {
+  border-color: var(--kit-accent);
+  background-color: var(--kit-card);
+}
+
+.kit-ws-checkpoint {
+  border-left: 4px solid var(--kit-tip);
+
+  > .kit-ws-head {
+    color: var(--kit-tip-text);
+  }
+
+  &.kit-ws-band > .kit-ws-head {
+    background-color: transparent;
+  }
+}
+
+.kit-ws-answer {
+  border-style: dashed;
+
+  > summary {
+    padding: 0.5rem 1rem;
+    color: var(--kit-accent-text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  &[open] > summary {
+    border-bottom: 1px dashed var(--kit-line);
+  }
+}
+
+.kit-ws-objective {
+  display: flex;
+  gap: 0.5em;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+
+  > input {
+    flex: none;
+    accent-color: var(--kit-accent);
+  }
+}
+
+.kit-ws-box {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-inline-end: 0.5em;
+  border: 1px solid var(--kit-line);
+  border-radius: 2px;
+  vertical-align: -0.05em;
+}
+
+.reveal .kit-ws-objectives ul {
+  list-style: none;
+}
+
+pre.sourceCode.kit-terminal {
+  background-color: var(--kit-code-bg);
+  color: var(--kit-code-ink);
+
+  code > span,
+  code > span span {
+    color: var(--kit-code-ink);
+  }
+
+  code > span::before {
+    color: var(--kit-accent);
+    user-select: none;
+  }
+}
+
+@keyframes kit-ws-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .kit-ws-answer[open] > :not(summary) {
+    animation: kit-ws-reveal 0.2s ease-out;
+  }
+}
+
+@include kit-forced-colours {
+  .kit-ws-mark {
+    background-color: CanvasText;
+  }
+}

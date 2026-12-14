@@ -518,6 +518,21 @@ body.floating .sidebar.sidebar-navigation {
   text-underline-offset: 3px;
 }
 
+// The contents card of `common/scss/content.scss` in the Atelier look: the
+// colours of the contents tokens.
+#quarto-margin-sidebar #TOC.kit-toc-card {
+  --kit-card: var(--atelier-toc-bg);
+  --kit-ink: var(--atelier-toc-fg);
+  --kit-muted: var(--atelier-toc-muted);
+  --kit-line: var(--atelier-toc-border);
+  --kit-accent: var(--atelier-toc-accent);
+  --kit-accent-text: var(--atelier-toc-accent);
+
+  .nav-link.active {
+    background: var(--atelier-toc-accent-soft);
+  }
+}
+
 #quarto-margin-sidebar #TOC {
   padding: 0.9rem;
   border: 1px solid var(--atelier-toc-border);
@@ -535,23 +550,15 @@ body.floating .sidebar.sidebar-navigation {
     text-transform: uppercase;
   }
 
-  .atelier-toc-meta {
+  // The meta row holds the reading time of `common/html/toc-card.html` and
+  // the update date of `html/scripts/toc-early.html`, one under the other.
+  .kit-toc-meta {
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
     margin-bottom: 0.7rem;
     color: var(--atelier-toc-muted);
     font-size: 0.78rem;
-  }
-
-  .atelier-toc-reading-time {
-    min-height: 1lh;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .atelier-toc-meta.atelier-filled > .atelier-toc-reading-time {
-      animation: atelier-bar-fade 150ms ease-out;
-    }
   }
 
   ul {
@@ -812,16 +819,9 @@ $atelier-icon-code: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/s
   color: var(--atelier-fg);
 }
 
-.quarto-title-banner .code-tools-button,
-.quarto-title-banner .code-tools-button:hover {
-  color: currentcolor;
-}
-
 .code-tools-button > .bi::before,
-.code-tools-button:hover > .bi::before,
-.quarto-title-banner .code-tools-button > .bi::before,
-.quarto-title-banner .code-tools-button:hover > .bi::before {
-  @include atelier-icon-mask($atelier-icon-code);
+.code-tools-button:hover > .bi::before {
+  @include kit-icon-mask($atelier-icon-code);
 }
 
 #quarto-search-results .aa-Panel,
@@ -1005,14 +1005,18 @@ footer.footer .nav-footer {
   }
 }
 
-// The page focus ring is held against the page. The footer, the floating
-// sidebar card and the title banner are painted with the chrome colour, so
-// their ring takes the accent of that surface, as the navbar does.
-footer.footer,
-.quarto-title-banner {
+// The page focus ring is held against the page. The footer and the floating
+// sidebar card are painted with the chrome colour, so their ring takes the
+// accent of that surface, as the navbar does. The title banner takes the
+// accent of its ground.
+footer.footer {
   :is(a, button):focus-visible {
     outline-color: var(--atelier-navbar-accent);
   }
+}
+
+#title-block-header.kit-title-banner :is(a, button):focus-visible {
+  outline-color: var(--kit-on-ground-accent);
 }
 
 body.floating .sidebar.sidebar-navigation :is(a, button):focus-visible {
@@ -1047,7 +1051,7 @@ $atelier-icon-reader: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000
 
 .navbar .quarto-reader-toggle:is(.reader, :not(.reader)) .bi::before,
 .sidebar-navigation .quarto-reader-toggle:is(.reader, :not(.reader)) .bi::before {
-  @include atelier-icon-mask($atelier-icon-reader, contain, $forced: LinkText);
+  @include kit-icon-mask($atelier-icon-reader, contain, $forced: LinkText);
 }
 
 .navbar .quarto-reader-toggle.reader {
@@ -1105,16 +1109,6 @@ $atelier-icon-reader: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000
   color: inherit;
 }
 
-// Quarto hides the image made for the other colour scheme but keeps its
-// lightbox link, which leaves an empty tab stop of 0 by 0 pixels. Hide the
-// link together with its image.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15170
-// Remove when: the minimum Quarto version includes the fix.
-body.quarto-light a.lightbox:has(> img.dark-content),
-body.quarto-dark a.lightbox:has(> img.light-content) {
-  display: none !important;
-}
-
 // Glightbox paints the backdrop at 0.7 black from a rule of the same weight, so the
 // selector is one element heavier.
 body .goverlay {
@@ -1144,11 +1138,13 @@ body:not(.glightbox-mobile) div.gslide-description :is(.gslide-title, .gslide-de
 
 // Quarto shows the light or the dark logo image after the colour scheme of
 // the page. With `$atelier-chrome: dark` or `light`, the chrome keeps one
-// tone in both schemes, so the logo shows the image of that tone. Quarto
-// hides the other image with `!important`, so these rules need it too.
+// tone in both schemes, so the logo shows the image of that tone. With
+// `$atelier-sidebar: page`, the sidebar follows the page, so Quarto keeps the
+// choice of the sidebar logo. Quarto hides the other image with `!important`,
+// so these rules need it too.
 // Remove when: never.
 @mixin atelier-chrome-logo($shown, $hidden) {
-  body:is(.quarto-light, .quarto-dark) :is(.navbar, #quarto-sidebar) img:is(.navbar-logo, .sidebar-logo).#{$hidden} {
+  body:is(.quarto-light, .quarto-dark) .navbar img.navbar-logo.#{$hidden} {
     display: none !important;
   }
 
@@ -1156,10 +1152,16 @@ body:not(.glightbox-mobile) div.gslide-description :is(.gslide-title, .gslide-de
     display: inline !important;
   }
 
-  // Quarto hides the sidebar logo below the lg breakpoint (`d-none d-lg-inline`).
-  @include media-breakpoint-up(lg) {
-    body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$shown} {
-      display: inline !important;
+  @if $atelier-sidebar == chrome {
+    body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$hidden} {
+      display: none !important;
+    }
+
+    // Quarto hides the sidebar logo below the lg breakpoint (`d-none d-lg-inline`).
+    @include media-breakpoint-up(lg) {
+      body:is(.quarto-light, .quarto-dark) #quarto-sidebar img.sidebar-logo.#{$shown} {
+        display: inline !important;
+      }
     }
   }
 }

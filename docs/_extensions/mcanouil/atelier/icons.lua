@@ -59,7 +59,7 @@ function M.mask(name)
 end
 
 --- Answer the paths of every icon as a Typst dictionary, which
---- `typst/workshop.typ` turns into SVG documents: each icon is an array of
+--- `typst/workshop-theme.typ` turns into SVG documents: each icon is an array of
 --- `(d: "...", evenodd: true)` dictionaries.
 --- @return string
 function M.typst()

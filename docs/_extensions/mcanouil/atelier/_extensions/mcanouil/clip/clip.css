@@ -1,0 +1,42 @@
+.clip {
+  margin-block: 1rem;
+}
+
+.clip-figure {
+  margin: 0 0 0.5rem;
+}
+
+.clip-video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+/* The keyboard focus must be visible on the clip (WCAG 2.4.7). */
+.clip-video:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* The cover image stands in for the clip on paper only. */
+.clip-print {
+  display: none;
+}
+
+@media print {
+  .clip-has-poster .clip-video {
+    display: none;
+  }
+
+  .clip-has-poster .clip-print {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Without the script, show the text of a closed description or transcript. */
+  .clip-details::details-content {
+    display: block;
+    content-visibility: visible;
+  }
+}

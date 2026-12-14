@@ -8,7 +8,7 @@
 --- of the bundled extension, so a project that keeps its own copy of code-window
 --- runs that copy only. The filter marks a window that holds a derived
 --- filename with `code-window-auto`, which `html/workshop.scss` and
---- `html/scripts/code-blocks.html` read.
+--- `common/html/code-blocks.html` read.
 --- Remove when: never.
 
 local embedded = require(quarto.utils.resolve_path('../_vendor/quarto-lua-modules/embedded.lua'):gsub('%.lua$', ''))

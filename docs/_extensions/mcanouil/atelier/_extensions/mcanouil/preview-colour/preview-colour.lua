@@ -24,6 +24,8 @@ local check = require(quarto.utils.resolve_path("_vendor/quarto-lua-modules/sche
 ---
 --- The extension contributes a filter and no shortcode, so the check runs from
 --- the `Meta` handler, which is the first pass to see the document.
+--- `check.guard` wraps the filter at the end of this file, so a page with
+--- `enabled: false` runs none of it.
 ---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
@@ -973,10 +975,10 @@ end
 --- Pandoc filter configuration.
 --- Defines the processing pipeline for different pandoc elements.
 --- @return table Filter table for Pandoc.
-return {
+return check.guard(checker, {
   { Meta = get_colour_preview_meta },
   { Inlines = process_inlines }, -- Process multi-token colours first.
   { Str = process_str },
   { Code = process_code },
   { Pandoc = export_detected_colours } -- Final pass: write JSON export when configured.
-}
+})

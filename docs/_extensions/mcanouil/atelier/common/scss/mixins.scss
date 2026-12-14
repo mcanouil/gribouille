@@ -1,0 +1,71 @@
+/*-- scss:defaults --*/
+
+/*-- scss:mixins --*/
+
+// Shared mixins of the common files.
+// This file comes first in each theme list, so the local files can use them.
+
+// Rules for the forced colours mode of the system.
+@mixin kit-forced-colours {
+  @media (forced-colors: active) {
+    @content;
+  }
+}
+
+// Rules for a reader who asks for reduced motion.
+@mixin kit-reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+// Draws an icon as a mask over the current colour, so the accent colour and
+// the forced colours apply to it.
+// A browser without the unprefixed `mask` keeps the icon of Quarto, because
+// the fill without the mask paints a solid square.
+// In forced colours the system replaces the fill, which hides the icon, so
+// `$forced` names the system colour of the text of the control, or is `null`
+// when the system draws the control itself.
+// `currentcolor` does not work there, because it keeps the author colour once
+// the icon opts out of forced colours.
+@mixin kit-icon-mask(
+  $url: none,
+  $size: 1rem,
+  $colour: currentcolor,
+  $important: false,
+  $forced: ButtonText
+) {
+  @supports (mask-image: none) {
+    background-color: $colour;
+    mask: $url center / $size no-repeat;
+
+    @if $important {
+      background-image: none !important;
+    } @else {
+      background-image: none;
+    }
+
+    @if $forced {
+      @media (forced-colors: active) {
+        forced-color-adjust: none;
+        background-color: $forced;
+      }
+    }
+  }
+}
+
+// Hides an element on screen and keeps it for assistive technology, as the
+// `.visually-hidden` class of Bootstrap.
+@mixin kit-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/*-- scss:rules --*/

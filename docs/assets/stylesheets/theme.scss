@@ -5,8 +5,8 @@
 
 // Palette. Mirrors docs/_brand.yml, which is the source of truth; the keys here
 // must match its color.palette names exactly. Quarto does not expose the brand
-// palette as Sass variables to a user theme sheet, and the dark navbar needs the
-// dark values in the light bundle too, so the values are duplicated here.
+// palette as Sass variables to a user theme sheet, so the values are duplicated
+// here. The chrome colours are set in the defaults of docs/_brand.yml.
 $paper-light:        #FFFAF0;
 $paper-dark:         #161B1E;
 $ink-light:          #1A1A1A;
@@ -23,15 +23,6 @@ $crayon-mustard:     #F4B740;
 $crayon-mustard-dk:  #FFD166;
 $crayon-mint:        #7FC8A9;
 $crayon-mint-dk:     #9CDCC0;
-
-// Chrome. The navbar and the page footer stay dark in both colour schemes, in
-// the gribouille dark palette, so atelier derives them, with its contrast
-// checks, from these; the footer frames the page like the navbar. The sidebar
-// and the TOC card follow the page instead: see "Sidebar" below.
-$atelier-chrome: dark;
-$atelier-chrome-dark-bg: $paper-dark;
-$atelier-chrome-dark-fg: $ink-dark;
-$atelier-chrome-dark-accent: $crayon-red-dk;
 
 /*-- scss:mixins --*/
 
@@ -161,25 +152,6 @@ $atelier-chrome-dark-accent: $crayon-red-dk;
   background: var(--gitlink-widget-accent-soft, color-mix(in srgb, var(--_gb-pill-accent) 15%, transparent));
   border-color: var(--_gb-pill-accent);
   color: var(--_gb-pill-accent);
-}
-
-// --- Sidebar. ------------------------------------------------------------
-// Atelier's sidebar tokens default to the navbar ones. The navbar is dark in
-// both schemes, so the sidebar, and the TOC card that follows it, point back
-// at the page tokens instead.
-:root {
-  --atelier-sidebar-bg: var(--atelier-surface);
-  --atelier-sidebar-surface: var(--atelier-surface-strong);
-  --atelier-sidebar-surface-strong: var(--atelier-surface-strong);
-  --atelier-sidebar-fg: var(--atelier-fg);
-  --atelier-sidebar-muted: var(--atelier-muted);
-  --atelier-sidebar-accent: var(--atelier-accent-ink);
-  --atelier-sidebar-accent-soft: var(--atelier-accent-soft);
-  --atelier-sidebar-accent-mark: var(--atelier-accent-mark);
-  --atelier-sidebar-accent-fill: var(--atelier-accent-fill);
-  --atelier-sidebar-on-accent: var(--atelier-on-accent);
-  --atelier-sidebar-border: var(--atelier-border);
-  --atelier-sidebar-control-border: var(--atelier-control-border);
 }
 
 // --- Paper. ---------------------------------------------------------------

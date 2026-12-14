@@ -1,11 +1,11 @@
 title: Iconify
 author: Mickaël Canouil
-version: 4.2.3
+version: 4.3.0
 quarto-required: ">=1.5.57"
 contributes:
   shortcodes:
     - iconify.lua
   filters:
     - iconify-filter.lua
-source: mcanouil/quarto-iconify@4.2.3
+source: mcanouil/quarto-iconify@4.3.0
 source-type: github

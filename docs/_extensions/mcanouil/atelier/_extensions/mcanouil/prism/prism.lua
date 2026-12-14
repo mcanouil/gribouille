@@ -88,6 +88,9 @@ local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/sche
 --- the `Meta` handler, which is the only place the document configuration is
 --- read.
 ---
+--- `check.guard` wraps the filter at the end of this file, so a page with
+--- `enabled: false` runs none of it.
+---
 --- A schema that cannot be read is reported by the module as an error and the
 --- render carries on: a configuration file must not stop a document.
 local checker = check.new(schema, EXTENSION_NAME)
@@ -340,7 +343,7 @@ local function read_options(meta)
   return nil
 end
 
-return {
+return check.guard(checker, {
   { Meta = read_options },
   { Div = process, Span = process, CodeBlock = process, Header = process }
-}
+})

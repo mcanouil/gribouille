@@ -1,7 +1,11 @@
 # _schema.yml for "mobile-toc" filter extension
-# The extension has no options and no element attributes.
+# The extension has one option, `enabled`, and no element attributes.
 # The only text it exposes is the `language` key `mobile-toc-close`.
 
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
-options: {}
+options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable mobile-toc."

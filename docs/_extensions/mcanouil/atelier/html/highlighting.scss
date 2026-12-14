@@ -101,7 +101,7 @@ $_atelier-hl-scope: "body.quarto-light";
 
   @include atelier-highlighting-rules(
     map-get($_atelier-hl-maps, "dark"),
-    "#{$_atelier-hl-scope} .atelier-terminal",
+    "#{$_atelier-hl-scope} .kit-terminal",
     ($atelier-terminal-bg, $atelier-terminal-highlight),
     false
   );

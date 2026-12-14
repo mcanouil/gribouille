@@ -3,17 +3,18 @@
 
 # Extension-level metadata options.
 # Configured in _quarto.yml, _metadata.yml, or document front matter:
-#   extensions:
-#     codefrag:
-#       enabled: true
+#   revealjs-codefrag:
+#     enabled: true
 
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
+
+optionsKey: revealjs-codefrag
 
 options:
   enabled:
     type: boolean
     default: true
-    description: "Enable or disable code annotation fragment navigation."
+    description: "Enable or disable codefrag."
   patch-tooltip-overflow:
     type: boolean
     default: true

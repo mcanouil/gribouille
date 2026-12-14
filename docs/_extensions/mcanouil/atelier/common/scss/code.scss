@@ -1,0 +1,258 @@
+/*-- scss:defaults --*/
+
+// Size of the code copy button, the 24 px minimum target (WCAG 2.5.8).
+$kit-copy-button-size: 24px !default;
+
+// Font size of the title bar of a code window.
+$kit-code-header-font-size: 0.78rem !default;
+
+/*-- scss:mixins --*/
+
+/*-- scss:rules --*/
+
+// Quarto shifts each numbered code line left by 4em, so that its number hangs
+// into the 3em margin of the pre, or out of a code window.
+$_kit-number-shift: 4em;
+$_kit-pre-margin: 3em;
+$_kit-pad: if(global-variable-exists('code-block-bg-padding'), $code-block-bg-padding, 0.4em);
+$_kit-band: color-mix(in srgb, var(--kit-accent) 16%, var(--kit-code-bg));
+
+html pre.sourceCode > code {
+  padding-inline: 0;
+}
+
+html pre.sourceCode code > span.kit-line-highlight {
+  box-sizing: content-box;
+  width: 100%;
+  margin-inline-start: calc(-1 * #{$_kit-pad});
+  padding-inline: $_kit-pad;
+  background-color: $_kit-band;
+  box-shadow: inset 3px 0 0 var(--kit-accent);
+}
+
+html pre.numberSource code > span.kit-line-highlight {
+  width: calc(100% + #{$_kit-number-shift} + #{$_kit-pad});
+  margin-inline: 0 calc(-#{$_kit-number-shift} - #{$_kit-pad});
+  padding-inline: 0;
+  background-image: linear-gradient(var(--kit-accent), var(--kit-accent));
+  background-repeat: no-repeat;
+  background-size: 3px 100%;
+  background-position-x: calc(#{$_kit-number-shift - $_kit-pre-margin} - #{$_kit-pad});
+  box-shadow: none;
+}
+
+html .code-with-filename pre.numberSource code > span.kit-line-highlight {
+  background-position-x: calc(#{$_kit-number-shift} - #{$_kit-pad});
+}
+
+html pre.numberSource code > span > a:first-child::before {
+  color: var(--kit-muted);
+  user-select: none;
+}
+
+// Quarto draws the active marker and the line band from one fixed grey
+// (#aaaaaa), which is 2.32:1 with the marker text and does not follow the
+// theme. The markers take the accent fill with its readable text, and the band
+// takes an accent tint on the code surface.
+// Upstream: none filed (WCAG 1.4.3)
+// Remove when: Quarto derives the annotation colours from the theme.
+dl.code-annotation-container-grid {
+  gap: 0.55rem;
+}
+
+dl.code-annotation-container-grid dt,
+dl.code-annotation-container-grid dd {
+  margin: 0;
+}
+
+dl.code-annotation-container-grid dt,
+html code.sourceCode .code-annotation-anchor {
+  width: 20px;
+  height: 20px;
+  line-height: 20px;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--kit-accent);
+  color: var(--kit-on-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+// The list marker is a click target outside a line of text, so it takes the
+// 24 px minimum (WCAG 2.5.8); the anchor inside the code stays inline.
+dl.code-annotation-container-grid dt {
+  width: 24px;
+  height: 24px;
+  line-height: 24px;
+}
+
+html code.sourceCode .code-annotation-anchor {
+  margin-top: 0;
+  padding: 0;
+}
+
+html code.sourceCode .code-annotation-anchor.code-annotation-active,
+dl.code-annotation-container-grid dt[data-target-cell].code-annotation-active {
+  border: none;
+  background-color: var(--kit-accent);
+  color: var(--kit-on-accent);
+}
+
+html #code-annotation-line-highlight,
+html #code-annotation-line-highlight-gutter {
+  border: none;
+  background-color: $_kit-band;
+  color: var(--kit-code-ink);
+}
+
+html #code-annotation-line-highlight {
+  box-shadow: inset 3px 0 0 var(--kit-accent);
+}
+
+html pre.code-annotation-code {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+// Quarto paints the annotation gutter from a fixed light grey in both schemes,
+// over a page-coloured backing that hides code scrolled under it. Clear the
+// grey and back the gutter with the code surface.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15059
+// Remove when: the minimum Quarto version includes the fix.
+html .code-annotation-gutter {
+  background-color: transparent;
+}
+
+html .code-annotation-gutter-bg {
+  background-color: var(--kit-code-bg);
+}
+
+// Quarto drops the left inset of highlighted code in a callout; the frame is
+// still drawn there, so restore it.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15058
+// Remove when: the minimum Quarto version includes the fix.
+html .callout pre.sourceCode {
+  padding-left: $_kit-pad;
+}
+
+// Quarto gives code blocks inside a list, paragraph, or table cell the inline
+// code background, which fails in dark mode. Make that code transparent again.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/13390
+// Remove when: the minimum Quarto version includes the fix.
+html pre > code.sourceCode {
+  background-color: transparent;
+}
+
+// Quarto pads the last child of a titled callout body, and the last child of
+// each `div` in it. In a filename block, that child is the copy scaffold, or
+// the block itself, so an empty band shows below the code inside the frame.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15382
+// Remove when: the minimum Quarto version includes the fix.
+html .callout.callout-titled .callout-body > .code-with-filename > .code-copy-outer-scaffold:last-child {
+  padding-bottom: 0;
+}
+
+html .callout.callout-titled .callout-body > .code-with-filename:last-child,
+html .callout.callout-titled .callout-body > div > .code-with-filename:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0.5rem;
+}
+
+html .code-with-filename .code-annotation-gutter-bg {
+  background-color: var(--code-window-bg, var(--kit-code-bg));
+}
+
+html .code-with-filename .code-with-filename-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 4.5rem;
+}
+
+html .code-with-filename .code-with-filename-file pre {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+html .code-with-filename .kit-code-language {
+  margin-left: auto;
+  color: var(--kit-muted);
+  font-family: var(--bs-font-monospace);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+html .code-copy-button,
+html .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  min-width: $kit-copy-button-size;
+  min-height: $kit-copy-button-size;
+  padding: 0 0.5rem;
+  border: 1px solid var(--kit-line);
+  border-radius: 5px;
+  color: var(--kit-accent-text);
+  font-size: 0.72rem;
+}
+
+html .code-copy-button:is(:hover, :focus-visible),
+html .code-copy-outer-scaffold:has(pre.code-annotated) > .code-copy-button:is(:hover, :focus-visible) {
+  border-color: var(--kit-accent);
+}
+
+html .code-with-filename .code-copy-outer-scaffold {
+  position: relative;
+  overflow: visible;
+}
+
+// The copy handler of Quarto reads the code from the parent of the button, so
+// the button stays in the scaffold and is drawn over the title bar above it.
+html .code-with-filename .code-copy-outer-scaffold > .code-copy-button {
+  position: absolute;
+  top: calc(-1px - var(--kit-code-header-height, 2.25rem) / 2);
+  bottom: auto;
+  right: $kit-code-header-font-size;
+  z-index: 2;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+// Quarto bakes a grey fill into the copy and copied icons, so they ignore the
+// button colour. Draw each icon as a mask over the current colour. The hover
+// rules of Quarto outrank these selectors, hence the !important.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15303
+// Remove when: the minimum Quarto version includes the fix.
+$kit-icon-copy: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M4 1.5H3a2 2 0 0 0-2 2V14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V3.5a2 2 0 0 0-2-2h-1v1h1a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1h1v-1z"/><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-3a.5.5 0 0 1-.5-.5v-1a.5.5 0 0 1 .5-.5h3zm-3-1A1.5 1.5 0 0 0 5 1.5v1A1.5 1.5 0 0 0 6.5 4h3A1.5 1.5 0 0 0 11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3z"/></svg>');
+$kit-icon-copied: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>');
+
+html .code-copy-button > .bi::before {
+  display: block;
+  @include kit-icon-mask($kit-icon-copy, $important: true);
+}
+
+html .code-copy-button-checked > .bi::before {
+  mask-image: $kit-icon-copied;
+}
+
+// Bootstrap bakes the close icon as a black or white image, chosen by the
+// `data-bs-theme` attribute and not by the surface the button sits on. The icon
+// is masked from the text colour around it instead.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15060
+// Remove when: the minimum Quarto version includes the fix.
+@if global-variable-exists('btn-close-width') {
+  .btn-close,
+  .btn-close:hover {
+    color: inherit;
+
+    @include kit-forced-colours {
+      opacity: 1;
+    }
+
+    @include kit-icon-mask(var(--bs-btn-close-bg), $btn-close-width auto);
+  }
+}

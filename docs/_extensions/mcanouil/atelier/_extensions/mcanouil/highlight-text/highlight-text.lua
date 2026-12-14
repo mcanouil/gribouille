@@ -1227,8 +1227,8 @@ local function keep_identifier(handler, constructor)
   end
 end
 
-return {
+return check.guard(checker, {
   { Meta = load_styles },
   { Span = keep_identifier(highlight, pandoc.Span) },
   { Div = keep_identifier(highlight_block, pandoc.Div) },
-}
+})

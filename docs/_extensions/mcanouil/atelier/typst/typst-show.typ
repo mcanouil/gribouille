@@ -22,6 +22,7 @@
     keywords: $if(atelier-keywords)$$atelier-keywords$$else$()$endif$,
     lang: "$if(lang)$$lang$$else$en$endif$",
     region: $if(region)$"$region$"$else$none$endif$,
+    paper: "$if(papersize)$$papersize$$else$a4$endif$",
     fontsize: $if(fontsize)$$fontsize$$elseif(brand.typography.base.size)$$brand.typography.base.size$$else$none$endif$,
     linestretch: $if(linestretch)$$linestretch$$else$none$endif$,
     toc: $if(toc)$true$else$false$endif$,
@@ -42,6 +43,18 @@
       abstract: [$labels.abstract$],
     ),
     logo: atelier-logo,
+    header: (
+      left: [$atelier-header.left$],
+      centre: [$atelier-header.centre$],
+      right: [$atelier-header.right$],
+    ),
+    footer: (
+      left: [$atelier-footer.left$],
+      centre: [$atelier-footer.centre$],
+      right: [$atelier-footer.right$],
+    ),
+    header-shown: $if(atelier-header-shown)$true$else$false$endif$,
+    page-line: $if(atelier-page-line)$true$else$false$endif$,
   ),
   doc,
 )

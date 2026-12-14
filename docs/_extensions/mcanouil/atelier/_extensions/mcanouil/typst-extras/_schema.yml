@@ -4,6 +4,10 @@
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable typst-extras."
   list-of:
     type: [boolean, array, object]
     description: "Add lists of floats at the start of the body. Use true for every kind, a list of kinds, or a map."
@@ -85,6 +89,11 @@ options:
         type: string
         default: "S"
         description: "The prefix of supplementary headings and floats, as in S1 and Figure S1."
+  math-alt-fallback:
+    type: string
+    default: "none"
+    enum: [none, tex]
+    description: "The alt text of a formula with no alt text of its own. Use tex to give it its TeX source, which PDF/UA-1 needs. With none, the formula keeps no alternative text."
 
 attributes:
   Span:

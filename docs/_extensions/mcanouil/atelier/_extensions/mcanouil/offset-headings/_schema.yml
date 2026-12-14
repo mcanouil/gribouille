@@ -4,11 +4,16 @@ $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.j
 # Document-level options, configured under:
 #   extensions:
 #     offset-headings:
+#       enabled: true
 #       by: 1
 #       recursive: true
 #       max-level: 4
 #       depth: 0
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable offset-headings."
   by:
     type: integer
     default: 0

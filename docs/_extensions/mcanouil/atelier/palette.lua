@@ -4,13 +4,20 @@
 --- @copyright 2026 Mickaël Canouil
 --- @author Mickaël Canouil
 --- @brief The resolved Atelier colour tokens for one preset and one scheme.
---- @description Quarto compiles the Atelier SCSS for HTML only, so the formats
---- without Sass read their colours from this module. It ports the colour
---- functions of `html/chrome.scss`, the preset branches of `html/presets.scss`,
---- the dark page fallback of `html/dark.scss`, and the token chain of
---- `html/chrome.scss`, `html/theme.scss` and `html/content.scss`. A change to
---- one of these files needs the same change here; the palette parity test
---- compares the two.
+--- @description The common resolver `common/lua/palette.lua` gives the `kit`
+--- tokens of each scheme: from `common/presets/<name>.yml` for the `quarto`
+--- and `terminal` presets, and from the brand base colours for the `default`
+--- preset. This module answers them, and the Atelier tokens that the common
+--- set has no name for. `M.KIT_NAMES` lists the Atelier tokens that take a
+--- `kit` token; `html/theme.scss` maps the same pairs to `var(--kit-*)`.
+---
+--- Quarto compiles the Atelier SCSS for HTML only, so the formats without
+--- Sass read the other tokens from this module. It ports the colour functions
+--- of `html/chrome.scss`, the dark page fallback of `html/dark.scss`, and the
+--- token chain of `html/chrome.scss`, `html/theme.scss` and
+--- `html/content.scss`. A change to one of these files needs the same change
+--- here. `html/presets.scss` repeats the preset colours for the Bootstrap
+--- colours that Sass bakes in; a unit test compares it with the preset files.
 ---
 --- A brand sets Sass variables in `defaults.bootstrap.defaults`. This module
 --- reads these ones, and ignores the other `atelier-*` variables:
@@ -21,13 +28,20 @@
 --- `atelier-terminal-decoration`, `atelier-code-ink`, `atelier-text-muted`,
 --- and the Bootstrap `body-bg`, `body-color`, `primary`, `secondary`,
 --- `link-color`, `headings-color`, `blue`, `green`, `yellow`, `orange`, `red`.
+--- A value that names a brand colour alone, such as `$dark` or `$brand-orange`,
+--- takes the colour of that brand colour in the scheme.
 
 local EXTENSION_NAME = 'atelier'
 
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 
-local colour_mod = dofile(HERE .. '_vendor/quarto-lua-modules/colour.lua')
-local log = dofile(HERE .. '_vendor/quarto-lua-modules/logging.lua')
+local loader = dofile(HERE .. 'common/lua/loader.lua')
+local colour_mod = loader.vendor('colour')
+local kit = loader.common('palette')
+local presets = loader.common('presets')
+
+--- @type KitContext
+local ctx = loader.common('context').new({ name = EXTENSION_NAME })
 
 local M = {}
 
@@ -37,6 +51,12 @@ local M = {}
 
 local BLACK = { r = 0, g = 0, b = 0, a = 1 }
 local WHITE = { r = 255, g = 255, b = 255, a = 1 }
+
+--- @type number Contrast of the muted and accent text of the chrome, as `$_atelier-chrome-text-ratio` of `html/chrome.scss`.
+local CHROME_TEXT_RATIO = 4.6
+
+--- @type number Contrast of the accent ink on its soft fill, as `$_atelier-accent-ink-ratio` of `html/chrome.scss`.
+local ACCENT_INK_RATIO = 4.6
 
 --- Build a colour from a hex string such as `#1b242e`, `#fff` or `#1b242e80`.
 --- @param hex string
@@ -236,11 +256,11 @@ local function toward(bg)
   return M.tone(bg) == 'light' and BLACK or WHITE
 end
 
-local function contrast_on_tint(c, bg, alpha)
+local function contrast_on_tint(c, bg, alpha, goal)
   local target = toward(bg)
   for step = 0, 100 do
     local candidate = mix_rendered(target, c, step / 100)
-    if M.ratio(candidate, mix_rendered(candidate, bg, alpha)) >= 4.5 then
+    if M.ratio(candidate, mix_rendered(candidate, bg, alpha)) >= (goal or 4.5) then
       return candidate
     end
   end
@@ -301,8 +321,8 @@ function M.css(c)
   return string.format('rgba(%d, %d, %d, %s)', painted.r, painted.g, painted.b, alpha)
 end
 
-local function atelier_theme_contrast(c, bg)
-  return contrast(theme_contrast(c, bg, 4.5), bg, 4.5)
+local function atelier_theme_contrast(c, bg, goal)
+  return contrast(theme_contrast(c, bg, 4.5), bg, goal or 4.5)
 end
 
 local function on(fill, bg, fg, goal)
@@ -326,21 +346,69 @@ local function hue_ink(hue, fg, bg)
   return contrast(M.mix(hue, fg, 0.62), bg, 4.5)
 end
 
---- The presets that `html/presets.scss` accepts.
+--- The presets that `html/presets.scss` accepts. `quarto` and `terminal`
+--- read their colours from `common/presets/<name>.yml`.
 --- @type table<string, boolean>
 local PRESETS = { default = true, quarto = true, terminal = true }
 
---- The presets that paint both schemes with the dark bundle.
---- @type table<string, boolean>
-local DARK_PINNED_PRESETS = { terminal = true }
-
---- The page background of each preset that paints the page, per scheme
---- (`$body-bg` in `html/presets.scss`).
---- @type table<string, table<string, string>>
-local PRESET_PAGE_BACKGROUNDS = {
-  quarto = { light = '#eef4fa', dark = '#0f1b2a' },
-  terminal = { light = '#101216', dark = '#101216' },
+--- The Atelier tokens that a `kit` token gives, by Atelier name.
+--- `html/theme.scss` maps the same pairs to `var(--kit-*)`.
+--- @type table<string, string>
+M.KIT_NAMES = {
+  bg = 'paper',
+  fg = 'ink',
+  surface = 'tint',
+  border = 'line',
+  muted = 'muted',
+  ['accent-text'] = 'accent-text',
+  link = 'link',
+  ['code-ink'] = 'code-ink',
+  ['navbar-bg'] = 'chrome',
+  ['navbar-fg'] = 'chrome-fg',
 }
+
+--- The Sass variable that each `kit` token of a preset sets, as
+--- `html/presets.scss` sets it.
+--- @type table<string, string>
+M.PRESET_VARIABLES = {
+  paper = 'body-bg',
+  ink = 'body-color',
+  accent = 'primary',
+  link = 'link-color',
+  muted = 'atelier-text-muted',
+  ['code-ink'] = 'atelier-code-ink',
+  chrome = 'atelier-chrome-bg',
+  ['chrome-fg'] = 'atelier-chrome-fg',
+  note = 'blue',
+  tip = 'green',
+  warning = 'yellow',
+  important = 'red',
+  caution = 'orange',
+}
+
+--- The other Sass variables that a preset takes from its `kit` tokens, as
+--- `html/presets.scss` sets them. Both presets pin a dark chrome, so the
+--- chrome accent of the preset is the source that `html/chrome.scss` holds
+--- at 4.6:1 on the tinted chrome surfaces.
+--- @type table<string, table<string, string>>
+M.PRESET_EXTRA = {
+  quarto = { ['atelier-chrome-dark-accent'] = 'chrome-accent' },
+  terminal = {
+    ['atelier-chrome-dark-accent'] = 'chrome-accent',
+    ['atelier-terminal-bg'] = 'tint',
+    ['atelier-terminal-prompt'] = 'accent-text',
+  },
+}
+
+--- The chrome accent tint of a preset, `$atelier-chrome-accent-soft-alpha`
+--- as `html/presets.scss` sets it. A preset with none takes the 0.16 of
+--- `html/chrome.scss`.
+--- @type table<string, number>
+M.PRESET_SOFT_ALPHA = { quarto = 0.12 }
+
+--- The brand Sass variable of each `kit` token that a user can set.
+--- @type table<string, string>
+local USER_COLOURS = { paper = 'body-bg', ink = 'body-color', accent = 'primary', link = 'link-color' }
 
 local ATELIER_DARK = { bg = '#1b242e', fg = '#e8edf2', accent = '#7fa8c4' }
 
@@ -353,6 +421,14 @@ local CALLOUT_HUES = {
   { name = 'orange', callout = 'caution', default = '#fd7e14' },
   { name = 'red', callout = 'important', default = '#dc3545' },
 }
+
+--- Answer the name of the Sass variable that a value names alone, as `dark`
+--- for `$dark`, or nil for any other value.
+--- @param value any
+--- @return string|nil
+local function colour_reference(value)
+  return type(value) == 'string' and value:match('^%s*%$([%w_-]+)%s*$') or nil
+end
 
 --- The brand values that `colour()` has warned about, so that each warns once.
 --- @type table<string, boolean>
@@ -390,11 +466,26 @@ local function variables(initial)
       local key = name .. '=' .. tostring(value)
       if not warned[key] then
         warned[key] = true
-        log.log_warning(
-          EXTENSION_NAME,
-          'The brand value of "' .. name .. '" is not a colour that Atelier can read outside Sass: "' ..
-          tostring(value) .. '". The formats without Sass ignore it. Use a hex, rgb() or named colour.'
-        )
+        local reference = colour_reference(value)
+        if reference then
+          local palette_name = reference:match('^brand%-(.+)$')
+          local kind = palette_name and 'palette colour' or 'brand colour'
+          local section = palette_name and '`color.palette`' or '`color`'
+          ctx.warn(
+            'the brand value of "' .. name .. '" is "' .. value .. '", but the brand has no ' .. kind ..
+            ' named "' .. (palette_name or reference) .. '" in this scheme. The colour tokens ignore it, and ' ..
+            'these tokens set the chrome, page and link colours in every format. Add "' ..
+            (palette_name or reference) .. '" under ' .. section .. ' in the brand, or use a hex, rgb() or ' ..
+            'named colour.'
+          )
+        else
+          ctx.warn(
+            'the brand value of "' .. name .. '" is not a colour that Atelier can read outside Sass: "' ..
+            tostring(value) .. '". The colour tokens ignore it, and these tokens set the chrome, page and ' ..
+            'link colours in every format. Use a hex, rgb() or named colour, or a brand colour such as ' ..
+            '$primary, $dark or $brand-<name>.'
+          )
+        end
       end
       values[name] = nil
       return nil
@@ -408,66 +499,20 @@ local function variables(initial)
   return env
 end
 
---- Apply the preset branches of `html/presets.scss`.
+--- Set the Sass variables of a preset from its `kit` tokens, as
+--- `html/presets.scss` sets them.
 --- @param v table The variables
 --- @param preset string
---- @param scheme string
-local function apply_preset(v, preset, scheme)
-  if preset == 'quarto' then
-    local brand_primary = v.colour('primary') ~= nil
-    if scheme == 'dark' then
-      if not brand_primary then
-        v.default('atelier-chrome-accent', '#75aadb')
-      end
-      v.default('body-bg', PRESET_PAGE_BACKGROUNDS.quarto.dark)
-      v.default('body-color', '#dbe6f0')
-      v.default('primary', '#74aadb')
-      v.default('atelier-chrome-bg', '#0a1524')
-      v.default('atelier-chrome-fg', '#e8edf2')
-      v.default('atelier-chrome-accent-soft-alpha', 0.16)
-    else
-      if not brand_primary then
-        v.default('atelier-chrome-accent', '#ffffff')
-        v.default('atelier-code-ink', '#325c83')
-        v.default('link-color', '#406993')
-      end
-      v.default('body-bg', PRESET_PAGE_BACKGROUNDS.quarto.light)
-      v.default('body-color', '#1f2a36')
-      v.default('primary', '#47709a')
-      v.default('atelier-chrome-bg', '#365f84')
-      v.default('atelier-chrome-fg', '#ffffff')
-      v.default('atelier-chrome-muted', '#f4f8fb')
-      v.default('atelier-chrome-accent-soft-alpha', 0.12)
-      if v.get('brand-yellow') == nil then
-        v.default('yellow', '#b8860b')
-      end
-      if v.get('brand-orange') == nil then
-        v.default('orange', '#e8590c')
-      end
-      if v.get('secondary') == nil then
-        v.default('atelier-text-muted', '#55626f')
-      end
-    end
-  elseif preset == 'terminal' then
-    local green = '#7ee08a'
-    local bg = '#16191e'
-    local fg = '#d8dee9'
-    v.default('body-bg', PRESET_PAGE_BACKGROUNDS.terminal[scheme])
-    v.default('body-color', fg)
-    v.default('primary', green)
-    local terminal_hues = { blue = '#6cb6ff', green = green, red = '#ff7b72', orange = '#f0a35e', yellow = '#e3c45c' }
-    for name, value in pairs(terminal_hues) do
-      if v.get('brand-' .. name) == nil then
-        v.default(name, value)
-      end
-    end
-    v.default('atelier-chrome', 'dark')
-    v.default('atelier-chrome-dark-bg', bg)
-    v.default('atelier-chrome-dark-fg', fg)
-    v.default('atelier-chrome-dark-accent', green)
-    v.default('atelier-terminal-bg', bg)
-    v.default('atelier-terminal-prompt', green)
+--- @param tokens table<string, string> The `kit` tokens of the preset
+local function apply_kit(v, preset, tokens)
+  for token, name in pairs(M.PRESET_VARIABLES) do
+    v.set(name, M.parse(tokens[token]))
   end
+  for name, token in pairs(M.PRESET_EXTRA[preset] or {}) do
+    v.default(name, M.parse(tokens[token]))
+  end
+  v.default('atelier-chrome', 'dark')
+  v.default('atelier-chrome-accent-soft-alpha', M.PRESET_SOFT_ALPHA[preset])
 end
 
 --- Apply the dark page fallback of `html/dark.scss`.
@@ -502,23 +547,29 @@ end
 
 --- Resolve the tokens from a set of inputs. This function does not read the
 --- document, so a test can call it with any inputs.
---- @param inputs { scheme: string, preset: string|nil, variables: table<string, any> }
+--- @param inputs { scheme: string, preset: string|nil, variables: table<string, any>, kit: table<string, string>|nil }
 ---   `variables` holds the Sass variables that the brand sets: its theme
 ---   colours (`body-bg`, `body-color`, `primary`, `secondary`, ...), its
----   palette as `brand-<name>`, and its Bootstrap defaults.
---- @return table<string, Colour>
+---   palette as `brand-<name>`, and its Bootstrap defaults. `kit` holds the
+---   `kit` tokens of the scheme, which give the tokens of `M.KIT_NAMES`, and
+---   the preset variables of a preset other than `default`.
+--- @return table<string, Colour> tokens
+--- @return { accent: Colour, hues: table<string, Colour> } base The page accent and the callout hues
 function M.resolve(inputs)
   local scheme = inputs.scheme
   if scheme ~= 'light' and scheme ~= 'dark' then
-    error('Atelier palette: the scheme must be light or dark, but was "' .. tostring(scheme) .. '".')
+    ctx.stop('palette: the scheme must be light or dark, but was "' .. tostring(scheme) .. '".')
   end
   local v = variables(inputs.variables or {})
   local preset = inputs.preset or v.get('atelier-preset') or 'default'
   if not PRESETS[preset] then
-    error('atelier-preset must be default, quarto, or terminal, but was ' .. tostring(preset) .. '.')
+    ctx.stop('atelier-preset must be default, quarto, or terminal, but was ' .. tostring(preset) .. '.')
   end
 
-  apply_preset(v, preset, scheme)
+  local brand_primary = v.get('primary') ~= nil
+  if inputs.kit ~= nil and preset ~= 'default' then
+    apply_kit(v, preset, inputs.kit)
+  end
   if scheme == 'dark' then
     apply_dark_fallback(v)
   end
@@ -531,7 +582,7 @@ function M.resolve(inputs)
 
   local chrome = v.get('atelier-chrome') or 'auto'
   if chrome ~= 'auto' and chrome ~= 'light' and chrome ~= 'dark' then
-    error('$atelier-chrome must be auto, light, or dark, but was ' .. tostring(chrome) .. '.')
+    ctx.stop('$atelier-chrome must be auto, light, or dark, but was ' .. tostring(chrome) .. '.')
   end
   v.default('atelier-chrome-dark-bg', ATELIER_DARK.bg)
   v.default('atelier-chrome-dark-fg', ATELIER_DARK.fg)
@@ -562,10 +613,14 @@ function M.resolve(inputs)
   local accent_source = v.colour('atelier-chrome-accent')
     or (pinned and pinned.accent)
     or page_accent
+  local accent_ground = t['navbar-surface']
+  if preset == 'quarto' and brand_primary then
+    accent_ground = t['navbar-bg']
+  end
   t['navbar-accent'] = v.colour('atelier-chrome-accent')
-    or contrast_on_tint(accent_source, t['navbar-surface'], soft_alpha)
+    or contrast_on_tint(accent_source, accent_ground, soft_alpha, CHROME_TEXT_RATIO)
   t['navbar-muted'] = v.colour('atelier-chrome-muted')
-    or atelier_theme_contrast(M.mix(t['navbar-fg'], t['navbar-bg'], 0.65), t['navbar-surface'])
+    or atelier_theme_contrast(M.mix(t['navbar-fg'], t['navbar-bg'], 0.65), t['navbar-surface'], CHROME_TEXT_RATIO)
   t['navbar-accent-soft'] = with_alpha(t['navbar-accent'], soft_alpha)
   t['navbar-accent-mark'] = contrast(accent_source, t['navbar-surface'], 3)
   t['navbar-surface-strong'] = mix_rendered(t['navbar-bg'], t['navbar-fg'], 0.8)
@@ -599,7 +654,7 @@ function M.resolve(inputs)
   t['border'] = mix_rendered(page_fg, page_bg, 0.14)
   t['control-border'] = contrast(M.mix(page_fg, page_bg, 0.55), page_bg, 3)
   t['accent-soft'] = mix_rendered(page_accent, page_bg, 0.13)
-  t['accent-ink'] = contrast(M.mix(page_accent, page_fg, 0.72), t['accent-soft'], 4.5)
+  t['accent-ink'] = contrast(M.mix(page_accent, page_fg, 0.72), t['accent-soft'], ACCENT_INK_RATIO)
   t['accent-mark'] = contrast(page_accent, page_bg, 3)
   local landing_surface = M.mix(page_bg, page_fg, 0.95)
   local text_surfaces = { page_bg, t['surface'], landing_surface }
@@ -627,13 +682,20 @@ function M.resolve(inputs)
 
   t['callout-border'] = hue_border(t['muted'], page_bg)
   t['callout-ink'] = hue_ink(t['muted'], page_fg, page_bg)
+  local hues = {}
   for _, hue in ipairs(CALLOUT_HUES) do
     local colour = v.colour(hue.name) or M.parse(hue.default)
+    hues[hue.callout] = colour
     t['callout-' .. hue.callout .. '-border'] = hue_border(colour, page_bg)
     t['callout-' .. hue.callout .. '-ink'] = hue_ink(colour, page_fg, page_bg)
   end
 
-  return t
+  if inputs.kit ~= nil then
+    for name, token in pairs(M.KIT_NAMES) do
+      t[name] = M.parse(inputs.kit[token])
+    end
+  end
+  return t, { accent = page_accent, hues = hues }
 end
 
 -- Quarto's Lua `quarto.brand` API gives no access to the brand `defaults`, so
@@ -708,32 +770,165 @@ local function brand_variables(scheme)
     background = 'body-bg', foreground = 'body-color', primary = 'primary', secondary = 'secondary',
     link = 'link-color',
   }
+  local brand_sass, kept = {}, {}
   for name, value in pairs(colours) do
     if palette[name] ~= nil then
-      values['brand-' .. name:gsub('[^%w_-]+', '-')] = value
+      local sass_name = 'brand-' .. name:gsub('[^%w_-]+', '-')
+      brand_sass[sass_name] = value
+      kept[sass_name] = value
+    end
+    if data_colour[name] ~= nil then
+      brand_sass[theme_names[name] or name] = value
+      if theme_names[name] ~= nil then
+        kept[theme_names[name]] = value
+      end
     end
   end
-  for name, sass_name in pairs(theme_names) do
-    if data_colour[name] ~= nil and colours[name] ~= nil then
-      values[sass_name] = colours[name]
+  for name, value in pairs(values) do
+    local reference = colour_reference(value)
+    if reference and brand_sass[reference] ~= nil then
+      values[name] = brand_sass[reference]
     end
   end
-  local headings = processed and processed.typography and processed.typography.headings
-  if type(headings) == 'table' and headings.color ~= nil then
-    values['headings-color'] = colours[headings.color] or headings.color
+  for name, value in pairs(kept) do
+    values[name] = value
+  end
+  local typography = processed and processed.typography or {}
+  local typography_colours = { headings = 'headings-color', link = 'link-color' }
+  for role, sass_name in pairs(typography_colours) do
+    local entry = typography[role]
+    if type(entry) == 'table' and entry.color ~= nil then
+      values[sass_name] = colours[entry.color] or entry.color
+    end
   end
   return values
 end
+
+local preset_dark = {}
 
 --- The scheme whose bundle paints the page: a preset that pins the page dark
 --- paints both schemes with the dark bundle.
 --- @param scheme string The colour scheme, `light` or `dark`
 --- @return string
 function M.painted_scheme(scheme)
-  if DARK_PINNED_PRESETS[M.preset(scheme)] then
-    return 'dark'
+  local preset = M.preset(scheme)
+  if preset == 'default' or not PRESETS[preset] then
+    return scheme
   end
-  return scheme
+  if preset_dark[preset] == nil then
+    preset_dark[preset] = presets.read(preset, ctx).scheme == 'dark'
+  end
+  return preset_dark[preset] and 'dark' or scheme
+end
+
+--- The colour of a brand variable as `#rrggbb`, or nil when the brand does
+--- not set it or sets a value that is not a colour.
+--- @param v table The variables
+--- @param name string
+--- @param bg Colour The background under a translucent colour
+--- @return string|nil
+local function brand_hex(v, name, bg)
+  local parsed = v.colour(name)
+  return parsed and M.hex(parsed, bg)
+end
+
+--- The `kit` tokens that follow the brand primary colour on a preset, as
+--- `html/chrome.scss` derives them, unless the brand sets the token itself.
+--- @type table<string, string|false>
+local FOLLOW_PRIMARY = {
+  ['accent-text'] = false,
+  link = 'link-color',
+  ['chrome-accent'] = 'atelier-chrome-accent',
+}
+
+--- The `kit` tokens of a preset other than `default`: the preset file, with
+--- each colour that the brand sets for a variable of `M.PRESET_VARIABLES` or
+--- for a callout hue on top. A brand primary colour also gives the tokens of
+--- `FOLLOW_PRIMARY`. Only a lifted preset or brand colour is listed.
+--- @param preset string
+--- @param scheme string The painted scheme
+--- @param vars table<string, any> The brand variables
+--- @return table<string, string> tokens
+--- @return KitLift[] lifted
+local function preset_kit(preset, scheme, vars)
+  local v = variables(vars)
+  local white = M.parse('#ffffff')
+  local overrides, derived = {}, {}
+  for token, name in pairs(M.PRESET_VARIABLES) do
+    overrides[token] = brand_hex(v, name, white)
+  end
+  overrides['chrome-accent'] = brand_hex(v, 'atelier-chrome-accent', white)
+    or brand_hex(v, 'atelier-chrome-' .. (v.get('atelier-chrome') or 'dark') .. '-accent', white)
+  overrides.muted = overrides.muted or brand_hex(v, 'secondary', white)
+  for _, hue in ipairs(CALLOUT_HUES) do
+    overrides[hue.callout] = brand_hex(v, 'brand-' .. hue.name, white) or overrides[hue.callout]
+  end
+  if overrides.accent ~= nil then
+    for token, name in pairs(FOLLOW_PRIMARY) do
+      if overrides[token] == nil and not (name and brand_hex(v, name, white)) then
+        overrides[token] = overrides.accent
+        derived[token] = true
+      end
+    end
+  end
+  local tokens, lifted = kit.resolve({ preset = preset }, scheme, overrides, {}, ctx)
+  local listed = {}
+  for _, lift in ipairs(lifted) do
+    if not derived[lift.token] then
+      listed[#listed + 1] = lift
+    end
+  end
+  return tokens, listed
+end
+
+--- The `kit` tokens of the `default` preset: the brand base colours, with the
+--- Atelier tokens of `M.KIT_NAMES` as given colours, so the common tokens
+--- keep the Atelier look. A brand chrome accent or a pinned chrome also gives
+--- the chrome accent of the HTML navbar to the `chrome-accent` token. Only a
+--- lifted brand colour is listed.
+--- @param scheme string The painted scheme
+--- @param vars table<string, any> The brand variables
+--- @return table<string, string> tokens
+--- @return KitLift[] lifted
+local function default_kit(scheme, vars)
+  local t, base = M.resolve({ scheme = scheme, preset = 'default', variables = vars })
+  local hues = {}
+  for name, colour in pairs(base.hues) do
+    hues[name] = M.hex(colour, t.bg)
+  end
+  local overrides = {}
+  for name, token in pairs(M.KIT_NAMES) do
+    overrides[token] = M.hex(t[name], t.bg)
+  end
+  local v = variables(vars)
+  local chrome = v.get('atelier-chrome')
+  if v.colour('atelier-chrome-accent') ~= nil or chrome == 'light' or chrome == 'dark' then
+    overrides['chrome-accent'] = M.hex(t['navbar-accent'], t.bg)
+  end
+  local source = { base = { paper = overrides.paper, ink = overrides.ink, accent = M.hex(base.accent, t.bg), hues = hues } }
+  local tokens, lifted = kit.resolve(source, scheme, overrides, {}, ctx)
+  local from_brand = {}
+  for _, lift in ipairs(lifted) do
+    local name = USER_COLOURS[lift.token]
+    if name ~= nil and brand_hex(v, name, t.bg) == lift.from then
+      from_brand[#from_brand + 1] = lift
+    end
+  end
+  return tokens, from_brand
+end
+
+--- The `kit` tokens of the document for one colour scheme, and the brand or
+--- preset colours that were lifted to reach their contrast goal.
+--- @param scheme string The colour scheme, `light` or `dark`
+--- @return table<string, string> tokens Hex colours by `kit` token
+--- @return KitLift[] lifted
+function M.kit(scheme)
+  local painted = M.painted_scheme(scheme)
+  local preset = M.preset(painted)
+  if preset == 'default' or not PRESETS[preset] then
+    return default_kit(painted, brand_variables(painted))
+  end
+  return preset_kit(preset, painted, brand_variables(painted))
 end
 
 --- Tell whether a value is written as a CSS colour: hex, a named colour, or
@@ -762,9 +957,8 @@ function M.page_background(scheme)
   local background = plain(brand_variables(scheme)['body-bg'])
   if background ~= nil and not looks_like_css_colour(background) then
     background = nil
-  elseif background == nil then
-    local preset = PRESET_PAGE_BACKGROUNDS[M.preset(scheme)]
-    background = preset and preset[scheme]
+  elseif background == nil and M.preset(scheme) ~= 'default' then
+    background = M.kit(scheme).paper
   end
   if scheme == 'dark' then
     if background == nil then
@@ -797,25 +991,8 @@ end
 --- @return table<string, Colour>
 function M.tokens(scheme)
   local painted = M.painted_scheme(scheme)
-  return M.resolve({ scheme = painted, preset = M.preset(painted), variables = brand_variables(painted) })
-end
-
---- The style of one highlighting token, with its colour held at 4.5:1 on
---- every background, as `html/highlighting.scss` holds it.
---- @param style table A token style of `M.highlighting`
---- @param bgs Colour[] The backgrounds of the code, of one tone
---- @return { colour: string, bold: boolean, italic: boolean, underline: boolean }|nil
-function M.held_style(style, bgs)
-  local parsed = M.parse(style.color)
-  if parsed == nil then
-    return nil
-  end
-  return {
-    colour = M.hex(contrast_all(parsed, bgs, 4.5), bgs[1]),
-    bold = style.bold == true,
-    italic = style.italic == true,
-    underline = style.underline == true,
-  }
+  local preset = M.preset(painted)
+  return (M.resolve({ scheme = painted, preset = preset, variables = brand_variables(painted), kit = M.kit(scheme) }))
 end
 
 --- The fonts of each preset, as `html/presets.scss` sets them, for the
@@ -892,7 +1069,7 @@ function M.highlighting(preset, scheme)
   highlighting_themes = highlighting_themes or dofile(HERE .. 'highlighting/tokens.lua')
   local styles = highlighting_themes[preset] and highlighting_themes[preset][scheme]
   if styles == nil then
-    error('Atelier palette: no highlighting theme for preset "' .. tostring(preset) ..
+    ctx.stop('palette: no highlighting theme for preset "' .. tostring(preset) ..
       '" and scheme "' .. tostring(scheme) .. '".')
   end
   return styles

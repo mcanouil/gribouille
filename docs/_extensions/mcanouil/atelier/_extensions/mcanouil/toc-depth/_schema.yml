@@ -5,6 +5,7 @@
 # Configured in _quarto.yml, _metadata.yml, or document front matter:
 #   extensions:
 #     toc-depth:
+#       enabled: true
 #       default: 1
 
 # Attributes accepted by the filter on Header elements.
@@ -13,6 +14,10 @@
 $schema: https://m.canouil.dev/quarto-wizard/assets/schema/v2/extension-schema.json
 
 options:
+  enabled:
+    type: boolean
+    default: true
+    description: "Enable or disable toc-depth."
   default:
     type: integer
     minimum: 0

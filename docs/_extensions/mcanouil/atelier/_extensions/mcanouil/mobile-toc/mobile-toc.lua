@@ -9,6 +9,14 @@
 --- into the head. The close label is the default text, or the `language` key
 --- `mobile-toc-close` when the project or the page sets one.
 
+local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/schema-check.lua'):gsub('%.lua$', ''))
+local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
+
+--- The schema check, built once per render.
+--- `check.guard` wraps the filter at the end of this file, so a page with
+--- `enabled: false` runs none of it and gets no script and no style.
+local checker = check.new(schema, 'mobile-toc')
+
 --- Close label when the `language` key is unset or empty.
 local DEFAULT_CLOSE_LABEL = 'Close'
 
@@ -50,6 +58,6 @@ local function publish_options()
   return nil
 end
 
-return {
+return check.guard(checker, {
   { Meta = publish_options },
-}
+})
