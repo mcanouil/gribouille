@@ -10,13 +10,13 @@
 --- redefinition replaces that function, so it carries the block styling
 --- (width, inset, radius, stroke) and honours its fill parameter itself.
 
-local _wrapper_prefix = 'code-window'
+local _inline_code_background = true
 
---- Set the wrapper prefix for Typst function name generation.
+--- Read the settings of the hot-fix from the extension configuration.
 --- Called by main.lua before each handler invocation.
---- @param prefix string The wrapper prefix (e.g. 'code-window' or 'my-window')
-local function set_wrapper(prefix)
-  _wrapper_prefix = prefix
+--- @param cfg CodeWindowConfig The configuration of the extension
+local function configure(cfg)
+  _inline_code_background = cfg.inline_code_background
 end
 
 --- Build a Skylighting override that draws annotation markers.
@@ -30,7 +30,6 @@ local function build_skylighting_override()
   local bg = hm['background-color']
   if not bg or type(bg) ~= 'string' then return nil end
 
-  local circled = _wrapper_prefix .. '-circled-number'
   return string.format([==[
 // skylighting-typst-fix override
 #let Skylighting(
@@ -52,44 +51,31 @@ local function build_skylighting_override()
     let blocks = []
     let lnum = start - 1
     let seen-annotes = (:)
+    // The numbers sit on the code surface, which can be light on a dark page.
+    let number-colour = if type(bgcolor) == color { _cw-fg(bgcolor) } else { _fg }
 
     for ln in sourcelines {
       lnum = lnum + 1
-      if number {
-        blocks = blocks + box(
+      // The number shares the code cell of an annotated line: a box before
+      // the grid of that line would take a row of its own.
+      let code = if number {
+        box(
           width: if has-gutter { 30pt } else { 24pt },
-          text([ #lnum ]),
-        )
+          text(fill: number-colour, [ #lnum ]),
+        ) + ln
+      } else {
+        ln
       }
 
-      if annot-data != none {
-        let annot-num = annot-data.annotations.at(str(lnum), default: none)
-        if annot-num != none {
-          let lbl-prefix = "cw-" + str(annot-data.block-id) + "-"
-          if str(annot-num) not in seen-annotes {
-            seen-annotes.insert(str(annot-num), true)
-            blocks = blocks + box(width: 100%%)[
-              #ln
-              #h(1fr)
-              #link(label(lbl-prefix + "item-" + str(annot-num)))[
-                #%s(annot-num, bg-colour: annot-data.bg-colour)
-              ]
-              #label(lbl-prefix + "line-" + str(annot-num))
-            ]
-          } else {
-            blocks = blocks + box(width: 100%%)[
-              #ln
-              #h(1fr)
-              #link(label(lbl-prefix + "item-" + str(annot-num)))[
-                #%s(annot-num, bg-colour: annot-data.bg-colour)
-              ]
-            ]
-          }
-        } else {
-          blocks = blocks + ln
-        }
+      let annot-num = if annot-data != none {
+        annot-data.annotations.at(str(lnum), default: none)
+      }
+      if annot-num != none {
+        let first = str(annot-num) not in seen-annotes
+        seen-annotes.insert(str(annot-num), true)
+        blocks = blocks + _cw-annotated-line(code, annot-data, annot-num, first: first)
       } else {
-        blocks = blocks + ln
+        blocks = blocks + code
       }
       blocks = blocks + EndLine()
     }
@@ -104,7 +90,7 @@ local function build_skylighting_override()
     )
   }
 }
-]==], bg, circled, circled)
+]==], bg)
 end
 
 --- Build a show raw.line rule for annotation support in idiomatic mode.
@@ -113,8 +99,7 @@ end
 --- to annotated lines, mirroring what the Skylighting override does.
 --- @return string Typst show rule definition
 local function build_raw_line_annotation_rule()
-  local circled = _wrapper_prefix .. '-circled-number'
-  return string.format([==[
+  return [==[
 // idiomatic-mode annotation support for raw blocks
 #show raw.line: it => {
   context {
@@ -126,35 +111,17 @@ local function build_raw_line_annotation_rule()
       if annot-num == none {
         it
       } else {
-        let lbl-prefix = "cw-" + str(annot-data.block-id) + "-"
         let first-line = calc.min(
           ..annot-data.annotations.pairs()
             .filter(p => p.at(1) == annot-num)
             .map(p => int(p.at(0)))
         )
-        if it.number == first-line {
-          box(width: 100%%)[
-            #it
-            #h(1fr)
-            #link(label(lbl-prefix + "item-" + str(annot-num)))[
-              #%s(annot-num, bg-colour: annot-data.bg-colour)
-            ]
-            #label(lbl-prefix + "line-" + str(annot-num))
-          ]
-        } else {
-          box(width: 100%%)[
-            #it
-            #h(1fr)
-            #link(label(lbl-prefix + "item-" + str(annot-num)))[
-              #%s(annot-num, bg-colour: annot-data.bg-colour)
-            ]
-          ]
-        }
+        _cw-annotated-line(it, annot-data, annot-num, first: it.number == first-line)
       }
     }
   }
 }
-]==], circled, circled)
+]==]
 end
 
 --- Shape of the box that holds inline code, after its fill.
@@ -208,7 +175,7 @@ function Pandoc(doc)
   local rule = override or build_raw_line_annotation_rule()
 
   -- Insert after the code-window function definitions so the override/rule can
-  -- reference _cw-annotations and the wrapper-prefixed circled-number function.
+  -- reference _cw-annotations and the _cw-annotated-line helper.
   local insert_pos = 1
   for idx, blk in ipairs(doc.blocks) do
     if blk.t == 'RawBlock' and blk.format == 'typst'
@@ -227,7 +194,7 @@ end
 --- document title is left alone: the template writes it before the
 --- definitions the box relies on.
 local function process_inline_code(doc)
-  if not quarto.doc.is_format('typst') then
+  if not quarto.doc.is_format('typst') or not _inline_code_background then
     return doc
   end
   doc.blocks = doc.blocks:walk({ Code = process_typst_inline })
@@ -235,7 +202,7 @@ local function process_inline_code(doc)
 end
 
 return {
-  set_wrapper = set_wrapper,
+  configure = configure,
   filters = {
     { Pandoc = Pandoc },
     { Pandoc = process_inline_code },

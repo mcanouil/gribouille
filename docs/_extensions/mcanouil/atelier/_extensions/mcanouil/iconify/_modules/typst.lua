@@ -320,7 +320,7 @@ end
 
 --- Render an icon as a Typst `#image`, fetching/caching as needed.
 --- @param opts table Fields: set, icon, query, size_value, inline, alt,
----   fallback, options.
+---   fallback, options, follow_text (draw `currentColor` in the text fill).
 --- @return any Pandoc RawInline (Typst), Str (fallback), or Null
 function M.render(opts)
   local typst_path = M.ensure_cached(opts.set, opts.icon, opts.query, opts.options)
@@ -344,19 +344,31 @@ function M.render(opts)
   end
 
   --- @type string
-  local image_args = '"' .. str.escape_typst_string(typst_path) ..
-      '", height: ' .. height
+  local alt_arg = ''
   if not str.is_empty(opts.alt) then
-    image_args = image_args .. ', alt: "' .. str.escape_typst_string(opts.alt) .. '"'
+    alt_arg = ', alt: "' .. str.escape_typst_string(opts.alt) .. '"'
   end
 
   --- @type string
-  local code
-  if opts.inline then
-    code = '#box(baseline: 0.125em, image(' .. image_args .. '))'
-  else
-    code = '#image(' .. image_args .. ')'
+  local source = '"' .. str.escape_typst_string(typst_path) .. '"'
+  if opts.follow_text then
+    -- The SVG paints with `currentColor`, which Typst draws black. Read the
+    -- file and swap in the text fill, so the icon takes the colour of the text
+    -- around it (body, link or heading). `text.fill` needs a `context`, and
+    -- only a plain colour has a hex value; a gradient or a tiling falls back
+    -- to black, as the unmodified SVG would.
+    source = 'bytes(read(' .. source .. ').replace("currentColor", ' ..
+        'if type(text.fill) == color { text.fill.to-hex() } else { "#000000" })), ' ..
+        'format: "svg"'
   end
+
+  --- @type string
+  local image = 'image(' .. source .. ', height: ' .. height .. alt_arg .. ')'
+  if opts.inline then
+    image = 'box(baseline: 0.125em, ' .. image .. ')'
+  end
+  --- @type string
+  local code = (opts.follow_text and '#context ' or '#') .. image
   return pandoc.RawInline('typst', code)
 end
 

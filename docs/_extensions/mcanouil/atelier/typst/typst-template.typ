@@ -38,6 +38,41 @@ $styles.typ()$
 
 $workshop-theme.typ()$
 
+// Answer content whose notes show nothing: the contents and the page header,
+// so that a note in a heading shows once, under the heading.
+#let atelier-note-mute = state("atelier-note-mute", false)
+#let atelier-mute(body) = {
+  atelier-note-mute.update(true)
+  body
+  atelier-note-mute.update(false)
+}
+
+$if(margin-geometry)$
+// A document with Quarto's note column: the wrapper takes the name that
+// Quarto's filters call and keeps its helper.
+#let note = {
+  let quarto-note = note
+  (..args, body) => context {
+    if not atelier-note-mute.get() { quarto-note(..args, body) }
+  }
+}
+#let column-sidenote = {
+  let quarto-sidenote = column-sidenote
+  body => context {
+    if atelier-note-mute.get() {
+      super(counter(footnote).display("1"))
+    } else {
+      quarto-sidenote(body)
+    }
+  }
+}
+#let atelier-in-place(body) = body
+#let atelier-notes-flush() = none
+#let atelier-caption-beside(body) = body
+$else$
+$local-layout.typ()$
+$endif$
+
 #let atelier-body-font = state("atelier-body-font", ())
 
 // Answer the corner motif of the preset, placed in the top right corner of
@@ -88,6 +123,7 @@ $workshop-theme.typ()$
 //   page number goes on its own line below the footer).
 // - body: the content of the document.
 #let atelier-document(meta, body) = {
+  show: kit-fit-body
   let fonts = meta.fonts
   let switches = atelier-switches
   set document(
@@ -124,7 +160,34 @@ $workshop-theme.typ()$
   atelier-document-fonts.update(fonts)
   kit-kicker-tracking.update(0.08em)
   show: atelier-elements
+$if(atelier-margin-references)$
+  // Quarto hides the footnote entries under `reference-location: margin`, so
+  // the page foot would show an empty separator.
+  set footnote.entry(separator: none)
+$endif$
+  show outline: atelier-mute
+  // Typst lays a footnote entry out with the styles in force where the page
+  // is set, so this rule comes before `kit-page`.
+  show footnote.entry: atelier-in-place
+$if(atelier-margin-captions)$
+  show: atelier-caption-beside
+$endif$
   show heading.where(level: 1): atelier-terminal-chapter
+$if(crossref.chapters)$
+  // `numbering.typ` writes the number of the chapter. Quarto starts the
+  // counters again in each chapter.
+  set figure(numbering: atelier-in-chapter.with("1"))
+  // Typst drops the brackets of a numbering pattern in a reference, but it
+  // cannot drop those of a function, so a reference to an equation is written
+  // here without them.
+  show ref: it => {
+    if it.element == none or it.element.func() != math.equation { return it }
+    let place = it.element.location()
+    let supplement = if it.supplement == auto { it.element.supplement } else { it.supplement }
+    let number = atelier-in-chapter-at(place, "1", ..counter(math.equation).at(place))
+    link(place, if supplement == [] { number } else [#supplement~#number])
+  }
+$endif$
   let rights = (meta.copyright, meta.licence).filter(it => it != none)
   let rights-line = if rights.len() > 0 { rights.join[ · ] }
   let rights-footer = if rights-line != none { align(center, rights-line) }
@@ -136,7 +199,10 @@ $workshop-theme.typ()$
   }
   show: kit-page.with(
     paper: meta.paper,
-    header: if meta.header-shown { kit-slots(..meta.header) },
+$if(atelier-frame)$
+    frame: (left: $atelier-frame.left$, right: $atelier-frame.right$),
+$endif$
+    header: if meta.header-shown { atelier-mute(kit-slots(..meta.header)) },
     footer: footer,
   )
   let divider = (
@@ -146,6 +212,10 @@ $workshop-theme.typ()$
     guard: atelier-motif-guard,
     motif: atelier-motif(atelier-motif-data.ratio.large),
   )
+  show bibliography: it => {
+    if it.title != none { kit-back-matter-next.update(true) }
+    it
+  }
   show: kit-chapters.with(settings: (
     dividers: switches.dividers,
     chapter-contents: switches.chapter-contents,
@@ -172,7 +242,7 @@ $workshop-theme.typ()$
   let title-settings = (
     legends: false,
     marks: "text",
-    places: false,
+    places: true,
     title-size: title-size,
     title-fill: atelier-colour("heading"),
     terminal: atelier-terminal-decoration,
@@ -207,6 +277,7 @@ $workshop-theme.typ()$
     if switches.contents { pagebreak() }
   }
   body
+  atelier-notes-flush()
   kit-citation-section()
   context if kit-citation-data.final() != none { kit-chapter-end() }
   if switches.closing {
@@ -215,16 +286,6 @@ $workshop-theme.typ()$
     let families = (fonts.base, fonts.headings, fonts.monospace)
       .filter(it => it != none)
       .map(it => it.first())
-    let labels = (:)
-    for key in ("contact", "licence", "colophon", "typeset", "fonts") {
-      labels.insert(key, kit-label("kit-closing-" + key))
-    }
-    context kit-closing-page(kit-closing-data.final(), settings: (
-      level: 2,
-      fonts: families,
-      labels: labels,
-      authors: atelier-authors,
-      document-rights: if rights.len() > 0 { rights.join(linebreak()) },
-    ))
+    kit-closing-document(rights: rights, settings: (level: 2, fonts: families, authors: atelier-authors))
   }
 }

@@ -54,9 +54,9 @@ function M.mark_nested(blocks)
 end
 
 --- Answer the end matter for the top level of the handout: the funding
---- part becomes an unnumbered level-1 heading and its content, and the
---- funding heading and the CRediT table each end their chapter page, as a
---- level-1 heading does.
+--- part becomes an unnumbered level-1 heading of back matter and its
+--- content, and the funding heading and the CRediT table each end their
+--- chapter page, as a level-1 heading does.
 --- @param matter pandoc.Blocks The blocks of `end_matter.blocks`
 --- @return pandoc.Blocks
 local function top_level(matter)
@@ -64,6 +64,7 @@ local function top_level(matter)
   for _, block in ipairs(matter) do
     if block.t == 'Div' and block.classes:includes('kit-funding') then
       local title = pandoc.utils.stringify(block.content[1])
+      blocks:insert(pandoc.RawBlock('typst', '#kit-back-matter-next.update(true)'))
       blocks:insert(pandoc.RawBlock('typst', '#heading(level: 1, numbering: none, ' .. escape.typst_string(title) .. ')'))
       blocks:insert(pandoc.RawBlock('typst', '#kit-chapter-end()'))
       for position = 2, #block.content do

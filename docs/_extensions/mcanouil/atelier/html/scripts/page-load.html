@@ -47,11 +47,10 @@
 		// The tab of a section is the first navbar link whose page is in the
 		// section. A page in no such section gets a tab only when one navbar
 		// link opens a page of the sidebar, as on a site with one sidebar for
-		// each tab. The sidebar link is handled in a11y-fixes.html.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15392 (mark)
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15190 (aria-current)
+		// each tab.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15392
 		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/11481
-		// Remove when: the minimum Quarto version includes both fixes.
+		// Remove when: the minimum Quarto version includes the fix.
 		function markCurrentTab() {
 			var here = pageOf(location.pathname);
 			var links = Array.prototype.slice.call(document.querySelectorAll(".navbar .nav-link[href]"));

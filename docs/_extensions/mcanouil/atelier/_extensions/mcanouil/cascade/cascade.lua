@@ -61,6 +61,13 @@ local EXTENSION_NAME = 'cascade'
 local DEPTH_ATTRIBUTE = 'cascade-depth'
 local MAXIMUM_HEADING_LEVEL = 6
 
+--- The classes of a heading that a `---` slide repeats.
+--- `unnumbered` and `unlisted` keep the section count and the table of
+--- contents to one entry for each section. `cascade-continuation` tells the
+--- `continuation-number.lua` filter to show the number of the section the
+--- slide continues.
+local CONTINUATION_CLASSES = { 'unnumbered', 'unlisted', 'cascade-continuation' }
+
 --- Load the shared logging module bundled with this extension.
 local log = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
 local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
@@ -372,6 +379,11 @@ local function process_document(doc)
         if within_depth and h.level >= slide_level and (not next_is_header or h.level < next_block.level) then
           local clone = h:clone()
           clone.identifier = ''
+          for _, class in ipairs(CONTINUATION_CLASSES) do
+            if not clone.classes:includes(class) then
+              clone.classes:insert(class)
+            end
+          end
           new_blocks:insert(clone)
           table.insert(new_chain, clone)
         end

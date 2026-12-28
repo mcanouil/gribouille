@@ -1,0 +1,175 @@
+/*-- scss:defaults --*/
+
+// Print colours. Paper is white, so a page with dark paper, or a block with
+// its own dark surface, prints with these instead of its screen colours.
+$kit-print-ink: #1a1a1a !default;
+$kit-print-muted: #4d4d4d !default;
+$kit-print-tint: #f5f5f5 !default;
+$kit-print-line: #cccccc !default;
+$kit-print-link: #1a1a1a !default;
+
+// Set to true when the light scheme has dark paper, as the `terminal` preset
+// has, so its light ink is reset in print too. The dark scheme is always reset.
+$kit-print-dark-light-scheme: false !default;
+
+/*-- scss:mixins --*/
+
+@mixin kit-print-ink {
+  --kit-paper: #fff;
+  --kit-ink: #{$kit-print-ink};
+  --kit-muted: #{$kit-print-muted};
+  --kit-tint: #{$kit-print-tint};
+  --kit-card: #fff;
+  --kit-line: #{$kit-print-line};
+  --kit-link: #{$kit-print-link};
+  --kit-accent-text: #{$kit-print-link};
+  --kit-code-bg: #{$kit-print-tint};
+  --kit-code-ink: #{$kit-print-ink};
+  --bs-body-bg: #fff;
+  --bs-body-color: #{$kit-print-ink};
+  --bs-link-color: #{$kit-print-link};
+  --bs-link-hover-color: #{$kit-print-link};
+
+  // Syntax colours for a dark surface are too light for paper.
+  pre code span {
+    color: inherit !important;
+  }
+
+  pre code > span.kit-line-highlight {
+    background-color: $kit-print-line !important;
+  }
+}
+
+/*-- scss:rules --*/
+
+// A dark page prints its light ink on white paper, where it cannot be read.
+// In print, such a page takes the ink and the links of a light page. Print
+// drops backgrounds by default, so every surface reset here is white or near
+// white as well, for a reader who turns them on.
+@media print {
+  html body.quarto-dark {
+    @include kit-print-ink;
+
+    background: #fff;
+    color: $kit-print-ink;
+  }
+
+  @if $kit-print-dark-light-scheme {
+    html body.quarto-light,
+    html body:not(.quarto-dark) {
+      @include kit-print-ink;
+
+      background: #fff;
+      color: $kit-print-ink;
+    }
+  }
+
+  // A block with its own dark surface, such as a terminal block, loses that
+  // surface in print, so its ink is reset on every page.
+  .kit-dark-surface {
+    --kit-code-bg: #fff;
+    --kit-code-ink: #{$kit-print-ink};
+
+    background: #fff !important;
+    color: $kit-print-ink !important;
+  }
+
+  .kit-dark-surface code span {
+    color: inherit !important;
+  }
+
+  #title-block-header.kit-title-block > .kit-title-motif,
+  .kit-title-block .kit-motif-clear,
+  .kit-toc-meta,
+  .kit-copy-link {
+    display: none;
+  }
+
+  // Paper has no controls.
+  .callout-btn-toggle,
+  .code-copy-button,
+  .quarto-code-tools-button,
+  .quarto-color-scheme-toggle,
+  .toc-actions,
+  #quarto-back-to-top {
+    display: none !important;
+  }
+
+  // The text colours of a callout and of a dark page are for a coloured or a
+  // dark surface, which print drops.
+  html body.quarto-dark main a,
+  html .callout .callout-title-container,
+  html body.quarto-dark :is(.abstract-title, .kit-code-language) {
+    color: $kit-print-ink !important;
+  }
+
+  // Paper does not scroll, so a table, an equation and a line of code show in
+  // full.
+  .kit-table-scroll,
+  .table-responsive,
+  main span.math.display,
+  html div.sourceCode > pre {
+    overflow: visible;
+  }
+
+  main table:has(tr > :nth-child(7)) {
+    font-size: 0.62em;
+
+    :is(th, td) {
+      padding-inline: 0.3em;
+      hyphens: auto;
+    }
+  }
+
+  html pre,
+  html pre > code.sourceCode {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  // Pandoc prints a line of code with `text-indent: -5em; padding-left: 5em`,
+  // so a line with another padding starts out of the block and loses its text.
+  html pre.sourceCode code > span.kit-line-highlight {
+    width: auto;
+    margin-inline: 0;
+    padding-inline: 5em 0;
+  }
+
+  // A floated marker is taller than a printed line, so it pushes the next
+  // marker to the side. Each marker sits at the start of its line instead.
+  html pre.code-annotation-code > code.sourceCode {
+    position: relative;
+    padding-inline-end: 2.2em;
+
+    > .code-annotation-anchor {
+      position: absolute;
+      float: none;
+      right: 0.25em;
+      margin: 0;
+      text-indent: 0;
+    }
+  }
+
+  // A closed callout opens, and each tab panel follows the one before it under
+  // the name of its tab, which `a11y-document.html` writes on the panel.
+  .callout-collapse.collapse {
+    display: block !important;
+    height: auto !important;
+  }
+
+  .panel-tabset > .nav-tabs {
+    display: none !important;
+  }
+
+  .panel-tabset > .tab-content > .tab-pane {
+    display: block !important;
+    opacity: 1 !important;
+
+    &[data-kit-tab]::before {
+      content: attr(data-kit-tab);
+      display: block;
+      margin-block: 0.75rem 0.35rem;
+      font-weight: 700;
+    }
+  }
+}

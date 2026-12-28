@@ -6,7 +6,7 @@
  */
 
 window.RevealJsTabset = function () {
-  const kTrigger = "panel-tabset-fragment-trigger";
+  const kTrigger = "revealjs-tabset-trigger";
   const kClassOn = "tabset-fragments";
   const kClassOff = "no-tabset-fragments";
   const kSkipPdfClone = "data-tabset-skip-pdf-clone";
@@ -153,6 +153,19 @@ window.RevealJsTabset = function () {
         el.setAttribute("data-fragment-index", String(index));
       });
     });
+  }
+
+  // Quarto also loads its own plugin when its option is off and one tabset has
+  // the class. That plugin starts after this one and steps only the tabsets
+  // with the class, so remove the class from the tabsets handled here.
+  // Without it, `.no-tabset-fragments` would win, so remove that one too.
+  function claimTabsets(deck) {
+    deck
+      .getRevealElement()
+      .querySelectorAll(".panel-tabset." + kClassOn)
+      .forEach(function (tabset) {
+        tabset.classList.remove(kClassOn, kClassOff);
+      });
   }
 
   function hasFragmentedTabset(slide) {
@@ -313,6 +326,16 @@ window.RevealJsTabset = function () {
     return states;
   }
 
+  // The attribute opts out unless its value is false, no, off or 0.
+  function skipsPdfClone(page) {
+    const section = page.querySelector("section[" + kSkipPdfClone + "]");
+    if (!section) {
+      return false;
+    }
+    const value = section.getAttribute(kSkipPdfClone).trim().toLowerCase();
+    return ["false", "no", "off", "0"].indexOf(value) === -1;
+  }
+
   function printPages(deck) {
     const config = deck.getConfig();
     const pages = Array.from(deck.getRevealElement().querySelectorAll(".pdf-page"));
@@ -327,7 +350,7 @@ window.RevealJsTabset = function () {
         });
         return;
       }
-      if (page.querySelector("section[" + kSkipPdfClone + "]")) {
+      if (skipsPdfClone(page)) {
         tabsets.forEach(function (tabset) {
           applyTabState(tabset, 0);
         });
@@ -390,13 +413,16 @@ window.RevealJsTabset = function () {
       ) {
         return;
       }
-      if (deck.hasPlugin("QuartoTabsetFragments")) {
+      const config = deck.getConfig();
+      if (
+        deck.hasPlugin("QuartoTabsetFragments") &&
+        config.tabsetFragments === true
+      ) {
         console.info(
           "RevealJsTabset: Quarto's tabset-fragments option is on, so the extension steps aside. Remove the extension or turn the option off."
         );
         return;
       }
-      const config = deck.getConfig();
       const stepping = config.fragments !== false;
       deck.on("ready", function () {
         onceTabbyIsReady(function () {
@@ -424,6 +450,7 @@ window.RevealJsTabset = function () {
             fragmentSlide(slide);
           }
         });
+      claimTabsets(deck);
 
       const sync = function () {
         if (deck.isPrintView()) {

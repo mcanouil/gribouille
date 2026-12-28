@@ -5,14 +5,14 @@
 --- @author Mickaël Canouil
 --- @brief The corner motif of each preset, its size and its CSS values.
 --- @description The geometry of each motif comes from
---- `common/lua/motifs.lua`. Reveal.js draws a motif as a CSS mask from
+--- `_vendor/quarto-kit/motifs.lua`. Reveal.js draws a motif as a CSS mask from
 --- `M.mask`, in a colour from the palette; the HTML title block draws the
 --- SVG that `atelier-html-parts.lua` writes, and Typst draws the shapes that
 --- `atelier-typst.lua` writes. A motif only decorates.
 
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 
-local common = dofile(HERE .. 'common/lua/loader.lua').common('motifs')
+local common = dofile(HERE .. '_vendor/quarto-kit/loader.lua').common('motifs')
 
 local M = {}
 
@@ -24,7 +24,7 @@ M.LIGHT_OPACITY = 0.85
 --- The size of the motif, as a fraction of the width of its surface. `title`
 --- is for the title surfaces (the title slide and the first page of the PDF),
 --- `large` for the section slides and the chapter dividers. The HTML title
---- block sizes its motif with `$kit-motif-size` of `common/scss/title-block.scss`.
+--- block sizes its motif with `$kit-motif-size` of `_vendor/quarto-kit/title-block.scss`.
 --- @type { title: number, large: number }
 M.RATIO = { title = 0.21, large = 0.45 }
 
@@ -53,9 +53,8 @@ local function data_url(markup)
   return 'url("data:image/svg+xml,' .. encoded .. '")'
 end
 
---- Answer the CSS value that draws a motif as a mask. In a box that is lower
---- than it is wide, the motif keeps its width and its top right corner, and
---- loses its bottom: the deck float ends at the bottom of the slide content.
+--- Answer the CSS value that draws a motif as a mask. The SVG has no natural
+--- size: `revealjs/motif-guard.html` gives the deck float a sized copy.
 --- @param name string A motif name of `M.name`
 --- @return string Such as `url("data:image/svg+xml,...")`
 function M.mask(name)

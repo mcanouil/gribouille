@@ -6,11 +6,11 @@
 --- @brief Wire the common accessibility files into Atelier.
 --- @description Warns once for each figure or image with no alt text, with
 --- the vendored `alt-text.lua`.
---- An HTML page gets the `#kit-labels` element, which
---- `common/html/a11y-document.html` reads.
+--- An HTML page or a deck gets the `#kit-labels` element, which
+--- `_vendor/quarto-kit/a11y-document.html` reads.
 --- A Typst document stops before Typst when it has no title, and its task
 --- lists become `kit-task-list` calls whose boxes give their state as
---- alternative text, with `common/lua/typst-pdfua.lua`.
+--- alternative text, with `_vendor/quarto-kit/typst-pdfua.lua`.
 
 local atelier = require(quarto.utils.resolve_path('kit.lua'):gsub('%.lua$', ''))
 
@@ -25,8 +25,8 @@ local alt_text = atelier.loader.vendor('alt-text')
 local function on_meta(meta)
   if quarto.doc.is_format('typst') then
     typst_pdfua.require_title(meta, ctx)
-  elseif quarto.doc.is_format('html') and not quarto.doc.is_format('revealjs') then
-    quarto.doc.include_text('in-header', atelier.json_script('kit-labels', atelier.labels()))
+  elseif quarto.doc.is_format('html') then
+    quarto.doc.include_text('in-header', atelier.json_script('kit-labels', atelier.labels.all()))
   end
   return nil
 end

@@ -26,6 +26,16 @@
 // drawn, or none outside a terminal block.
 #let atelier-terminal-lines = state("atelier-terminal-lines", none)
 
+// Answer the text of a token with a break point after each punctuation mark
+// and every twelve characters. Typst breaks a line only at a space, so a long
+// token would run out of its window. The break point is a hidden zero-width
+// space: it adds no glyph, so copied text and the PDF tags stay unchanged.
+// - s: text of the token.
+#let atelier-break-piece = regex("[^_\\-/.,:;=?&#%]{1,12}[_\\-/.,:;=?&#%]?|[_\\-/.,:;=?&#%]")
+#let atelier-breakable(s) = {
+  s.matches(atelier-break-piece).map(m => raw(m.text)).join(hide(sym.zws))
+}
+
 // Answer a highlighted token in the colour of its class on the current
 // surface. Each colour is held at 4.5:1 on that surface by the Lua filter.
 // - name: name of the token function, such as "KeywordTok".
@@ -34,11 +44,11 @@
   let ink = atelier-line-ink.get()
   let style = atelier-highlighting.at(atelier-code-scope.get()).at(name, default: none)
   if ink != none {
-    text(fill: ink, raw(s))
+    text(fill: ink, atelier-breakable(s))
   } else if style == none {
-    raw(s)
+    atelier-breakable(s)
   } else {
-    let token = text(fill: style.fill, weight: style.weight, style: style.style, raw(s))
+    let token = text(fill: style.fill, weight: style.weight, style: style.style, atelier-breakable(s))
     if style.underline { underline(token) } else { token }
   }
 }
@@ -82,7 +92,12 @@
   inset: (x: 0.3em, y: 0pt),
   outset: (y: 0.25em),
   radius: calc.min(atelier-radius, 3pt),
-  body,
+  // A brand colour for inline code makes Quarto highlight every inline code,
+  // which draws a second box inside this one.
+  {
+    show highlight: it => it.body
+    body
+  },
 )
 
 // Answer inline code with no language: the code ink in the inline box.
@@ -238,28 +253,32 @@
     set text(fill: atelier-colour("fg"))
     spec.body
   }
-  let room = 1.15em
   let line = (paint: edge, thickness: atelier-frame-width, dash: if minimal or terminal { "dashed" } else { none })
-  let frame = block(
-    width: 100%,
-    inset: (top: if label == none { 0.8em } else { room }, x: 1em, bottom: 0.8em),
-    radius: atelier-radius,
-    stroke: if terminal { (top: line, right: line, bottom: line) } else { line },
-    {
-      if label != none {
-        let tag = box(fill: atelier-colour("bg"), inset: (x: 0.45em), label)
-        context {
-          let height = measure(tag).height
-          place(top + left, dx: -0.65em, dy: -room - height / 2, tag)
+  // The room above the body follows the height of the label, which can take
+  // two lines.
+  layout(size => context {
+    let tag = if label != none {
+      box(fill: atelier-colour("bg"), inset: (x: 0.45em), label)
+    }
+    let height = if tag == none { 0pt } else { measure(tag, width: size.width - 2em).height }
+    let room = if tag == none { 0.8em.to-absolute() } else { calc.max(1.15em.to-absolute(), height / 2 + 0.7em.to-absolute()) }
+    let frame = block(
+      width: 100%,
+      inset: (top: room, x: 1em, bottom: 0.8em),
+      radius: atelier-radius,
+      stroke: if terminal { (top: line, right: line, bottom: line) } else { line },
+      {
+        if tag != none {
+          place(top + left, dx: -0.65em, dy: -room - height / 2, block(width: size.width - 2em, tag))
         }
-      }
-      body
-    },
-  )
-  pad(top: 0.45em, if terminal {
-    grid(columns: (0.6em, 1fr), fill: (x, y) => if x == 0 { edge }, pdf.artifact[], frame)
-  } else {
-    frame
+        body
+      },
+    )
+    pad(top: calc.max(0.45em.to-absolute(), height / 2 - 0.2em.to-absolute()), if terminal {
+      grid(columns: (0.6em, 1fr), fill: (x, y) => if x == 0 { edge }, pdf.artifact[], frame)
+    } else {
+      frame
+    })
   })
 }
 
@@ -278,6 +297,23 @@
   align(left, atelier-callout-box(spec + (title: title, titled: true)))
 }
 
+// Answer the body of a quote with its attribution, with the last paragraph
+// and the attribution on the same page.
+// - body: the body of the quote.
+// - attribution: the attribution of the quote.
+#let atelier-quote-body(body, attribution) = {
+  let children = if body.func() == [].func() { body.children } else { (body,) }
+  let end = children.len()
+  while end > 0 and children.at(end - 1).func() in (parbreak, [ ].func()) { end -= 1 }
+  let last = range(end).rev().find(i => children.at(i).func() == parbreak)
+  let start = if last == none { 0 } else { last + 1 }
+  if last != none { children.slice(0, last).join() }
+  block(breakable: false, {
+    children.slice(start, end).join()
+    block(above: 0.6em, text(size: 0.9em, [— #attribution]))
+  })
+}
+
 // Answer a block quote: the muted text after a bar in the accent mark colour.
 // - it: the quote.
 #let atelier-quote(it) = {
@@ -289,16 +325,44 @@
     stroke: (left: 0.2em + atelier-colour("accent-mark")),
     {
       set text(fill: atelier-colour("muted"))
-      it.body
-      if it.attribution != none {
-        block(above: 0.6em, text(size: 0.9em, [— #it.attribution]))
-      }
+      if it.attribution == none { it.body } else { atelier-quote-body(it.body, it.attribution) }
     },
   )
 }
 
+// Quarto gives a Mermaid image, and other images, a fixed width that can be
+// wider than the column, so this rule scales such an image down to the column.
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/8543
+// Remove when: the minimum Quarto version includes the fix.
+// - it: the image.
+#let atelier-image-fit(it) = {
+  let fixed = type(it.width) == length or type(it.width) == relative and it.width.ratio == 0%
+  if not fixed { return it }
+  layout(size => {
+    let width = measure(it).width
+    if width <= size.width { it } else { scale(size.width / width * 100%, reflow: true, it) }
+  })
+}
+
 #let atelier-theorem-kinds = ("theorem", "lemma", "corollary", "proposition", "conjecture", "definition", "example", "exercise", "algorithm")
 #let atelier-proof-kinds = ("proof", "remark", "solution")
+
+// Answer a theorem or proof figure with its title in a colour. The title is
+// the first strong (theorem) or emphasis (proof) of the figure body, so the
+// strong and emphasised words of the body keep their own ink.
+// - it: the figure.
+// - kind: `strong` or `emph`.
+// - fill: the colour of the title.
+#let atelier-title-ink(it, kind, fill) = {
+  let children = if it.body.has("children") { it.body.children } else { (it.body,) }
+  let title = children.find(child => child.func() == kind)
+  if title == none {
+    it
+  } else {
+    show kind.where(body: title.body): set text(fill: fill)
+    it
+  }
+}
 
 // Answer a marker of the terminal decoration: text in a colour, as an artefact.
 // - mark: the text of the marker.
@@ -343,7 +407,9 @@
     width: 100%,
   )
   show quote: atelier-quote
+  show image: atelier-image-fit
   show heading.where(level: 2): atelier-terminal-chapter
+  set list(marker: ([•], [–]))
   set list(marker: atelier-terminal-mark("-", "accent-ink")) if atelier-terminal-decoration
   show figure: it => {
     if type(it.kind) != str {
@@ -351,11 +417,9 @@
     } else if it.kind.starts-with("quarto-callout-") {
       atelier-callout-figure(it)
     } else if it.kind in atelier-theorem-kinds {
-      show strong: set text(fill: atelier-colour("accent-text"))
-      it
+      atelier-title-ink(it, strong, atelier-colour("accent-text"))
     } else if it.kind in atelier-proof-kinds {
-      show emph: set text(fill: atelier-colour("muted"))
-      it
+      atelier-title-ink(it, emph, atelier-colour("muted"))
     } else {
       it
     }
@@ -366,9 +430,15 @@
     inset: (x: 0.7em, y: 0.5em),
   )
   set table.hline(stroke: 1.25pt + atelier-colour("control-border"))
-  show table.cell.where(y: 0): set text(weight: "bold")
+  // Only a header row is bold: a table with no header starts with data.
+  show table: it => if it.children.any(child => child.func() == table.header) {
+    show table.cell.where(y: 0): set text(weight: "bold")
+    it
+  } else {
+    it
+  }
   set highlight(fill: atelier-colour("accent-soft"))
-  show highlight: set text(fill: atelier-colour("fg"))
+  show highlight.where(fill: atelier-colour("accent-soft")): set text(fill: atelier-colour("fg"))
   set line(stroke: 0.75pt + atelier-colour("border"))
   set footnote.entry(separator: line(length: 30%, stroke: 0.75pt + atelier-colour("border")))
   show footnote.entry: set text(fill: atelier-colour("fg"))

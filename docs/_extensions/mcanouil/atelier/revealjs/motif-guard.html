@@ -15,6 +15,18 @@
 	(() => {
 		const SELECTOR = "section.kit-section.kit-motif";
 		const ROUNDS = 3;
+		const shapeSizes = new WeakMap();
+
+		// CSS Shapes contain-fits an image with no natural size into the margin
+		// box of the float, so a float cut short would get a smaller motif.
+		const sizeShape = (slide) => {
+			const size = Math.round(parseFloat(getComputedStyle(slide, "::before").width));
+			if (shapeSizes.get(slide) === size) return;
+			shapeSizes.set(slide, size);
+			const mask = getComputedStyle(slide).getPropertyValue("--kit-motif").trim();
+			const sized = mask.replace("%3Csvg%20", `%3Csvg%20width=%22${size}%22%20height=%22${size}%22%20`);
+			slide.style.setProperty("--atelier-motif-shape", sized);
+		};
 
 		const contentBottom = (slide) => {
 			let bottom = 0;
@@ -35,6 +47,7 @@
 		const place = (slide, height) => {
 			const layer = slide.slideBackgroundElement;
 			if (!layer || slide.offsetWidth === 0) return;
+			sizeShape(slide);
 			for (let round = 0; round < ROUNDS; round += 1) {
 				const box = slide.getBoundingClientRect();
 				const corner = layer.getBoundingClientRect();

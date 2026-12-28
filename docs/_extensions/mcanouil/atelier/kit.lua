@@ -9,15 +9,15 @@
 --- and `ctx.label` answers a label in the document language. A label that the
 --- `language` metadata sets wins, so a document can replace a `kit-*` label
 --- as it replaces a Quarto label; the other `kit-*` labels come from
---- `common/labels/`, and the `atelier-*` labels from the `language` files of
+--- `_vendor/quarto-kit/`, and the `atelier-*` labels from the `language` files of
 --- the format.
 
 --- @type string Directory of the extension, with a trailing separator.
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 
-local loader = dofile(HERE .. 'common/lua/loader.lua')
+local loader = dofile(HERE .. '_vendor/quarto-kit/loader.lua')
 
-local M = { loader = loader, dir = HERE }
+local M = { loader = loader }
 
 --- Answer the page of a PDF export of a deck that holds a slide that matches
 --- a selector.
@@ -63,22 +63,24 @@ function M.in_book(meta)
   return project_in_book
 end
 
---- @type KitLabels|nil Common labels of the document language, read on first use.
-local common_labels = nil
+--- @type boolean|nil Whether the page is part of a website or a book, read once.
+local page_in_site = nil
 
---- Answer the common labels of the document language. The language is read
---- on first use, inside a filter function, where `quarto.metadata` holds it.
---- @return KitLabels
-local function labels()
-  if common_labels == nil then
-    local lang = quarto.metadata.get('lang')
-    common_labels = loader.common('labels').load(
-      { HERE .. 'common/labels' },
-      lang ~= nil and pandoc.utils.stringify(lang) or nil
-    )
+--- Answer whether the page is part of a website or a book. The core reads the
+--- project files on each call, so keep the answer for the render.
+--- @param meta table The document metadata
+--- @return boolean
+function M.in_site(meta)
+  if page_in_site == nil then
+    page_in_site = loader.common('context').in_site(meta)
   end
-  return common_labels
+  return page_in_site
 end
+
+--- @type string Directory of the labels of the core that Atelier words its own way.
+local LOCAL_LABELS = HERE .. 'labels/'
+
+local labels = loader.common('labels').lazy({ loader.common_dir(), LOCAL_LABELS })
 
 --- Answer the output format family.
 --- In Quarto, `is_format('html')` is true for Reveal.js too.
@@ -97,27 +99,11 @@ end
 --- @type KitContext The context of Atelier.
 M.ctx = loader.common('context').new({
   name = 'atelier',
-  labels = {
-    get = function(key)
-      local value = (quarto.doc.language or {})[key]
-      if type(value) == 'string' then
-        return value
-      end
-      return labels().get(key)
-    end,
-  },
+  labels = labels,
 })
 
---- Answer every common label in the document language, where a `language`
---- value wins as in `ctx.label`.
---- @return table<string, string>
-function M.labels()
-  local all = {}
-  for key in pairs(labels().all()) do
-    all[key] = M.ctx.label(key)
-  end
-  return all
-end
+--- @type KitLabels Common labels in the document language.
+M.labels = labels
 
 --- Write the data as a JSON script element. Every `<` is escaped, so the
 --- text cannot open a comment or a tag inside the script.
@@ -170,6 +156,21 @@ function M.photo_path(author)
     return author.photo_path
   end
   return pandoc.path.make_relative(author.photo_path, pandoc.path.directory(quarto.doc.input_file), true)
+end
+
+--- Name each affiliation of the authors by its full line, with its department,
+--- city and country, for the HTML displays of `_vendor/quarto-kit/`, which
+--- print the name alone. The Typst title block writes those places itself.
+--- @param list KitAuthor[]
+--- @return KitAuthor[] The list, changed in place
+function M.with_places(list)
+  local authors = loader.common('authors')
+  for _, author in ipairs(list) do
+    for _, affiliation in ipairs(author.affiliations) do
+      affiliation.name = authors.affiliation_line(affiliation)
+    end
+  end
+  return list
 end
 
 return M

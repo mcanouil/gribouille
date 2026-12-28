@@ -5,7 +5,7 @@
 --- @author Mickaël Canouil
 --- @brief Header and footer slots of Atelier pages and decks.
 --- @description Reads the `header`, `footer`, `event` and `session` options
---- of `extensions.atelier`, gives them to `common/lua/slots.lua` with the
+--- of `extensions.atelier`, gives them to `_vendor/quarto-kit/slots.lua` with the
 --- defaults of the format, and resolves each slot. Atelier shows the rights
 --- as the copyright and the licence, with no `version`, and draws the logo of
 --- a Typst page at 9pt.
@@ -72,7 +72,7 @@ function M.kicker(meta)
 end
 
 --- Answer a field resolver for one document. `rights` gives `M.rights`, and
---- in Typst `logo` gives the logo of the page at 9pt; the other fields come
+--- in Typst `logo` gives the logo of the page at 12pt; the other fields come
 --- from `slots.resolve`, with the event and the session ("Session 2").
 --- @param meta table Metadata that the fields read
 --- @param format 'typst'|'revealjs'
@@ -94,32 +94,10 @@ function M.resolver(meta, format, logo)
       if logo == nil then
         return pandoc.Inlines({})
       end
-      return pandoc.Inlines({ pandoc.RawInline('typst', '#box((' .. logo .. ')(height: 9pt))') })
+      return pandoc.Inlines({ pandoc.RawInline('typst', '#box(pad(y: (0.7em - 12pt) / 2, (' .. logo .. ')(height: 12pt)))') })
     end
     return slots.resolve(slot, meta, settings)
   end
-end
-
---- Answer the content of a slot, with each field of a list resolved on its
---- own and joined by a space.
---- @param slot KitSlot
---- @param resolve fun(slot: KitSlot): pandoc.Inlines Resolver from `M.resolver`
---- @return pandoc.Inlines
-function M.content(slot, resolve)
-  if slot.kind ~= 'fields' then
-    return resolve(slot)
-  end
-  local joined = pandoc.Inlines({})
-  for _, name in ipairs(slot.value) do
-    local part = resolve({ kind = 'field', value = name })
-    if #part > 0 then
-      if #joined > 0 then
-        joined:insert(pandoc.Space())
-      end
-      joined:extend(part)
-    end
-  end
-  return joined
 end
 
 return M

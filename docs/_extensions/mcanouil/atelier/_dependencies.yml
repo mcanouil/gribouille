@@ -1,9 +1,177 @@
 schema: 1
 sources:
+  quarto-kit:
+    origin: "https://github.com/mcanouil/quarto-kit"
+    fetch: "{origin}/releases/download/{version}/{file}"
+    version: "0.1.2"
+    licence: MIT
+    files:
+      _language-de.yml:
+        sha256: "6a3b70fc74304e0dbfa098329ddb266438239f26126bade1df1d0474a533ff8b"
+        runtime: any
+      _language-es.yml:
+        sha256: "e048b00a2932f7edaa5130db43fd686c6c86b35f29294666ee1808c442132d90"
+        runtime: any
+      _language-fr.yml:
+        sha256: "3978e5fa2b26771a14138266819f6b685c34ddbea232fdb40245f7f5786bbb09"
+        runtime: any
+      _language.yml:
+        sha256: "76b0458b909d4e06cfc04fd9c5bf430380a1381e2f9891252b7ee3d34d2dc224"
+        runtime: any
+      a11y-document.html:
+        sha256: "35463b12a6676dccb8f6926edc1bfcf9573130f06accb62cd417ff9653b1fbd7"
+        runtime: any
+      a11y.scss:
+        sha256: "c9541e69d7c73f38b2926572b63cdc94bd773c9b549ab458e120d9c864c2bb69"
+        runtime: any
+      authors.lua:
+        sha256: "119510437814a5ef3b1c946844d80c257e9d3df9477b0aab8228e9c9f555096b"
+        runtime: any
+      authors.typ:
+        sha256: "10a62e8d5386276aa3aaab9a73337d37ae09409910b3f464a1206c54148b93a5"
+        runtime: any
+      bibliography.lua:
+        sha256: "0711d24c41449b9fe610593ca3aa86d74527499406ca34ff8699148c3e55dd4f"
+        runtime: any
+      chapter-header.lua:
+        sha256: "89f3998892362df1922c06a89c6d799d2dcb526deef57d7005e9769fa637f9d2"
+        runtime: any
+      chapters.lua:
+        sha256: "67b54be6f82402b26a0f04389e763776aae6992fb152643dbd41a277ec30c199"
+        runtime: any
+      chrome.typ:
+        sha256: "c9709a6fc6391f02cd8b0ab7a6fac4f7d9babe9f8ef4e4c590fc321f48c7c594"
+        runtime: any
+      closing.lua:
+        sha256: "d284a3bd905ab7244cbf4b4b9336daa5228d5890553985e34fa75556689e2c5c"
+        runtime: any
+      closing.typ:
+        sha256: "9d2ec6b26aee0712a0b786a2b283904873dbc37563debe747b61a3ff47747c1c"
+        runtime: any
+      code-blocks.html:
+        sha256: "7ac0a1c4f028e8682feecbcc6ebebf271080942a7facdf2cb0b1fa8c2e89b196"
+        runtime: any
+      code.scss:
+        sha256: "9d1c2e808ec163c7139d7699648f8f7c267ab7d4c2032abe7ab3722a8cf85d07"
+        runtime: any
+      content.scss:
+        sha256: "f2f0b93c1d163b3e9d64d5f3b986bcd53e5bf06091f30c69d41019b2791b7175"
+        runtime: any
+      context.lua:
+        sha256: "17be8b18c03749ffa4eda95e6383eaf71039bdbdfa69e2a5c09972ef228c723a"
+        runtime: any
+      data-uri.lua:
+        sha256: "42c4bfa554bd4b2224233d2fbed8ab795c090dc1f2ccaf94a41ce14f0692c522"
+        runtime: any
+      deck.js:
+        sha256: "d55f02c0cd0b52d8bc62de6f6953f4d1af68a8ab895baabe023ce01cb6326c60"
+        runtime: any
+      deck.lua:
+        sha256: "d8b986fa429eb25d6ae877478db4a4ac015b2d78821235d700e693024e6b028c"
+        runtime: any
+      deck.scss:
+        sha256: "48cbffda690d21ce997e72ff829b723fcc51748ea387474234e3d56ea25e01c8"
+        runtime: any
+      elements.typ:
+        sha256: "42b2d332dd7d87843a07eec8a77a283507e9bd37b4f1c6c5d03ec613cb6262e0"
+        runtime: any
+      end-matter.lua:
+        sha256: "c91f671c950659345fbf233f79ee195b2ac9302e3948552c69e838a289051ab8"
+        runtime: any
+      escape.lua:
+        sha256: "1eb88c974207d54e73e68e2cb0d1e4498271fc6a31b8528128127adf1959ae13"
+        runtime: any
+      fonts.lua:
+        sha256: "0606d1e4e838d6eebc003f37ac1bcc88fda356d9a46e7072af12dcc6a50ed812"
+        runtime: any
+      gold.yml:
+        sha256: "4d516f20ff88438819863e0f4107c036156f8bea528798660071bd6cd1c7dc41"
+        runtime: any
+      labels.lua:
+        sha256: "4838b319394c7bb4bf69e6ce1e882d04cdee53cd1b4b30779831539e620193db"
+        runtime: any
+      loader.lua:
+        sha256: "da5f960006ea481483f609d804604d641e8e4f9e6ed70d40170bc91035d80d1c"
+        runtime: any
+      logo.lua:
+        sha256: "2e8ebfe6fc87f2989d824bcc708a689bf8509d61b77deaa85f24927d6306acba"
+        runtime: any
+      mermaid.scss:
+        sha256: "dd453c6908785e72bf5fb3830a5a4655b9bcab24feb67145c0b9ded649c62b19"
+        runtime: any
+      mixins.scss:
+        sha256: "b078a63454ae1d40396b039b292855054c9a96719196de6ead34e8785328d3bf"
+        runtime: any
+      mono.yml:
+        sha256: "e9ff1d8acde0641e2d953eb80fdc2e73dbe65793ca8743550437e847e1433265"
+        runtime: any
+      motifs.lua:
+        sha256: "4f1162716b327f9c535a225af3011aa8d4b06a60697205bb1f0ad0341a7f2c07"
+        runtime: any
+      motifs.typ:
+        sha256: "a93b0f7be7c0c0c1229b8b4fc89fc9c7f69cfa1ed0d3d014914bd00f58d66f3c"
+        runtime: any
+      palette.lua:
+        sha256: "10520327231253d328eb00cb8d39cd05fe8d67554f9a167aad5bf58c9fb6a5c1"
+        runtime: any
+      presets.lua:
+        sha256: "8c8a007ca95118723d8016bdd0a438e74d426265cbb2793d1e3598484d7fb726"
+        runtime: any
+      print.scss:
+        sha256: "1d92aa501fa892ad0753c504fcc9334eb3883be79f0a140ec3b47d620e804466"
+        runtime: any
+      quarto.yml:
+        sha256: "af1c887a5f37a659a9eb17778a4e07fedcf44d61851b7793563034951b25ee89"
+        runtime: any
+      quote.lua:
+        sha256: "6ec124ebb666e8b4d93b68cf218f5bacb7420eaf9aaf149681e2bf9604a8a6e6"
+        runtime: any
+      slots.lua:
+        sha256: "be96655e25d17392e15ea540f4fafc9c34ef5daefaaff2953fb3f589635c4ca8"
+        runtime: any
+      terminal.lua:
+        sha256: "65077c619f40d1d97cf5b238826272218436d9689b2ac589199ebc934cdf573d"
+        runtime: any
+      terminal.yml:
+        sha256: "e0262137bd670b5249094a15fce34e650ec6c2aa058434cd16249426010532d1"
+        runtime: any
+      title-block.html:
+        sha256: "bf9a7f039f0f6e4bd43490fb300f7c8860d9de23e80f16007f7b37273b2b21b7"
+        runtime: any
+      title-block.scss:
+        sha256: "e0d6db5b8922e8633a084ee9004b679500e4c4291aeb7c8af71b3ef16f573d17"
+        runtime: any
+      title-slide.html:
+        sha256: "511220189df1f4b2f35eaec5b8bb24ba9fe9f2498324a2d73235fcbdb267388e"
+        runtime: any
+      title.typ:
+        sha256: "f1d1b959156aa9483d4df149b0225cae29df6dfb1736d502fb41ecb2cbdcd97b"
+        runtime: any
+      toc-card.html:
+        sha256: "364e52991ae57b6fc6d0e37b314ddadca5e77cf53aa350c6d169e58d6c6273b3"
+        runtime: any
+      toc.typ:
+        sha256: "9b8efd91e488ceb2be825c6cee3288fb29ca30e802e196181f10f0555613bd8d"
+        runtime: any
+      tokens.typ:
+        sha256: "7921cdbef09c5350ed84f75ff0cd0b057e9d11a1dae994b40975a2f8b1f0095c"
+        runtime: any
+      typst-pdfua.lua:
+        sha256: "73529035787fe97aca771aa65e7a5dd91c195fa9b57108395733e48213674f63"
+        runtime: any
+      workshop.lua:
+        sha256: "db1015654f6f426e4b07ab7d6acaf61a76bff93df317bb8d63a3b41605938aeb"
+        runtime: any
+      workshop.scss:
+        sha256: "70003298dd48589d3606aa10172d5a3c4368ebb153b771826efa55acb7059455"
+        runtime: any
+      workshop.typ:
+        sha256: "b02f6eef46b186b5b5b349ea2ea28eb31b561e0b660621f392391ebcd3e9dec2"
+        runtime: any
   quarto-lua-modules:
     origin: "https://github.com/mcanouil/quarto-lua-modules"
     fetch: "{origin}/releases/download/{version}/{file}"
-    version: "2.21.0"
+    version: "2.22.0"
     licence: MIT
     files:
       alt-text.lua:
@@ -13,16 +181,19 @@ sources:
         sha256: "3fff432e36d202c05a5bafdc5b4f0e0ab0029b3eb912e4582fdabe1dce444fbb"
         runtime: any
       embedded.lua:
-        sha256: "91bcdac4b8bd22289559a94c8e18a8fe7caffac244cb6c670787f5b0dd375992"
+        sha256: "70898a4723ca200d34b9b0000e5673911173e92642a4934d0164286eede4aa11"
+        runtime: any
+      engine.lua:
+        sha256: "53de1fe9857bf060646de94095ea94d502233ef06e6c7f8061f724d5d4755685"
         runtime: any
       logging.lua:
         sha256: "5d99ceb89c813fbe4491310e42b4a4cff62e11dda42f01b4f61f969aa58e0706"
         runtime: any
       metadata.lua:
-        sha256: "11da3c95e4fc099cd7e0180206a42c84a7081f5695bf47de2291a702f1db296f"
+        sha256: "30319f7d35a192dce939a60d721624b7a904c6692ae2aa3318f48532e1d524b0"
         runtime: any
       schema-check.lua:
-        sha256: "a1eddae4d35b1e816b705e3d2f96273e02512db9edfbdd3c85658ca012fd2e0f"
+        sha256: "9f4c736da69d5def2bbfb2e897a3764400a63790c26f06a3bc92c067ad6d1056"
         runtime: any
       string.lua:
         sha256: "7801d2f217e803951313ef86f1f899cb6350a44cbb468b2d7c28dd6911a0fadc"

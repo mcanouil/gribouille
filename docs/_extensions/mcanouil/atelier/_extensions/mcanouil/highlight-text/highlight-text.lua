@@ -11,6 +11,7 @@ local log = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/loggin
 local colour_utils = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/colour.lua'):gsub('%.lua$', ''))
 local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
 local check = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/schema-check.lua'):gsub('%.lua$', ''))
+local engine = require(quarto.utils.resolve_path('_vendor/quarto-lua-modules/engine.lua'):gsub('%.lua$', ''))
 
 --- Every attribute the filter reads, with the spellings it accepts.
 ---
@@ -47,6 +48,22 @@ local checker = check.new(schema, EXTENSION_NAME)
 --- Flag to track if deprecation warning has been shown
 --- @type boolean
 local deprecation_warning_shown = false
+
+--- The brand API of this Quarto, or nil when it exposes none (Quarto 2).
+--- @type table|nil
+local brand_api, brand_reason = engine.brand()
+
+--- Flag to track if the missing brand warning has been shown
+--- @type boolean
+local brand_warning_shown = false
+
+--- Flag to track if the missing LaTeX API warning has been shown
+--- @type boolean
+local latex_warning_shown = false
+
+--- Whether the document sets a dark theme next to its light one
+--- @type boolean
+local has_dark_theme = false
 
 --- Flag to track if the PowerPoint border-discard warning has been shown
 --- @type boolean
@@ -85,7 +102,23 @@ local function to_hex6(colour)
   return nil
 end
 
---- Brand colour names are resolved via the Quarto brand API.
+--- Warn once per render that this Quarto lacks the LaTeX API, so the content stays unstyled.
+--- @param reason string Why the LaTeX API is missing
+local function warn_latex_unavailable(reason)
+  if latex_warning_shown then return end
+  log.log_warning(EXTENSION_NAME, 'LaTeX highlighting is not applied: ' .. reason .. '.')
+  latex_warning_shown = true
+end
+
+--- Warn once per render, when the document has a brand, that its colours are not resolved.
+--- @param meta table The document metadata
+local function warn_brand_unavailable(meta)
+  if brand_warning_shown or brand_api ~= nil or not engine.document_has_brand(meta) then return end
+  log.log_warning(EXTENSION_NAME, 'Brand colour names are not resolved and other colours are used as given: ' .. brand_reason .. '.')
+  brand_warning_shown = true
+end
+
+--- Brand colour names are resolved via the Quarto brand API when this Quarto has one.
 --- CSS `var()` references are preserved for HTML output.
 --- Hex/CSS colour values are validated.
 --- Invalid values trigger a warning and return nil so callers can skip the styling.
@@ -94,8 +127,6 @@ end
 --- @param attribute string Human-readable attribute label used in warnings
 --- @return string|nil The processed colour value or nil when invalid
 local function get_brand_colour(theme, colour, attribute)
-  local brand = require('modules/brand/brand')
-
   if colour == nil then
     return nil
   end
@@ -121,9 +152,11 @@ local function get_brand_colour(theme, colour, attribute)
     deprecation_warning_shown = true
   end
 
-  local brand_colour = brand.get_color(theme, brand_colour_key)
-  if brand_colour ~= nil then
-    return brand_colour
+  if brand_api ~= nil then
+    local brand_colour = require('modules/brand/brand').get_color(theme, brand_colour_key)
+    if brand_colour ~= nil then
+      return brand_colour
+    end
   end
 
   -- Typst's `rgb()` takes a hex string, so a value has to be expressible as one
@@ -501,16 +534,21 @@ end
 --- @param par boolean Whether to wrap in a paragraph box
 --- @return table The span content with LaTeX markup
 local function highlight_latex(span, colour, bg_colour, border_colour, border_style, par)
-  local is_lualatex = quarto.doc.pdf_engine() == 'lualatex'
+  local pdf_engine, reason = engine.pdf_engine()
+  if reason ~= nil then
+    warn_latex_unavailable(reason)
+    return span
+  end
+  local is_lualatex = pdf_engine == 'lualatex'
 
   local colour_hex, bg_hex, border_hex = resolve_hex_triplet(colour, bg_colour, border_colour, 'LaTeX')
 
   if is_lualatex and bg_hex ~= nil then
-    quarto.doc.use_latex_package('luacolor, lua-ul')
+    engine.use_latex_package('luacolor, lua-ul')
   end
 
   if border_hex ~= nil then
-    quarto.doc.use_latex_package('tikz')
+    engine.use_latex_package('tikz')
   end
 
   local colour_open, colour_close = '', ''
@@ -571,20 +609,25 @@ end
 --- @param border_style string|nil The border style to apply
 --- @return table A modified div with LaTeX environment wrapping
 local function highlight_latex_block(div, colour, bg_colour, border_colour, border_style)
-  local is_lualatex = quarto.doc.pdf_engine() == 'lualatex'
+  local pdf_engine, reason = engine.pdf_engine()
+  if reason ~= nil then
+    warn_latex_unavailable(reason)
+    return div
+  end
+  local is_lualatex = pdf_engine == 'lualatex'
 
   local colour_hex, bg_hex, border_hex = resolve_hex_triplet(colour, bg_colour, border_colour, 'LaTeX')
 
   if bg_hex ~= nil then
     if is_lualatex then
-      quarto.doc.use_latex_package('luacolor, lua-ul')
+      engine.use_latex_package('luacolor, lua-ul')
     else
-      quarto.doc.use_latex_package('xcolor')
+      engine.use_latex_package('xcolor')
     end
   end
 
   if border_hex ~= nil then
-    quarto.doc.use_latex_package('tikz')
+    engine.use_latex_package('tikz')
   end
 
   local latex_begin = ''
@@ -1000,6 +1043,8 @@ end
 --- @param meta table The document metadata
 local function load_styles(meta)
   checker:options(meta)
+  has_dark_theme = pandoc.utils.type(meta['theme']) == 'table' and meta['theme']['dark'] ~= nil
+  warn_brand_unavailable(meta)
   local extension_meta = meta['extensions'] and meta['extensions'][EXTENSION_NAME]
   local definitions = extension_meta and extension_meta['styles']
   if pandoc.utils.type(definitions) ~= 'table' then
@@ -1066,7 +1111,7 @@ end
 local function process_highlight_settings(colour, bg_colour, border_colour, border_style, opacity, gradient)
   local highlight_settings = {}
 
-  if quarto.brand.has_mode('light') or quarto.brand.has_mode('dark') then
+  if brand_api ~= nil and (quarto.brand.has_mode('light') or quarto.brand.has_mode('dark')) then
     local modes = { 'light', 'dark' }
     for _, mode in ipairs(modes) do
       if quarto.brand.has_mode(mode) then
@@ -1097,6 +1142,12 @@ local function process_highlight_settings(colour, bg_colour, border_colour, bord
 
   if highlight_settings.light == nil then
     highlight_settings.light = highlight_settings.dark
+  end
+
+  -- Quarto hides the light copy in dark mode. Without dark colours from the
+  -- brand, the light colours are reused so the highlight stays visible.
+  if has_dark_theme and highlight_settings.dark == nil then
+    highlight_settings.dark = highlight_settings.light
   end
 
   return highlight_settings

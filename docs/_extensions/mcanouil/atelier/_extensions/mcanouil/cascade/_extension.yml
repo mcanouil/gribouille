@@ -1,10 +1,12 @@
 title: Reveal.js Cascade
 author: Mickaël Canouil
-version: 2.2.0
+version: 2.2.1
 quarto-required: ">=1.9.36"
 contributes:
   filters:
     - path: cascade.lua
       at: pre-ast
-source: mcanouil/quarto-revealjs-cascade@2.2.0
+    - path: continuation-number.lua
+      at: post-quarto
+source: mcanouil/quarto-revealjs-cascade@2.2.1
 source-type: github

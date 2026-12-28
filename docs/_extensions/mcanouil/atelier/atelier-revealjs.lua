@@ -12,11 +12,11 @@
 --- `dark` class, in the dark scheme. It also writes the fonts of the preset,
 --- the highlighting colours, held at 4.5:1 on the code surfaces, and the
 --- colours of the corner motif. The rules of `revealjs/deck.scss` and
---- `common/scss/deck.scss` read these properties.
---- The slide types come from `common/lua/deck.lua`: each level-1 heading
+--- `_vendor/quarto-kit/deck.scss` read these properties.
+--- The slide types come from `_vendor/quarto-kit/deck.lua`: each level-1 heading
 --- starts a flat section slide with no number, each `.dark` slide gets the
 --- dark scheme, the title slide gets the `kit-title-slide` metadata of
---- `common/revealjs/title-slide.html`, and the footer gets three slots: the
+--- `_vendor/quarto-kit/title-slide.html`, and the footer gets three slots: the
 --- title on the left, the footer of the author in the centre, and the
 --- copyright, the licence, the logo and the slide number on the right.
 
@@ -78,6 +78,10 @@ local FURNITURE = {
   header = { left = '', centre = '', right = '' },
   footer = { left = 'title', centre = '', right = { 'rights', 'logo', 'page' } },
 }
+
+--- @type string Warning when the right footer slot has no slide number.
+local SLIDE_NUMBER_WARNING = 'the deck footer has no "page" in its right slot, so the slide number is off; '
+  .. 'set extensions.atelier.footer.right to page to show it.'
 
 --- The footer slots that show their full text as a tooltip, as their text
 --- can be cut.
@@ -196,7 +200,7 @@ local function font_declarations(scheme)
   return lines
 end
 
---- The rules of the motif of a deck, which `common/scss/deck.scss` draws:
+--- The rules of the motif of a deck, which `_vendor/quarto-kit/deck.scss` draws:
 --- the mask of the preset, and its size on the title slide and on the
 --- section slides. Also its colour, its opacity and its image in that
 --- colour, which the print export draws in place of the mask, on the title
@@ -209,7 +213,7 @@ end
 --- `revealjs/deck.scss`, which keeps its text clear of the motif.
 --- The size selectors name `.backgrounds`, or the page of a PDF export,
 --- where Reveal.js moves the background, so they win over the default
---- sizes of `common/scss/deck.scss`.
+--- sizes of `_vendor/quarto-kit/deck.scss`.
 --- @param scheme string The scheme of the deck
 --- @param tokens table<string, table> The tokens of the deck
 --- @param dark table<string, table> The tokens of the dark slides
@@ -443,12 +447,13 @@ local function publish(meta)
   deck.resolve = furniture.resolver(deck.meta, 'revealjs')
   deck.number = shows_number(meta)
   if deck.number and not right_names_page(deck.furniture.footer.right) then
+    ctx.warn(SLIDE_NUMBER_WARNING)
     quarto.doc.include_text('in-header', '<style id="atelier-no-slide-number">.reveal .slide-number { display: none; }</style>')
   end
   quarto.doc.add_html_dependency({
     name = 'kit-deck',
     version = '1.0.0',
-    scripts = { { path = atelier.dir .. 'common/revealjs/deck.js', afterBody = true } },
+    scripts = { { path = atelier.loader.file('deck.js'), afterBody = true } },
   })
   quarto.doc.include_text('in-header', deck_style(scheme, tokens, dark, deck, left_buttons(meta)))
   quarto.doc.include_file('after-body', 'revealjs/motif-guard.html')
@@ -459,7 +464,7 @@ local function publish(meta)
     rights = deck.rights,
     background = 'flat',
     authors = 'full',
-    people = authors.collect(meta, ctx),
+    people = atelier.with_places(authors.collect(meta, ctx)),
     logo = deck.logo_html,
     duration = duration(meta),
   }, ctx)
@@ -470,9 +475,44 @@ local function publish(meta)
   return meta
 end
 
+--- The class that marks a level-1 heading with content, so `mark_slide`
+--- makes it a content slide. `mark_slide` takes it off again.
+local CONTENT_CLASS = 'atelier-content-heading'
+
+--- Mark each section heading that has content on its slide, and give the
+--- bibliography of a section a slide of its own, with the title of the
+--- section. Quarto shrinks the slide that holds `Div#refs`, so the
+--- bibliography cannot stay on the section slide.
+--- @param doc pandoc.Pandoc
+--- @return pandoc.Pandoc
+local function arrange_sections(doc)
+  local blocks = pandoc.Blocks({})
+  local section, on_slide = nil, false
+  for _, block in ipairs(doc.blocks) do
+    if block.t == 'Header' then
+      section = deck_base.is_section(block, SLIDE_LEVEL) and block or nil
+      on_slide = true
+    elseif section ~= nil and block.t == 'Div' and block.identifier == 'refs' then
+      blocks:insert(deck_base.references_after_section(block, section, SLIDE_LEVEL))
+      section = nil
+    elseif section ~= nil and deck_base.shows_on_slide(block) then
+      if on_slide then
+        section.classes:insert(CONTENT_CLASS)
+      end
+      section = nil
+    elseif block.t == 'HorizontalRule' then
+      on_slide = false
+    end
+    blocks:insert(block)
+  end
+  doc.blocks = blocks
+  return doc
+end
+
 --- Turn a heading into its slide type. A level-1 heading starts a section
 --- slide when the slides are deeper: flat, with no number, on the section
---- colour of its scheme, and with the motif. A heading with the `dark` class
+--- colour of its scheme, and with the motif, unless content follows it (see
+--- `arrange_sections`), which makes it a content slide. A heading with the `dark` class
 --- starts a dark slide. Reveal.js paints the background of a slide on its own
 --- layer, so each one gets its colour.
 --- @param header pandoc.Header
@@ -483,7 +523,11 @@ local function mark_slide(header)
   end
   local dark = header.classes:includes(deck_base.DARK_CLASS)
   deck_base.merge_state(header.attr)
-  if deck_base.is_section(header, SLIDE_LEVEL) then
+  local content, position = header.classes:find(CONTENT_CLASS)
+  if content ~= nil then
+    header.classes:remove(position)
+  end
+  if content == nil and deck_base.is_section(header, SLIDE_LEVEL) then
     if header.attributes['background-color'] == nil then
       header.attributes['background-color'] = dark and deck.dark_section_bg or deck.section_bg
     end
@@ -528,7 +572,7 @@ local function fill_footer(div)
     return nil
   end
   local own = pandoc.utils.blocks_to_inlines(div.content)
-  local content = deck_base.footer(deck.furniture, deck.logo_html, { resolve = resolve_slot, own = own, number = deck.number })
+  local content = deck_base.footer(deck.furniture, deck.logo_html, { resolve = resolve_slot, own = own, number = deck.number }, atelier.ctx)
   for _, span in ipairs(content) do
     local text = pandoc.utils.stringify(span.content)
     if text ~= '' and span.classes:find_if(function(class) return TOOLTIP_SLOTS[class] end) then
@@ -536,7 +580,7 @@ local function fill_footer(div)
       span.content = pandoc.Inlines({ pandoc.Span(span.content, { class = 'atelier-slot-text' }) })
     end
   end
-  div.content = pandoc.Blocks({ pandoc.Div(pandoc.Plain(content), { class = 'atelier-footer-row' }) })
+  div.content = pandoc.Blocks({ pandoc.Div(pandoc.Plain(content), { class = 'kit-footer-row' }) })
   if not div.classes:includes('kit-footer') then
     div.classes:insert('kit-footer')
   end
@@ -549,5 +593,6 @@ end
 
 return {
   { Meta = atelier.ctx.guard(publish) },
+  { Pandoc = arrange_sections },
   { Header = mark_slide, Div = fill_footer },
 }

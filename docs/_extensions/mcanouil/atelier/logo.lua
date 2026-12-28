@@ -4,7 +4,7 @@
 --- @copyright 2026 Mickaël Canouil
 --- @author Mickaël Canouil
 --- @brief Find the website and the logos of its navbar and sidebars.
---- @description The logo of a document comes from `common/lua/logo.lua`. A
+--- @description The logo of a document comes from `_vendor/quarto-kit/logo.lua`. A
 --- website carries its own logos, in the navbar and in each sidebar, each
 --- with its `logo-alt`. A filter does not get `website` in the document
 --- metadata, so it comes from the project metadata that Quarto writes for the

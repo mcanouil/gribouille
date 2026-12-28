@@ -6,7 +6,7 @@
 --- @brief Wire the common "In this chapter" list into the HTML pages of a book.
 --- @description In an HTML book with `chapter-contents` on, the title block of
 --- each chapter or appendix page lists the sections of the page, under the
---- `kit-in-this-chapter` label, through `common/lua/chapter-header.lua`.
+--- `kit-in-this-chapter` label, through `_vendor/quarto-kit/chapter-header.lua`.
 --- Runs after the Quarto filters, when the headings carry their numbers.
 ---
 --- Options under `extensions.atelier`:

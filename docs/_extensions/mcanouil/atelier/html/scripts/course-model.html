@@ -11,7 +11,64 @@
 		// before Quarto's page navigation is parsed, so "previous" and "next" read it
 		// each time a script asks for them.
 		window.atelierCourse = null;
+
+		// A value that the browser keeps under one localStorage key. Each update
+		// reads the stored value again before it changes it, so an open page does
+		// not erase what another tab saved. After the browser refuses a read or a
+		// write, the value stays in memory only. A null key is memory only too.
+		window.atelierStore = function (key, normalise, what) {
+			var persistent = key !== null;
+			var store = { key: key, value: normalise(null) };
+
+			function refuse(error) {
+				persistent = false;
+				console.warn("Atelier: " + what + " cannot be stored in this browser.", error);
+			}
+
+			store.reload = function () {
+				if (!persistent) return;
+				var text;
+				try {
+					text = localStorage.getItem(key);
+				} catch (error) {
+					refuse(error);
+					return;
+				}
+				var parsed = null;
+				try {
+					parsed = JSON.parse(text);
+				} catch (error) {
+					console.warn("Atelier: " + what + " in this browser is not valid JSON, so it starts again.", error);
+				}
+				store.value = normalise(parsed);
+			};
+
+			store.update = function (change) {
+				store.reload();
+				change(store.value);
+				if (!persistent) return;
+				try {
+					localStorage.setItem(key, JSON.stringify(store.value));
+				} catch (error) {
+					refuse(error);
+				}
+			};
+
+			store.reload();
+			return store;
+		};
+
 		window.atelierStages.on("sidebar", buildCourse);
+
+		function normaliseProgress(stored) {
+			var progress = stored && typeof stored === "object" ? stored : {};
+			return {
+				visited: Array.isArray(progress.visited) ? progress.visited : [],
+				read: progress.read && typeof progress.read === "object" ? progress.read : {},
+				objectives: Array.isArray(progress.objectives) ? progress.objectives : [],
+				reset: Number.isFinite(progress.reset) ? progress.reset : null,
+			};
+		}
 
 		function buildCourse() {
 			var menu = document.querySelector("#quarto-sidebar .sidebar-menu-container");
@@ -138,22 +195,64 @@
 			Object.defineProperties(course, { previous: neighbour("previous"), next: neighbour("next") });
 
 			if (workshop) {
-				course.storageKey = data.sidebar ? "atelier:" + root + ":" + data.sidebar : null;
-				course.progress = { visited: [], read: {}, objectives: {} };
-				var warned = false;
-				function warn(error) {
-					if (warned) return;
-					warned = true;
-					console.warn("Atelier: the workshop progress cannot be stored in this browser.", error);
+				var store = window.atelierStore(
+					data.sidebar ? "atelier:" + root + ":" + data.sidebar : null,
+					normaliseProgress,
+					"the workshop progress"
+				);
+				course.store = store;
+				course.storageKey = store.key;
+				Object.defineProperty(course, "progress", {
+					enumerable: true,
+					get: function () { return store.value; },
+				});
+
+				var pageKey = current !== -1 ? here : location.pathname;
+
+				function readOf(progress) {
+					var saved = progress.read[pageKey];
+					return Array.isArray(saved) ? saved : [];
 				}
 
-				course.save = function () {
-					if (!course.storageKey) return;
-					try {
-						localStorage.setItem(course.storageKey, JSON.stringify(course.progress));
-					} catch (error) {
-						warn(error);
-					}
+				course.readHeadings = function () {
+					return readOf(store.value);
+				};
+
+				// The stamp of the last reset that this page knows. A page with an older
+				// stamp shows, and can save again, progress that the reader cleared.
+				var knownReset = store.value.reset;
+
+				function isStale() {
+					store.reload();
+					return store.value.reset !== knownReset;
+				}
+
+				function reloadWhenStale() {
+					if (isStale()) location.reload();
+				}
+
+				window.addEventListener("pageshow", reloadWhenStale);
+				window.addEventListener("storage", function (event) {
+					if (event.key === null || event.key === store.key) reloadWhenStale();
+				});
+
+				// The page starts again at its top, because the headings above the
+				// window count as read when the page loads.
+				course.reset = function () {
+					store.update(function (progress) {
+						Object.assign(progress, normaliseProgress(null), { reset: Date.now() });
+					});
+					history.replaceState(history.state, "", location.pathname + location.search);
+					window.scrollTo({ top: 0, behavior: "instant" });
+					location.reload();
+				};
+
+				course.markRead = function (hrefs) {
+					if (isStale()) return;
+					store.update(function (progress) {
+						var saved = readOf(progress);
+						progress.read[pageKey] = saved.concat(hrefs.filter(function (href) { return saved.indexOf(href) === -1; }));
+					});
 				};
 
 				course.moduleShare = function (pageShare) {
@@ -173,23 +272,8 @@
 					});
 				};
 
-				if (course.storageKey) {
-					try {
-						var stored = JSON.parse(localStorage.getItem(course.storageKey) || "null");
-						if (stored && typeof stored === "object") {
-							course.progress = {
-								visited: Array.isArray(stored.visited) ? stored.visited : [],
-								read: stored.read && typeof stored.read === "object" ? stored.read : {},
-								objectives: stored.objectives && typeof stored.objectives === "object" ? stored.objectives : {},
-							};
-						}
-					} catch (error) {
-						warn(error);
-					}
-				}
 				if (current !== -1 && course.progress.visited.indexOf(here) === -1) {
-					course.progress.visited.push(here);
-					course.save();
+					store.update(function (progress) { progress.visited.push(here); });
 				}
 			}
 

@@ -1,0 +1,75 @@
+/*-- scss:defaults --*/
+
+/*-- scss:rules --*/
+
+// Quarto draws a Mermaid diagram from its own `--mermaid-*` custom properties,
+// which it fills from the Sass colours of the theme. Here those colours are
+// the bootstrap defaults, so a diagram came out generic blue on the preset
+// and near-invisible on a dark page. Read the colours from the `--kit-*` tokens
+// of the preset instead. The tokens are set again on each dark and ground
+// slide of a deck, so the rule is declared on the slide as well as the page.
+// The root rule of Quarto has the same weight as `:root`, so `body` wins it.
+body,
+.reveal .slides section {
+  --mermaid-bg-color: var(--kit-paper);
+  --mermaid-edge-color: color-mix(in srgb, var(--kit-ink) 75%, var(--kit-paper));
+  --mermaid-node-bg-color: var(--kit-tint);
+  --mermaid-node-fg-color: var(--kit-accent);
+  --mermaid-fg-color: var(--kit-ink);
+  --mermaid-fg-color--lighter: var(--kit-line);
+  // Quarto paints a subgraph with `--mermaid-fg-color--lightest`, a lightened
+  // text colour: dark grey on a light page and white on a dark one. Paint it
+  // from the surface instead.
+  // Upstream: https://github.com/quarto-dev/quarto-cli/issues/9178
+  // Remove when: the minimum Quarto version includes the fix.
+  --mermaid-fg-color--lightest: color-mix(in srgb, var(--kit-paper) 92%, var(--kit-ink));
+  --mermaid-label-bg-color: var(--kit-paper);
+  --mermaid-label-fg-color: var(--kit-ink);
+  // Mermaid measures each label in its own font before the page font is
+  // known, so a label in another font spills out of its box. Draw the labels
+  // in the font that Mermaid measures.
+  --mermaid-font-family: "trebuchet ms", verdana, arial, sans-serif;
+}
+
+// Forced colours replace the ink of a label but not the fill of a shape, which
+// left light labels on a light node. Give the diagram the colours of the reader.
+@include kit-forced-colours {
+  body,
+  .reveal .slides section {
+    --mermaid-bg-color: Canvas;
+    --mermaid-node-bg-color: Canvas;
+    --mermaid-label-bg-color: Canvas;
+    --mermaid-fg-color--lightest: Canvas;
+    --mermaid-node-fg-color: CanvasText;
+    --mermaid-fg-color: CanvasText;
+    --mermaid-fg-color--lighter: CanvasText;
+    --mermaid-edge-color: CanvasText;
+    --mermaid-label-fg-color: CanvasText;
+  }
+}
+
+// Mermaid caps its image at the natural size of the diagram, a fraction of the
+// slide, and puts it on the left. Fill the width of the slide body instead and
+// centre the diagram. The image keeps its ratio, so a tall diagram takes the
+// height cap, as wide as it fits, and never overflows. A figure that the
+// author aligns with `fig-align` keeps Quarto's own rule.
+.reveal .quarto-figure-default svg.mermaid-js {
+  display: block;
+  width: 100%;
+  max-width: 100% !important;
+  height: auto;
+  max-height: 440px;
+  margin-inline: auto;
+}
+
+// Reveal.js scales the slide with a transform. Mermaid measures a subgraph
+// title in that scale, so the box is narrower than the title and clips it.
+// Let the title overflow its box on both sides instead.
+.reveal .cluster-label foreignObject {
+  overflow: visible;
+
+  > div {
+    display: flex !important;
+    justify-content: center;
+  }
+}

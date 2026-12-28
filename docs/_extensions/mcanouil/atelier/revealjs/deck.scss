@@ -63,6 +63,12 @@ $code-block-font-size: 0.6em !default;
   outline-offset: 2px;
 }
 
+// revealjs-a11y moves the focus to the new slide. A slide is not a control, so
+// it draws no ring.
+.reveal .slides section[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 .reveal .slides section li::marker {
   color: var(--atelier-accent-text);
 }
@@ -123,6 +129,52 @@ $code-block-font-size: 0.6em !default;
   border-color: var(--atelier-code-border);
 }
 
+// Quarto gives the footnotes of a slide a fixed grey that fails contrast on a
+// dark background, so they take the muted ink of the deck.
+// Remove when: never.
+.reveal .slide :is(aside, div.aside) {
+  color: var(--atelier-muted);
+}
+
+// Quarto draws the annotation markers in the comment colour of the page
+// highlighting, which a dark slide in a light deck keeps, and the active
+// marker from a fixed grey (#aaaaaa). Both take the accent fill with its
+// readable text, as the markers of the HTML page do.
+// Upstream: none filed (WCAG 1.4.3)
+// Remove when: Quarto derives the annotation colours from the theme.
+html .reveal .slides code.sourceCode .code-annotation-anchor,
+html .reveal .slides code.sourceCode .code-annotation-anchor.code-annotation-active {
+  border-color: var(--atelier-accent-fill);
+  background-color: var(--atelier-accent-fill);
+  color: var(--atelier-on-accent);
+}
+
+// Quarto builds the popup of a note from the light page colours, so in a dark
+// deck, and on a dark slide of a light deck, it is a white box. The popup sits
+// inside its slide, where the tokens of the deck and of the slide apply.
+// Upstream: none filed (WCAG 1.4.3)
+// Remove when: Quarto derives the popup colours from the slide.
+.reveal .slides .tippy-box[data-theme~="light-border"] {
+  border-color: var(--atelier-border);
+  background-color: var(--atelier-bg);
+  color: var(--atelier-fg);
+}
+
+.reveal .slides .tippy-box[data-theme~="light-border"] > .tippy-arrow::before {
+  border-color: transparent;
+  border-top-color: var(--atelier-bg);
+  border-right-color: var(--atelier-bg);
+  border-bottom-color: var(--atelier-bg);
+  border-left-color: var(--atelier-bg);
+}
+
+.reveal .slides .tippy-box[data-theme~="light-border"] > .tippy-arrow::after {
+  border-top-color: var(--atelier-border);
+  border-right-color: var(--atelier-border);
+  border-bottom-color: var(--atelier-border);
+  border-left-color: var(--atelier-border);
+}
+
 // The title bar holds a `pre` for its label, which must not take the code
 // surface.
 .reveal .slides .code-with-filename .code-with-filename-file pre {
@@ -146,7 +198,7 @@ $code-block-font-size: 0.6em !default;
 }
 
 // Quarto bakes the Sass link colour into the menu and chalkboard icons, and
-// each icon fills a different part of its box. `common/scss/deck.scss` draws
+// each icon fills a different part of its box. `_vendor/quarto-kit/deck.scss` draws
 // the menu icon again as a mask; the chalkboard icons are drawn here as
 // masks in the colour of their button, each glyph filling its 16px box with
 // the same line weight: the Bootstrap `easel2` and `brush` glyphs.
@@ -181,9 +233,11 @@ $code-block-font-size: 0.6em !default;
 // turn on, and the footer starts after them.
 // The plugin stylesheets of Quarto load after the theme, so the rules of the
 // row repeat `.reveal` to win over them.
+// The row is tall enough for the two lines of a footer slot, also on a narrow
+// screen.
 // Remove when: never.
 :root {
-  --atelier-row-height: 40px;
+  --atelier-row-height: 44px;
   --atelier-row-bottom: 12px;
   --atelier-row-edge: 12px;
   --atelier-hit: 32px;
@@ -200,7 +254,6 @@ html.print-pdf:root {
 
 @media screen and (max-width: 800px) {
   :root {
-    --atelier-row-height: 32px;
     --atelier-row-bottom: 10px;
     --atelier-row-edge: 10px;
     --atelier-hit: 26px;
@@ -225,7 +278,7 @@ html.print-pdf:root {
 }
 
 .reveal.reveal .slide-menu-button a,
-.reveal.reveal .slide-chalkboard-buttons > span {
+.reveal.reveal .slide-chalkboard-buttons > button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -235,17 +288,33 @@ html.print-pdf:root {
 }
 
 // THE FOOTER
+// Every slide but a section slide keeps the band of the button and footer row
+// clear at the bottom, so no content, nor the scroll area of a scrollable
+// slide, reaches the footer. A section slide is centred, and its motif guard
+// measures its float without the padding.
+:root {
+  --atelier-band: calc(var(--atelier-row-bottom) + var(--atelier-row-height));
+}
+
+.reveal .slides section.slide:not(.kit-section) {
+  box-sizing: border-box;
+  padding-bottom: var(--atelier-band);
+  // The core gives the slide this value again in a PDF export, where
+  // Reveal.js removes every padding.
+  --kit-slide-padding: 0 0 var(--atelier-band);
+}
+
 // The menu button, the chalkboard buttons and the three slots of the footer
 // sit in one row: each item is a box of the row height at the same bottom,
 // so all items have the same centre line. The row inside the footer holds
 // the layout, because Quarto sets `display` inline on the footer to show the
 // footer of the deck or the footer of a slide. The centre slot takes up to
-// half of the row, and the side slots share the rest, each no narrower than
+// 30% of the row, and the side slots share the rest, each no narrower than
 // the buttons or the slide number and the logo, `--atelier-row-side`, so the
-// centre slot stays in the middle; each slot cuts its text. The right slot
+// centre slot stays in the middle; each slot cuts its text after two lines. The right slot
 // holds the copyright and the licence, the slide number, which
 // `revealjs/slide-number.html` moves into it, and the logo.
-// These rules replace the geometry of the slots of `common/scss/deck.scss`.
+// These rules replace the geometry of the slots of `_vendor/quarto-kit/deck.scss`.
 // Remove when: never.
 .reveal.reveal > .footer.kit-footer,
 html.print-pdf .reveal.reveal .pdf-page > .footer.kit-footer {
@@ -271,9 +340,9 @@ html.print-pdf .reveal.reveal .pdf-page > .footer.kit-footer {
   pointer-events: auto;
 }
 
-.reveal .footer.kit-footer .atelier-footer-row {
+.reveal .footer.kit-footer .kit-footer-row {
   display: grid;
-  grid-template-columns: minmax(var(--atelier-row-side), 1fr) fit-content(50%) minmax(var(--atelier-row-side), 1fr);
+  grid-template-columns: minmax(var(--atelier-row-side), 1fr) fit-content(30%) minmax(var(--atelier-row-side), 1fr);
   align-items: center;
   column-gap: 24px;
   height: 100%;
@@ -281,10 +350,11 @@ html.print-pdf .reveal.reveal .pdf-page > .footer.kit-footer {
   text-align: left;
 }
 
-.reveal .footer.kit-footer .atelier-footer-row .kit-slot {
+.reveal .footer.kit-footer .kit-footer-row .kit-slot {
   position: static;
   box-sizing: border-box;
-  max-width: none;
+  align-self: center;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -292,39 +362,37 @@ html.print-pdf .reveal.reveal .pdf-page > .footer.kit-footer {
   pointer-events: auto;
 }
 
-.reveal .footer.kit-footer .atelier-footer-row .kit-slot-left {
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-left {
   grid-column: 1;
   padding-left: var(--atelier-row-left);
 }
 
-.reveal .footer.kit-footer .atelier-footer-row .kit-slot-centre {
-  display: block;
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-centre {
   grid-column: 2;
   text-align: center;
 }
 
-.reveal .footer.kit-footer .atelier-footer-row .kit-slot-centre:empty {
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-centre:empty {
   visibility: hidden;
 }
 
-.reveal .footer.kit-footer .atelier-footer-row .kit-slot-right {
-  display: flex;
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-right {
   grid-column: 3;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
   margin-right: var(--atelier-row-edge);
   padding-right: 0;
-  overflow: visible;
 }
 
-.reveal .footer.kit-footer .atelier-slot-rights {
-  flex: 0 1 auto;
+// The text of a split slot takes the room that the slide number and the logo
+// leave, so it wraps and they stay on their line.
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-split {
+  gap: 16px;
+  width: 100%;
+}
+
+.reveal .footer.kit-footer .kit-footer-row .kit-slot-text {
   order: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1 1 0;
+  text-align: right;
 }
 
 .reveal .footer.kit-footer .kit-footer-logo {
@@ -343,27 +411,17 @@ html.print-pdf .reveal.reveal .pdf-page > .footer.kit-footer {
 }
 
 // THE CENTRE LINE OF THE TEXT
-// A line box centres the whole height of the font, not its capitals, so
-// text sits a little off the centre line of the icons and the logo. Each text
-// item trims its box to the cap height and the baseline, and the row centres
-// that box. The same padding above and below keeps the centre, and leaves
-// room for accents and descenders in a slot that cuts its text. Figures stay
-// on the baseline and at the cap height, also in a font whose default
-// figures are old-style.
+// Figures stay on the baseline and at the cap height, also in a font whose
+// default figures are old-style.
 // Remove when: never.
 .reveal :is(.footer, .slide-number) {
   font-variant-numeric: lining-nums;
 }
 
-.reveal .footer.kit-footer :is(.kit-slot-left, .kit-slot-centre, .atelier-slot-rights) {
-  padding-block: 0.3em;
-  text-box: trim-both cap alphabetic;
-}
-
 // THE SLIDE NUMBER
 // In the right slot, between the rights and the logo, the number takes the
 // size of Quarto's slide number and proportional figures in place of the
-// tabular figures of `common/scss/deck.scss`, as the text of the footer, and
+// tabular figures of `_vendor/quarto-kit/deck.scss`, as the text of the footer, and
 // its link is a flex box, so the parts of "3/13" have no space between them;
 // its text is trimmed as the text of the footer is. Reveal.js sets `display`
 // inline on the slide number.
@@ -414,6 +472,17 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   bottom: calc(var(--atelier-row-bottom) + var(--atelier-row-height) + var(--atelier-row-gap));
 }
 
+// The veil panel opens above the footer row, not over it, and uses the font
+// of the preset in place of the default of veil.
+// Remove when: never.
+html .veil-ui {
+  font-family: var(--atelier-font-base, var(--r-main-font));
+}
+
+html .veil-ui .veil-popover[class*="veil-bottom-"] {
+  bottom: calc(var(--atelier-row-bottom) + var(--atelier-row-height) + var(--atelier-row-gap));
+}
+
 // THE SLIDE STATES
 // The title slide hides the chalkboard buttons too, and the section slides
 // show no slide number. `visibility: hidden` keeps the place of each item, so
@@ -434,7 +503,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   }
 }
 
-// The reduced motion rule of `common/scss/a11y.scss` gives every property a
+// The reduced motion rule of `_vendor/quarto-kit/a11y.scss` gives every property a
 // transition of 0.01ms, so the slide number would keep the visibility of the
 // slide before for a moment, hidden to a screen reader but in the tab order.
 .reveal :is(.slide-number, .slide-number *, .slide-chalkboard-buttons) {
@@ -462,7 +531,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
 }
 
 // THE TITLE SLIDE
-// The layout comes from `common/scss/deck.scss`; the colours stay those of
+// The layout comes from `_vendor/quarto-kit/deck.scss`; the colours stay those of
 // Atelier, at full opacity, so the muted text keeps its contrast.
 .reveal .slides section.kit-title-slide {
   --kit-title-rule: var(--atelier-accent-mark);
@@ -482,7 +551,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
 }
 
 // THE SECTION SLIDES
-// The flat section slides of `common/scss/deck.scss` keep the Atelier look:
+// The flat section slides of `_vendor/quarto-kit/deck.scss` keep the Atelier look:
 // the heading size of the deck, for a long title too, the colours of the
 // section surface, and a shorter rule.
 .reveal .slides section.kit-section > h1,
@@ -518,6 +587,12 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   border-radius: var(--atelier-radius);
   background: transparent;
   box-shadow: none;
+  // A callout is read from the back of the room, as the text of the slide is.
+  font-size: 0.85em;
+}
+
+.reveal .slides div.callout.callout :is(.callout-body, .callout-body p) {
+  font-size: 1em;
 }
 
 @each $name in (note, tip, warning, caution, important) {
@@ -596,9 +671,16 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   .reveal .slides div.callout.callout .callout-icon::before {
     background: CanvasText;
   }
+
+  // The icons of the buttons are masks on a background, which forced colours
+  // paint in the colour of the page.
+  .reveal.reveal :is(.slide-menu-button .fa-bars, .slide-chalkboard-buttons :is(.fa-easel2, .fa-brush))::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
-// The common workshop blocks of `common/scss/workshop.scss`, in the Atelier
+// The common workshop blocks of `_vendor/quarto-kit/workshop.scss`, in the Atelier
 // look, as in HTML.
 .reveal .slides .kit-ws {
   margin: var(--r-block-margin) 0;
@@ -722,7 +804,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
 // moves to the top right corner of the window. The slide clips the part of
 // the float below its content, so Reveal.js centres the content, not the
 // float. The float takes no transition: the reduced motion rule of
-// `common/scss/a11y.scss` gives every property a transition of 0.01ms, and
+// `_vendor/quarto-kit/a11y.scss` gives every property a transition of 0.01ms, and
 // the guard then reads the size of the float before its change.
 .reveal .slides section.kit-section.kit-motif::before {
   content: "";
@@ -733,7 +815,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   margin-top: calc(-1 * var(--atelier-slide-top, 0px));
   margin-right: calc(-1 * var(--atelier-slide-right, 0px));
   pointer-events: none;
-  shape-outside: var(--kit-motif);
+  shape-outside: var(--atelier-motif-shape, var(--kit-motif));
   shape-margin: 16px;
 }
 
@@ -743,12 +825,8 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   font-size: 0.8em;
 }
 
-.reveal .slides .kit-credit {
-  font-size: 0.5em;
-}
-
-.reveal .slides .kit-funding {
-  font-size: 0.6em;
+.reveal .slides .kit-end-matter > :not(h2) {
+  font-size: 0.7em;
 }
 
 .reveal .slides .kit-credit table {
@@ -781,7 +859,7 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   &::before {
     content: "";
     flex: none;
-    width: 2.8em;
+    width: 3.15em;
     height: 0.7em;
     background-image: radial-gradient(circle at 50% 50%, var(--atelier-terminal-dot) 0 0.35em, transparent 0.36em);
     background-size: 1.05em 100%;
@@ -800,6 +878,28 @@ html.print-pdf .reveal .pdf-page .footer.kit-footer .kit-slot-right > .slide-num
   color: var(--atelier-terminal-muted);
 }
 
-.reveal .slides pre.kit-terminal code > span::before {
+.reveal .slides pre.kit-terminal code > span::before,
+.reveal .slides pre.kit-terminal code > span > a::after {
   color: var(--atelier-terminal-prompt);
+}
+
+.reveal .slides pre.kit-terminal code > span > a {
+  text-decoration: none;
+}
+
+.reveal .slides .theorem .theorem-title strong {
+  color: var(--atelier-accent-text);
+}
+
+.reveal .slides .proof .proof-title em {
+  color: var(--atelier-muted);
+}
+
+.reveal #TOC nav > ul:has(> li:nth-child(9)) {
+  column-count: 2;
+  column-gap: 2em;
+}
+
+.reveal #TOC nav > ul > li {
+  break-inside: avoid;
 }

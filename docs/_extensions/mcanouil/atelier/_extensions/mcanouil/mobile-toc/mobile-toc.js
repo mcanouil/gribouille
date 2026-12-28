@@ -12,7 +12,7 @@
  * Remove when: the minimum Quarto version includes the fix.
  * Quarto hides the side table of contents below the Bootstrap md breakpoint
  * and shows nothing in its place.
- * Below that width, add a pill that opens a copy of the list in a bottom sheet.
+ * Below that width, add a pill that opens the list in a bottom sheet.
  */
 (() => {
   const SHEET_ID = "mobile-toc-sheet";
@@ -32,6 +32,8 @@
     const list = toc?.querySelector(":scope > ul");
     if (
       !list ||
+      // A Quarto version that shows its own sheet writes this attribute (quarto-cli#15354).
+      toc.hasAttribute("data-toc-sheet") ||
       document.getElementById("TOC-body") ||
       typeof window.HTMLDialogElement?.prototype.showModal !== "function" ||
       list.querySelectorAll("a").length < 2
@@ -67,55 +69,25 @@
       landmark.setAttribute("aria-labelledby", "mobile-toc-sheet-label");
       sheet.append(header, landmark);
 
-      let copy = null;
-      const mount = () => {
-        const fresh = list.cloneNode(true);
-        [fresh, ...fresh.querySelectorAll("[id], [inert]")].forEach((el) => {
-          el.removeAttribute("id");
-          el.inert = false;
-        });
-        const focusedHref = copy?.contains(document.activeElement)
-          ? document.activeElement.getAttribute("href")
-          : null;
-        if (copy) copy.replaceWith(fresh);
-        else landmark.append(fresh);
-        copy = fresh;
-        uncollapse();
-        markCurrent();
-        if (focusedHref) {
-          [...copy.querySelectorAll("a")].find((a) => a.getAttribute("href") === focusedHref)?.focus();
-        }
+      // The sheet shows the list itself, not a copy, so the ids stay unique
+      // and Quarto keeps marking the current section on the same links.
+      // The placeholder keeps the position of the list in the side table of contents.
+      const placeholder = document.createComment("mobile-toc");
+      let marked = null;
+      const moveToSheet = () => {
+        if (landmark.contains(list)) return;
+        list.replaceWith(placeholder);
+        landmark.append(list);
+        // Quarto 1.12 sets aria-current itself, and older versions set only the class.
+        if (list.querySelector("a[aria-current]")) return;
+        marked = [...list.querySelectorAll("a.active")].pop() ?? null;
+        marked?.setAttribute("aria-current", "location");
       };
-      // The side table of contents collapses the branches away from the reading position.
-      // The sheet has no control to expand them, so it lists every entry, also during a collapse animation.
-      const uncollapse = () => {
-        copy.querySelectorAll("ul.collapse, ul.collapsing").forEach((ul) => {
-          ul.classList.remove("collapse", "collapsing");
-          ul.style.removeProperty("height");
-        });
+      const moveBack = () => {
+        marked?.removeAttribute("aria-current");
+        marked = null;
+        if (landmark.contains(list)) placeholder.replaceWith(list);
       };
-      const markCurrent = () => {
-        copy.querySelectorAll("a[aria-current]").forEach((a) => a.removeAttribute("aria-current"));
-        const active = copy.querySelectorAll("a.active");
-        active[active.length - 1]?.setAttribute("aria-current", "location");
-      };
-      const MIRRORED = ["class", "hidden"];
-      const mirrorState = () => {
-        const selector = "ul, li, a";
-        const source = list.querySelectorAll(selector);
-        const target = copy.querySelectorAll(selector);
-        source.forEach((el, index) => {
-          for (const name of MIRRORED) {
-            const value = el.getAttribute(name);
-            if (target[index].getAttribute(name) === value) continue;
-            if (value === null) target[index].removeAttribute(name);
-            else target[index].setAttribute(name, value);
-          }
-        });
-        uncollapse();
-        markCurrent();
-      };
-      mount();
       const HEADING = ":is(h1, h2, h3, h4, h5, h6)";
       const focusHeading = (id) => {
         const target = document.getElementById(id);
@@ -182,27 +154,16 @@
         setTimeout(() => pending.abort(), 1000);
       });
 
-      // Other scripts may add children inside TOC links, so a copy paired by position can drift.
-      // Clone the list again on any child change, and copy only classes and hidden otherwise.
-      // Both are coalesced to one update for each animation frame.
-      let frame = 0;
-      let reclone = false;
-      const observer = new MutationObserver((records) => {
-        if (records.some((record) => record.type === "childList")) reclone = true;
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          if (reclone) mount();
-          else mirrorState();
-          reclone = false;
-        });
-      });
-      observer.observe(list, {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: MIRRORED,
-      });
+      const listeners = new AbortController();
+      // The sheet does not print, so put the list back for a printed side table of contents.
+      window.addEventListener(
+        "beforeprint",
+        () => {
+          sheet.close();
+          moveBack();
+        },
+        { signal: listeners.signal },
+      );
 
       const pill = document.createElement("button");
       pill.type = "button";
@@ -239,7 +200,6 @@
       // A hidden fixed box measures the area that fixed elements use, which leaves out
       // a classic desktop scrollbar.
       const viewport = window.visualViewport;
-      const listeners = new AbortController();
       let placeFrame = 0;
       let area = null;
       if (viewport) {
@@ -277,11 +237,12 @@
       // A hidden sheet has no control to focus, so focus the start link afterwards, without a scroll.
       pill.addEventListener("click", () => {
         if (sheet.open) return;
+        moveToSheet();
         sheet.style.visibility = "hidden";
         sheet.showModal();
         sheet.style.removeProperty("visibility");
         pill.setAttribute("aria-expanded", "true");
-        const link = copy.querySelector("a[aria-current]") || copy.querySelector("a");
+        const link = list.querySelector("a[aria-current]") || list.querySelector("a");
         if (!link) return;
         const box = sheet.getBoundingClientRect();
         const linkBox = link.getBoundingClientRect();
@@ -289,24 +250,29 @@
         else if (linkBox.bottom > box.bottom) sheet.scrollTop += linkBox.bottom - box.bottom;
         link.focus({ preventScroll: true });
       });
+      // This event comes after the browser follows a clicked link, so the link stays in place during its click.
+      // The reader can open the sheet again before it comes.
       sheet.addEventListener("close", () => {
+        if (sheet.open) return;
         pill.setAttribute("aria-expanded", "false");
         // Safari does not focus a button on tap, so close() would otherwise leave focus on the body.
         if (document.activeElement === document.body || sheet.contains(document.activeElement)) pill.focus();
+        moveBack();
       });
 
       // When the screen widens, the side table of contents shows again and the pill goes away.
-      // Move focus that was on the pill or in the sheet to the current link there, so it does not drop to the body.
-      const handOverFocus = () => {
+      // Focus that was on a link stays on it, and focus from the pill or the sheet moves to the current link, so it does not drop to the body.
+      const handOverFocus = (focused) => {
         const active = list.querySelectorAll("a.active");
-        for (const link of [active[active.length - 1], list.querySelector("a")]) {
+        for (const link of [focused, active[active.length - 1], list.querySelector("a")]) {
           link?.focus();
           if (document.activeElement === link) return;
         }
       };
 
       return () => {
-        const hadFocus = document.activeElement === pill || sheet.contains(document.activeElement);
+        const focused = document.activeElement;
+        const hadFocus = focused === pill || sheet.contains(focused);
         listeners.abort();
         pendingHash?.abort();
         heightObserver.disconnect();
@@ -315,12 +281,11 @@
         ["pill-height", "back-to-top-height", "offset-x", "offset-y", "offset-left"].forEach((name) =>
           root.style.removeProperty(`--mobile-toc-${name}`),
         );
-        observer.disconnect();
-        cancelAnimationFrame(frame);
         if (sheet.open) sheet.close();
+        moveBack();
         pill.remove();
         sheet.remove();
-        if (hadFocus) handOverFocus();
+        if (hadFocus) handOverFocus(focused);
       };
     };
 

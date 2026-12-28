@@ -230,13 +230,14 @@ $_atelier-step-centre: calc(#{$_atelier-step-pad} + #{$_atelier-step-dot * 0.5})
 
 .atelier-course-summary {
   margin: 0 0.75rem 1rem;
-  padding: 0 0.4rem 1rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--atelier-sidebar-border);
 
   p {
     margin: 0;
     color: var(--atelier-sidebar-muted);
     font-size: 0.82rem;
+    text-align: center;
   }
 }
 
@@ -252,6 +253,12 @@ $_atelier-step-centre: calc(#{$_atelier-step-pad} + #{$_atelier-step-dot * 0.5})
     height: 100%;
     background-color: var(--atelier-sidebar-accent-fill);
   }
+}
+
+// Quarto pads the right of every block in the sidebar with `#quarto-sidebar > *`,
+// which puts the summary off centre.
+#quarto-sidebar > .atelier-course-summary {
+  padding-inline: 0.4rem;
 }
 
 // Quarto pads the top of every block in the sidebar with `.sidebar.sidebar-navigation > *`.
@@ -303,6 +310,77 @@ $_atelier-step-centre: calc(#{$_atelier-step-pad} + #{$_atelier-step-dot * 0.5})
   > .sidebar-section {
     padding-inline-start: calc(#{$_atelier-step-inset} + #{$_atelier-step-dot} + #{$_atelier-step-gap} - 0.6rem);
   }
+}
+
+// Quarto pads the top of every block in the sidebar with `.sidebar.sidebar-navigation > *`.
+#quarto-sidebar > .atelier-course-reset {
+  margin: 1.5rem 0.75rem 1rem;
+  padding: 1rem 0.4rem 0;
+  border-top: 1px solid var(--atelier-sidebar-border);
+  text-align: center;
+}
+
+.atelier-course-reset-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 32px;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: $border-radius-sm;
+  background: none;
+  color: var(--atelier-sidebar-muted);
+  font-size: 0.82rem;
+
+  &:is(:hover, :focus-visible) {
+    border-color: var(--atelier-sidebar-control-border);
+    color: var(--atelier-sidebar-fg);
+  }
+}
+
+.atelier-reset-dialog {
+  max-width: min(27rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--atelier-border);
+  border-radius: var(--atelier-block-radius);
+  background-color: var(--atelier-bg);
+  color: var(--atelier-fg);
+
+  &::backdrop {
+    background-color: $atelier-overlay-color;
+  }
+
+  h2 {
+    margin: 0 0 0.6rem;
+    padding: 0;
+    border: 0;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0 0 1rem;
+    font-size: 0.92rem;
+  }
+
+  .atelier-reset-confirm {
+    $ink: atelier-callout-ink($callout-color-important);
+
+    --bs-btn-color: #{$ink};
+    --bs-btn-border-color: #{$ink};
+    --bs-btn-hover-color: var(--atelier-bg);
+    --bs-btn-hover-bg: #{$ink};
+    --bs-btn-hover-border-color: #{$ink};
+    --bs-btn-active-color: var(--atelier-bg);
+    --bs-btn-active-bg: #{$ink};
+    --bs-btn-active-border-color: #{$ink};
+  }
+}
+
+.atelier-reset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
 }
 
 .atelier-step-dot {
@@ -460,7 +538,7 @@ $_atelier-step-centre: calc(#{$_atelier-step-pad} + #{$_atelier-step-dot * 0.5})
   }
 }
 
-// The common workshop blocks of `common/scss/workshop.scss`, in the Atelier
+// The common workshop blocks of `_vendor/quarto-kit/workshop.scss`, in the Atelier
 // look: no block surface, the head colours of each kind, an icon in place of
 // the square mark, and the duration pill in the monospace font.
 .kit-ws {
@@ -702,4 +780,17 @@ html pre.sourceCode.kit-terminal {
 html pre.numberSource.kit-terminal code > span.kit-line-highlight {
   background-image: linear-gradient(var(--atelier-terminal-prompt), var(--atelier-terminal-prompt));
   box-shadow: none;
+}
+
+// The card hides overflow, so the focus ring of its toggle sits inside it.
+details.kit-ws > summary:focus-visible {
+  outline-offset: -3px;
+}
+
+// Forced colours drop the fill of a dot, which is what marks a heading as read.
+@include kit-forced-colours {
+  :is(#quarto-margin-sidebar, .quarto-sidebar-toggle-contents) #TOC.atelier-toc-dots .nav-link.atelier-read::before {
+    border-color: CanvasText;
+    background: CanvasText;
+  }
 }

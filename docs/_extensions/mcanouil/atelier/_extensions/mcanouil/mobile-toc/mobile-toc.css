@@ -79,6 +79,12 @@ body:has(.mobile-toc-pill) #quarto-back-to-top {
   bottom: calc(var(--mobile-toc-clearance) + var(--mobile-toc-offset-y, 0px) + 0.75rem);
 }
 
+/* A modal dialog does not stop the page behind it from scrolling, and Firefox also passes on the scroll
+   at the end of the sheet in spite of overscroll-behavior. */
+html:has(.mobile-toc-sheet[open]) {
+  overflow: hidden;
+}
+
 .mobile-toc-sheet {
   inset: auto var(--mobile-toc-offset-x, 0px) var(--mobile-toc-offset-y, 0px) var(--mobile-toc-offset-left, 0px);
   box-sizing: border-box;
@@ -107,6 +113,15 @@ body:has(.mobile-toc-pill) #quarto-back-to-top {
   margin: 0;
   padding-inline-start: 0;
   list-style: none;
+}
+
+/* The side table of contents collapses the branches away from the reading position.
+   The sheet has no control to expand them, so it shows every entry, also during a collapse animation. */
+.mobile-toc-sheet ul:is(.collapse, .collapsing) {
+  display: block;
+  height: auto !important;
+  overflow: visible;
+  transition: none;
 }
 
 .mobile-toc-sheet ul ul a {

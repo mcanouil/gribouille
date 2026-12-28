@@ -1,5 +1,5 @@
 // Atelier - Typst workshop theme
-// The Atelier look of the common workshop blocks of `common/typst/workshop.typ`:
+// The Atelier look of the common workshop blocks of `_vendor/quarto-kit/workshop.typ`:
 // the head colours of each kind, the Bootstrap icon before the title, the
 // duration pill in the monospace font, and the block geometry of the preset.
 // The icons and the list boxes only decorate, so they are artefacts: the title

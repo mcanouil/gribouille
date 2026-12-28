@@ -10,7 +10,7 @@
     display: none !important;
   }
 
-  .atelier-title-tools:not(:has(> :not(.quarto-color-scheme-toggle))) {
+  .kit-title-tools:not(:has(> :not(.quarto-color-scheme-toggle))) {
     display: none !important;
   }
 }
@@ -91,7 +91,8 @@
     color: var(--atelier-sidebar-accent);
   }
 
-  html div.callout.callout {
+  html div.callout.callout,
+  html div.callout.callout-style-simple.no-icon {
     border-style: dashed;
     border-left-style: solid;
     border-left-width: 1ch;
@@ -114,5 +115,9 @@
     content: "- ";
     content: "- " / "";
     color: var(--atelier-accent-ink);
+  }
+
+  main .kit-closing-links ul:not([class]) > li::marker {
+    content: none;
   }
 }

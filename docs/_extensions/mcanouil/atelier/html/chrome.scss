@@ -14,6 +14,30 @@ $_atelier-dark-bg: #1b242e;
 $_atelier-dark-fg: #e8edf2;
 $_atelier-dark-accent: #7fa8c4;
 
+// The WCAG relative luminance and contrast ratio, as `palette.lua` computes
+// them. `quarto-contrast()` reads Bootstrap's `luminance()`, which takes each
+// channel from a table rounded to four decimals, so a colour can pass a ratio
+// in Sass and fall just under it in the browser.
+@function atelier-linear($channel) {
+  $value: atelier-math.div($channel, 255);
+  @if $value < 0.03928 {
+    @return atelier-math.div($value, 12.92);
+  }
+  @return atelier-math.pow(atelier-math.div($value + 0.055, 1.055), 2.4);
+}
+
+@function atelier-luminance($color) {
+  @return 0.2126 * atelier-linear(atelier-color.channel($color, "red", $space: rgb))
+    + 0.7152 * atelier-linear(atelier-color.channel($color, "green", $space: rgb))
+    + 0.0722 * atelier-linear(atelier-color.channel($color, "blue", $space: rgb));
+}
+
+@function atelier-ratio($a, $b) {
+  $la: atelier-luminance($a) + 0.05;
+  $lb: atelier-luminance($b) + 0.05;
+  @return atelier-math.div(atelier-math.max($la, $lb), atelier-math.min($la, $lb));
+}
+
 // $color with each channel rounded to a whole number, as the browser paints it.
 // Dart Sass keeps fractional channels, so a colour that reaches a ratio in Sass
 // can fall just under it once rendered.
@@ -41,7 +65,7 @@ $_atelier-dark-accent: #7fa8c4;
   $toward: atelier-toward($bg);
   @for $step from 0 through 100 {
     $candidate: atelier-mix($toward, $color, $step * 1%);
-    @if quarto-contrast($candidate, atelier-mix($candidate, $bg, $alpha * 100%)) >= $ratio {
+    @if atelier-ratio($candidate, atelier-mix($candidate, $bg, $alpha * 100%)) >= $ratio {
       @return $candidate;
     }
   }
@@ -58,7 +82,7 @@ $_atelier-dark-accent: #7fa8c4;
     $candidate: atelier-mix($toward, $color, $step * 1%);
     $passes: true;
     @each $bg in $painted-bgs {
-      @if quarto-contrast($candidate, $bg) < $ratio {
+      @if atelier-ratio($candidate, $bg) < $ratio {
         $passes: false;
       }
     }
@@ -88,17 +112,17 @@ $_atelier-dark-accent: #7fa8c4;
 
 @function atelier-on($fill, $bg, $fg, $ratio) {
   $start: $bg;
-  @if quarto-contrast($fg, $fill) > quarto-contrast($bg, $fill) {
+  @if atelier-ratio($fg, $fill) > atelier-ratio($bg, $fill) {
     $start: $fg;
   }
   $toward: #000;
-  @if quarto-contrast(#fff, $fill) > quarto-contrast(#000, $fill) {
+  @if atelier-ratio(#fff, $fill) > atelier-ratio(#000, $fill) {
     $toward: #fff;
   }
   $painted-fill: atelier-rendered($fill);
   @for $step from 0 through 100 {
     $candidate: atelier-mix($toward, $start, $step * 1%);
-    @if quarto-contrast($candidate, $painted-fill) >= $ratio {
+    @if atelier-ratio($candidate, $painted-fill) >= $ratio {
       @return $candidate;
     }
   }
@@ -106,7 +130,7 @@ $_atelier-dark-accent: #7fa8c4;
 }
 
 @function atelier-hue-border($hue, $bg) {
-  @return mix($hue, $bg, 60%);
+  @return atelier-contrast(mix($hue, $bg, 60%), $bg, 3);
 }
 
 @function atelier-hue-ink($hue, $fg, $bg, $ratio: 4.5) {
@@ -209,19 +233,12 @@ $atelier-chrome-page-accent: #0d6efd;
 // any page.
 $pre-color: $atelier-chrome-page-fg !default;
 
-// The radius and Mermaid tokens sit in this file because it is listed first, so its defaults are
+// The radius tokens sit in this file because it is listed first, so its defaults are
 // evaluated after those of the project theme and of `brand`, which therefore
 // win.
 $border-radius: 0.5rem !default;
 $border-radius-sm: $border-radius * 0.75 !default;
 $border-radius-lg: $border-radius * 1.5 !default;
-
-// Quarto paints a Mermaid subgraph with `--mermaid-fg-color--lightest`, a
-// lightened text colour, which is a dark grey on a light page and white on a
-// dark one. Paint it from the page surface instead.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/9178
-// Remove when: the minimum Quarto version includes the fix.
-$mermaid-fg-color--lightest: mix($atelier-chrome-page-bg, $atelier-chrome-page-fg, 92%) !default;
 
 $_atelier-chrome-bg-source: atelier-mix($atelier-chrome-page-bg, $atelier-chrome-page-fg, 94%);
 @if $atelier-chrome == dark {
@@ -536,8 +553,12 @@ $navbar-hl: $atelier-chrome-accent;
 // hover at full strength instead, which is also what the sidebar does.
 $navbar-hover-color: $atelier-chrome-accent;
 
-$sidebar-bg: if($atelier-sidebar == page, $atelier-surface, $atelier-chrome-bg);
-$sidebar-fg: if($atelier-sidebar == page, $atelier-chrome-page-fg, $atelier-chrome-fg);
+$sidebar-bg: $atelier-chrome-bg;
+$sidebar-fg: $atelier-chrome-fg;
+@if $atelier-sidebar == page {
+  $sidebar-bg: $atelier-surface;
+  $sidebar-fg: $atelier-chrome-page-fg;
+}
 
 $sidebar-glass-bg: $atelier-overlay-color !default;
 

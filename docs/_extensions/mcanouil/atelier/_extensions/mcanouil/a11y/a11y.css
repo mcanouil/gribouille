@@ -17,7 +17,9 @@
    Skip Navigation Link
    ========================================================================= */
 
-.revealjs-a11y-skip-link {
+/* The deck class outranks `.reveal a { position: relative }` of reveal.js
+   (reveal.css), which would undo the centring. */
+.revealjs-a11y > .revealjs-a11y-skip-link {
   position: absolute;
   top: -100%;
   left: 50%;
@@ -33,7 +35,7 @@
   transition: top 0.2s ease;
 }
 
-.revealjs-a11y-skip-link:focus {
+.revealjs-a11y > .revealjs-a11y-skip-link:focus {
   top: 0;
   outline: 3px solid var(--a11y-accent);
   outline-offset: 2px;
@@ -1006,7 +1008,7 @@
    ========================================================================= */
 
 @media (prefers-reduced-motion: reduce) {
-  .revealjs-a11y-skip-link,
+  .revealjs-a11y > .revealjs-a11y-skip-link,
   .revealjs-a11y-font-list li,
   .revealjs-a11y-menu,
   .revealjs-a11y-menu-backdrop,

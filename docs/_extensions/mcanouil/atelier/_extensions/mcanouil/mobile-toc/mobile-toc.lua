@@ -20,7 +20,7 @@ local checker = check.new(schema, 'mobile-toc')
 --- Close label when the `language` key is unset or empty.
 local DEFAULT_CLOSE_LABEL = 'Close'
 
---- Check that the page has a table of contents that the script can copy.
+--- Check that the page has a table of contents that the script can show.
 --- The `toc` option is not in the metadata at this stage, so the filter reads
 --- the writer options, which also cover a `toc` set under the format.
 --- @return boolean True when the page uses Bootstrap and the writer builds a table of contents

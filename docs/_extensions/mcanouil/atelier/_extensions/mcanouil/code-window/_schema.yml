@@ -31,6 +31,10 @@ options:
     type: boolean
     default: true
     description: "Render a small chip next to the filename showing the highlighted-line spec for blocks that set 'code-line-numbers' or 'code-window-lines'."
+  inline-code-background:
+    type: boolean
+    default: true
+    description: "Typst only: put inline code in a box with the background colour of the highlight theme. Set to false when the document or its theme styles inline code itself. The Skylighting hot-fix must be on for the box to show."
   hotfix:
     type: object
     description: "Temporary hot-fixes for Typst output. These will be removed when Quarto natively supports the corresponding features (see quarto-dev/quarto-cli#14170)."

@@ -59,11 +59,6 @@ local M = {}
 --- @return table The loaded module
 local function load_sibling(filename)
   local name = filename:gsub('%.lua$', '')
-  if not (debug and debug.getinfo) then
-    -- q2 has no `debug` library, and its `require` looks in the directory of
-    -- the module being loaded first.
-    return require(name)
-  end
   local source = debug.getinfo(1, 'S').source:sub(2)
   local dir = source:match('(.*[/\\])') or ''
   -- Outside a Quarto filter, which adds a searcher for absolute paths,
@@ -238,7 +233,7 @@ end
 --- @field formats table<string, table> What each format checked so far resolved to
 --- @field unavailable table<string, boolean> Validator functions already reported missing
 --- @field strict boolean Whether strict mode is on
---- @field failed boolean Whether the current check reported a strict finding
+--- @field failures string[] The strict findings that the current check reported
 --- @field has_attributes boolean Whether the schema has an `attributes` section
 local Checker = {}
 Checker.__index = Checker
@@ -249,7 +244,7 @@ Checker.__index = Checker
 --- rather than raised, because a fault here must not remove a document.
 ---
 --- In strict mode, a strict kind, or a kind with no entry, is logged as an
---- error and marks the check as failed. `_settle` ends the render once the
+--- error and kept in `failures`. `_settle` ends the render once the
 --- check has reported everything it found.
 --- @param kind string A key of `KINDS`
 --- @param message string The message to report
@@ -258,14 +253,16 @@ function Checker:_report(kind, message)
   --- @type table|nil
   local entry = KINDS[kind]
   if entry == nil then
-    log.log_error(self.extension, string.format(
-      'schema-check has no severity for "%s": %s', tostring(kind), message))
-    self.failed = self.failed or self.strict
+    message = string.format('schema-check has no severity for "%s": %s', tostring(kind), message)
+    log.log_error(self.extension, message)
+    if self.strict then
+      self.failures[#self.failures + 1] = message
+    end
     return
   end
   if self.strict and entry.strict then
     log.log_error(self.extension, message)
-    self.failed = true
+    self.failures[#self.failures + 1] = message
     return
   end
   REPORTERS[entry.level](self.extension, message)
@@ -274,14 +271,28 @@ end
 --- End the render with exit status 1 if the check that just ran reported a
 --- strict finding, and otherwise hand back what the check returns. Each public
 --- check returns through here, so it logs every finding before the one exit.
---- It exits rather than raises, because Quarto 1 logs an error raised in a
---- filter and still renders the document.
+--- In Quarto 1, `os.exit` ends the process, so nothing after it runs. In
+--- Quarto 2, `os.exit` raises an error that names no finding, and in a filter
+--- the messages logged before it are lost. The findings are then raised as the
+--- error, and a filter shows them all. For a shortcode, Quarto 2 shows only the
+--- first finding.
+--- Engine status: undecided (Quarto 1).
+--- Reason: Quarto 1 logs an error raised in a filter and still renders the document, so the check calls `os.exit`.
+--- Upstream: not filed
+--- Remove when: an error raised in a filter ends the render in Quarto 1.
 --- @param ... any What the check returns
 --- @return any ...
 function Checker:_settle(...)
-  if self.failed then
-    self.failed = false
-    os.exit(1)
+  local failures = self.failures
+  if #failures > 0 then
+    self.failures = {}
+    -- Engine status: undecided (q2).
+    -- Reason: q2 drops the log messages of a filter that calls `os.exit`.
+    -- Upstream: not filed
+    -- Remove when: q2 shows the messages logged before `os.exit`.
+    if not pcall(os.exit, 1) then
+      error('[' .. self.extension .. '] ' .. table.concat(failures, '\n[' .. self.extension .. '] '), 0)
+    end
   end
   return ...
 end
@@ -668,7 +679,7 @@ end
 --- @param args table<integer, any> Positional arguments
 --- @param kwargs table<string, any> Key-value options for the call
 --- @return boolean complete `false` when a required argument is missing, `true` otherwise
---- @usage if not checker:call('iconify', args, kwargs) then return pandoc.Null() end
+--- @usage if not checker:call('iconify', args, kwargs) then return {} end
 function Checker:call(name, args, kwargs)
   --- @type table|nil
   local loaded = self.schema
@@ -769,7 +780,7 @@ function M.new(validator, extension_name, schema_path)
     formats = {},
     unavailable = {},
     strict = os.getenv('QUARTO_SCHEMA_STRICT') == '1',
-    failed = false,
+    failures = {},
     has_attributes = false,
   }, Checker)
 
@@ -1006,10 +1017,12 @@ end
 function M.shortcode(checker, handler)
   require_checker(checker, 'shortcode')
 
-  -- A shortcode alone in its paragraph runs in block context. Empty inlines
-  -- there leave an empty paragraph. q2 reads empty blocks as empty inlines,
-  -- so one empty `Plain` replaces the paragraph and prints nothing.
-  -- https://github.com/quarto-dev/q2/issues/1453
+  -- A shortcode alone in its paragraph runs in block context. One empty
+  -- `Plain` replaces the paragraph and prints nothing.
+  -- Engine status: workaround (q2).
+  -- Reason: q2 before q2#1499 reads empty blocks as empty inlines, which leave an empty paragraph.
+  -- Upstream: https://github.com/quarto-dev/q2/issues/1453
+  -- Remove when: q2 2.0.51, the first release with q2#1499, is the oldest supported one.
   local function nothing(context)
     if context == 'block' then
       return pandoc.Blocks({ pandoc.Plain({}) })

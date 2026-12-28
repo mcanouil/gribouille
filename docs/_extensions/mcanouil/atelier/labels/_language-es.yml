@@ -1,0 +1,4 @@
+# Labels of the shared core that Atelier words its own way. They are not in
+# the `language` files, as Quarto ranks those above the `language` metadata
+# of a document.
+kit-ws-objectives: "Objetivos de este módulo"

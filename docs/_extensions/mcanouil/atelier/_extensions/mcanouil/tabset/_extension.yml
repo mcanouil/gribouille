@@ -1,6 +1,6 @@
 title: Reveal.js Tabset
 author: Mickaël Canouil
-version: 1.7.0
+version: 1.7.1
 quarto-required: ">=1.8.26"
 contributes:
   filters:
@@ -12,5 +12,5 @@ contributes:
         - tabset.js
       config:
         revealjsTabset: {}
-source: mcanouil/quarto-revealjs-tabset@1.7.0
+source: mcanouil/quarto-revealjs-tabset@1.7.1
 source-type: github

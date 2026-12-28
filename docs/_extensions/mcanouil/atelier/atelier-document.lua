@@ -15,7 +15,6 @@
 --- and end matter.
 
 local atelier = require(quarto.utils.resolve_path('kit.lua'):gsub('%.lua$', ''))
-local site = require(quarto.utils.resolve_path('logo.lua'):gsub('%.lua$', ''))
 local schema = require(quarto.utils.resolve_path('_vendor/quarto-wizard/schema.lua'):gsub('%.lua$', ''))
 
 local ctx = atelier.ctx
@@ -23,19 +22,11 @@ local loader = atelier.loader
 local check = loader.vendor('schema-check')
 local authors = loader.common('authors')
 local closing = loader.common('closing')
+local deck_base = loader.common('deck')
 local end_matter = loader.common('end-matter')
 
 --- @type table The options check, built once for the render.
 local checker = check.new(schema, 'atelier')
-
---- The prefixes of Quarto cross-reference identifiers. A citation with
---- another identifier cites the bibliography.
---- @type table<string, boolean>
-local CROSSREF = {
-  fig = true, tbl = true, lst = true, sec = true, eq = true, thm = true, lem = true,
-  cor = true, prp = true, cnj = true, def = true, exm = true, exr = true, sol = true,
-  rem = true, nte = true, tip = true, wrn = true, imp = true, cau = true,
-}
 
 --- The plain text of a metadata value, or an empty string.
 --- @param value any
@@ -85,7 +76,7 @@ local function finish_html(doc)
   local list = authors.collect(doc.meta, ctx)
   local model = atelier.closing(doc.meta, { authors = list, shown = appendix_rights(doc.meta) })
   local matter = pandoc.Blocks({})
-  if model ~= nil or not (site.in_website() or in_book(doc.meta)) then
+  if model ~= nil or not atelier.in_site(doc.meta) then
     matter = end_matter.blocks(doc.meta, 'html', { authors = list }, ctx)
   end
   if model == nil and #matter == 0 then
@@ -98,54 +89,19 @@ local function finish_html(doc)
   return doc
 end
 
---- Tell whether a deck cites the bibliography, and whether it has a `#refs`
---- div of its own.
---- @param doc pandoc.Pandoc
---- @return boolean cites
---- @return boolean refs
-local function references(doc)
-  local cites, refs = false, false
-  if doc.meta.bibliography == nil and doc.meta.references == nil then
-    return cites, refs
-  end
-  doc:walk({
-    Cite = function(cite)
-      for _, citation in ipairs(cite.citations) do
-        if not CROSSREF[citation.id:match('^(%a+)%-') or ''] then
-          cites = true
-        end
-      end
-    end,
-    Div = function(div)
-      if div.identifier == 'refs' then
-        refs = true
-      end
-    end,
-  })
-  return cites, refs
-end
-
 --- Finish a deck: a references slide when the deck cites the bibliography
 --- and has no `#refs` div, then one slide for each part of the end matter
 --- (funding, CRediT table, citation), then the closing slide, so the
 --- closing is the last slide. The footer of every slide shows the
---- copyright and the licence, so the closing slide leaves them out. A deck
---- with no closing and no end matter gets no slide from Atelier.
+--- copyright and the licence, so the closing slide leaves them out.
 --- @param doc pandoc.Pandoc
 --- @return pandoc.Pandoc|nil
 local function finish_deck(doc)
   local list = authors.collect(doc.meta, ctx)
   local model = atelier.closing(doc.meta, { authors = list, shown = { copyright = true, licence = true } })
   local matter = end_matter.blocks(doc.meta, 'revealjs', { authors = list }, ctx)
-  if model == nil and #matter == 0 then
-    return nil
-  end
-  local cites, refs = references(doc)
-  if cites and not refs then
-    doc.blocks:insert(pandoc.Header(2, pandoc.Inlines(ctx.label('section-title-references')),
-      pandoc.Attr('atelier-references', { 'unnumbered' })))
-    doc.blocks:insert(pandoc.Div({}, pandoc.Attr('refs')))
-  end
+  doc.blocks:extend(deck_base.references_slide(doc, ctx.label('section-title-references'), 'atelier-references',
+    PANDOC_WRITER_OPTIONS.slide_level or 2))
   doc.blocks = end_matter.place(doc.blocks, matter)
   if model ~= nil then
     doc.blocks:extend(closing.deck(model))

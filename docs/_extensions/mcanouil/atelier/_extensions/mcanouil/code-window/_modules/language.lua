@@ -9,7 +9,14 @@ local cell_output = require(
 local str = require(
   quarto.utils.resolve_path('_vendor/quarto-lua-modules/string.lua'):gsub('%.lua$', ''))
 
+local engine = require(
+  quarto.utils.resolve_path('_vendor/quarto-lua-modules/engine.lua'):gsub('%.lua$', ''))
+local log = require(
+  quarto.utils.resolve_path('_vendor/quarto-lua-modules/logging.lua'):gsub('%.lua$', ''))
+
 local M = {}
+
+local warned_no_language_detection = false
 
 local known_language_cache = {}
 
@@ -84,6 +91,18 @@ local function find_label(classes)
   return nil
 end
 
+--- Warn once that languages are not detected, when a block has a class that
+--- would otherwise name its window.
+--- @param classes pandoc.List
+local function warn_no_language_detection(classes)
+  if warned_no_language_detection or find_label(classes) == nil then
+    return
+  end
+  warned_no_language_detection = true
+  log.log_warning('code-window',
+    'language detection is not available under this Quarto; windows are titled after the first class.')
+end
+
 --- Put the language class first, or add "default" in front when there is none.
 --- The window is named after the first class, so it then names the class that
 --- Pandoc highlights with. The label goes on `code-window-auto-label`, not on
@@ -94,6 +113,14 @@ end
 function M.CodeBlock(block)
   if cell_output.is_marked(block) then
     return nil
+  end
+
+  if not engine.writes_source_code_classes() then
+    -- No language is known here, so a block keeps its classes and Quarto
+    -- highlights it as written. Only the window label is set.
+    warn_no_language_detection(block.classes)
+    set_label(block, find_label(block.classes) or 'default')
+    return block
   end
 
   local index = find_language(block.classes)

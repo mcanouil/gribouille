@@ -23,9 +23,7 @@
 			if (!targets.length) return;
 			toc.classList.add("atelier-toc-dots");
 			if (course.currentModule === -1) return;
-			var key = course.current !== -1 ? course.pages[course.current].href : location.pathname;
-			var stored = course.progress.read[key];
-			var read = (Array.isArray(stored) ? stored : []).filter(function (target) {
+			var read = course.readHeadings().filter(function (target) {
 				return targets.indexOf(target) !== -1;
 			});
 			var percent = course.moduleShare(read.length / targets.length);
@@ -58,7 +56,7 @@
 			return meta;
 		}
 
-		// The rows of `common/html/toc-card.html`, with its classes, which that
+		// The rows of `_vendor/quarto-kit/toc-card.html`, with its classes, which that
 		// script keeps and fills.
 		function addCard(toc, labels) {
 			toc.classList.add("kit-toc-card");

@@ -1,0 +1,544 @@
+<script id="kit-a11y-document" type="text/javascript">
+	/**
+	 * Accessibility fixes of the document part of a Quarto HTML page.
+	 * Labels come from the `#kit-labels` JSON element that the Lua glue writes.
+	 *
+	 * @license MIT
+	 * @copyright 2026 Mickaël Canouil
+	 * @author Mickaël Canouil
+	 */
+	document.addEventListener("DOMContentLoaded", () => {
+		const labelsElement = document.getElementById("kit-labels");
+		let labels = {};
+		if (labelsElement) {
+			try {
+				labels = JSON.parse(labelsElement.textContent);
+			} catch (problem) {
+				console.error("[kit-labels] the labels are not valid JSON:", problem);
+			}
+		}
+
+		// Enter and Space press a control with role="button", as they press a
+		// button. Space would also scroll the page.
+		const pressOnEnterAndSpace = (control) => {
+			control.addEventListener("keydown", (event) => {
+				if (event.target !== control) return;
+				if (event.key !== "Enter" && event.key !== " ") return;
+				if (event.ctrlKey || event.altKey || event.metaKey) return;
+				event.preventDefault();
+				if (!event.repeat) control.click();
+			});
+		};
+
+		// Footnote back-links: Quarto renders only an arrow glyph, which a screen
+		// reader reads as "return" or nothing. Name each one after its note.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15064
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: the accessible name is an attribute, which CSS cannot set.
+		document.querySelectorAll("section.footnotes .footnote-back:not([aria-label])").forEach((a) => {
+			const number = (a.closest("li[id^='fn']")?.id || "").replace("fn", "");
+			if (/^\d+$/.test(number) && labels["kit-footnote-back"]) {
+				a.setAttribute("aria-label", labels["kit-footnote-back"].replace("{n}", number));
+			}
+		});
+
+		// Callout type label: in a titled callout the hidden type label runs into
+		// the title, so the DOM text reads "NoteTitle". Add the missing space.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15177
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: generated content does not change the DOM text.
+		document.querySelectorAll(".callout .callout-title-container > .screen-reader-only").forEach((label) => {
+			if (!/\s$/.test(label.textContent)) label.append(" ");
+		});
+
+		// Collapsible callout: the header is a plain div with aria-expanded, no
+		// role and no tab stop, and its aria-label hides the title. Give the
+		// header a button role, a tab stop, and Enter and Space. A link in the
+		// title cannot sit inside a button, and Bootstrap cancels a click on a
+		// link inside its trigger, so then the chevron becomes the button: the
+		// toggle attributes move to it, and the title link only follows its href.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/4934
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: roles, tab stops and key handling are DOM behaviour, which CSS cannot add.
+		const calloutToggleAttributes = ["data-bs-toggle", "data-bs-target", "aria-controls", "aria-expanded"];
+		document.querySelectorAll(".callout > .callout-header[data-bs-toggle='collapse']").forEach((header) => {
+			header.removeAttribute("aria-label");
+
+			const title = header.querySelector(".callout-title-container");
+			header.querySelectorAll(".callout-icon, .callout-toggle").forEach((icon) => {
+				icon.setAttribute("aria-hidden", "true");
+			});
+
+			let control = header;
+			const chevron = header.querySelector(":scope > .callout-btn-toggle");
+			if (chevron && title?.querySelector("a[href], button, input, select, textarea")) {
+				control = chevron;
+				calloutToggleAttributes.forEach((name) => {
+					control.setAttribute(name, header.getAttribute(name));
+					header.removeAttribute(name);
+				});
+				control.setAttribute("aria-label", title.textContent.trim());
+			}
+			control.setAttribute("role", "button");
+			control.setAttribute("tabindex", "0");
+
+			pressOnEnterAndSpace(control);
+		});
+
+		// An extension can write a `.kit-title-tools` row in the title block, at
+		// the start of the title. When the row is there, the floating colour
+		// scheme toggle moves into it. There the announcement bar does not cover
+		// it and it stays clear of the motif. The empty container is removed.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15294 (announcement bar)
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/1918 (toggle position)
+		// Remove when: the minimum Quarto version includes both fixes.
+		// Not SCSS: CSS cannot move an element to another parent.
+		const toggleButton = document.querySelector(".top-right.quarto-color-scheme-toggle");
+		const floatingToggle = toggleButton?.closest(".quarto-color-scheme-toggle-container");
+		const titleRow = document.querySelector("#title-block-header .kit-title-tools");
+		if (floatingToggle && titleRow) {
+			titleRow.append(toggleButton);
+			floatingToggle.remove();
+		}
+
+		// Navbar menus: Quarto gives each dropdown toggle role="button", but the
+		// toggle is still a link, and Space does not press a link. Add the Space
+		// key of a button.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15564
+		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/15188
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: a key handler is a DOM change, which CSS cannot make.
+		document.querySelectorAll("a.dropdown-toggle").forEach(pressOnEnterAndSpace);
+
+		// Search overlay: Quarto opens it as a plain <div> over the page. Screen
+		// readers and Tab still reach the page behind it, the result count is not
+		// announced, the magnifier is a Tab stop that only closes the overlay, and
+		// Esc or Cancel drops focus on <body>. Make the overlay a modal dialog:
+		// set the page behind it inert, add a status region that repeats the
+		// result header, and give focus back to the search button on close.
+		// The autocomplete library renders the overlay again on each key, so
+		// every step checks the current value before it writes.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15189
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: roles, inert, focus and a live region are DOM changes, which CSS cannot make.
+		// A result taken closes the overlay too. Then the browser moves focus to
+		// the result, so the focus stays where it is. The "more matches" item
+		// only expands in place, and a modifier key opens the result in a new
+		// tab or window. Both keep the overlay open, so they take no result.
+		const modified = (event) => event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+		let overlayTrigger = null;
+		let overlayObserver = null;
+		let resultTaken = false;
+		document.addEventListener(
+			"click",
+			(event) => {
+				const trigger = event.target.closest(".aa-DetachedSearchButton");
+				if (trigger) overlayTrigger = trigger;
+				const item = event.target.closest(".aa-DetachedOverlay .aa-Item");
+				if (item && !modified(event) && !item.querySelector(".search-result-more")) resultTaken = true;
+			},
+			true,
+		);
+		document.addEventListener(
+			"keydown",
+			(event) => {
+				if (event.key !== "Enter" || modified(event)) return;
+				const source =
+					event.target instanceof Element
+						? event.target.closest(".aa-DetachedOverlay .aa-Input, .aa-DetachedOverlay .aa-Item")
+						: null;
+				const selected = source?.closest(".aa-DetachedOverlay").querySelector('.aa-Item[aria-selected="true"]');
+				if (selected && !selected.querySelector(".search-result-more")) resultTaken = true;
+			},
+			true,
+		);
+		// The selection highlight follows the arrow keys only, so a result that
+		// Tab reaches looks inactive beside the highlighted one. Move the
+		// selection to the focused result with the event the library already
+		// selects on, and again when the library resets the selection.
+		const selectFocusedResult = () => {
+			const focused = document.activeElement;
+			const item = focused && focused.closest(".aa-DetachedOverlay .aa-Item");
+			if (item && item.getAttribute("aria-selected") !== "true") {
+				item.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
+			}
+		};
+		document.addEventListener("focusin", selectFocusedResult);
+		// The dialog takes the search label of Quarto, in the document language.
+		let searchName = "";
+		const searchOptions = document.getElementById("quarto-search-options");
+		if (searchOptions) {
+			try {
+				searchName = JSON.parse(searchOptions.textContent).language?.["search-label"] || "";
+			} catch (problem) {
+				console.error("[kit-a11y-document] the search options are not valid JSON:", problem);
+			}
+		}
+		const setAttributeOnce = (element, name, value) => {
+			if (element.getAttribute(name) !== value) element.setAttribute(name, value);
+		};
+		const syncOverlay = (overlay) => {
+			const container = overlay.querySelector(".aa-DetachedContainer");
+			if (!container) return;
+			setAttributeOnce(container, "role", "dialog");
+			setAttributeOnce(container, "aria-modal", "true");
+			if (searchName) setAttributeOnce(container, "aria-label", searchName);
+			overlay.querySelectorAll(".aa-SubmitButton").forEach((button) => {
+				setAttributeOnce(button, "tabindex", "-1");
+			});
+			let status = container.querySelector(":scope > .kit-search-status");
+			if (!status) {
+				status = document.createElement("div");
+				status.className = "kit-search-status visually-hidden";
+				status.setAttribute("role", "status");
+				container.appendChild(status);
+			}
+			const header = overlay.querySelector(".aa-Panel .search-result-header, .aa-Panel .quarto-search-no-results");
+			const message = header ? header.textContent.trim() : "";
+			if (status.textContent !== message) status.textContent = message;
+			selectFocusedResult();
+		};
+		const openOverlay = (overlay) => {
+			resultTaken = false;
+			Array.from(document.body.children).forEach((child) => {
+				if (child === overlay || child.inert || child.tagName === "SCRIPT") return;
+				child.inert = true;
+				child.dataset.kitInert = "";
+			});
+			syncOverlay(overlay);
+			overlayObserver = new MutationObserver(() => syncOverlay(overlay));
+			overlayObserver.observe(overlay, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+				attributeFilter: ["aria-selected", "aria-label"],
+			});
+		};
+		const closeOverlay = () => {
+			if (overlayObserver) overlayObserver.disconnect();
+			overlayObserver = null;
+			document.querySelectorAll("[data-kit-inert]").forEach((child) => {
+				child.inert = false;
+				delete child.dataset.kitInert;
+			});
+			const focusLost = !document.activeElement || document.activeElement === document.body;
+			// The keyboard shortcut opens the overlay without a click, so fall
+			// back to the search button that is on screen.
+			const trigger =
+				overlayTrigger && overlayTrigger.isConnected
+					? overlayTrigger
+					: Array.from(document.querySelectorAll(".aa-DetachedSearchButton")).find(
+							(button) => button.offsetParent !== null,
+						);
+			if (focusLost && trigger && !resultTaken) trigger.focus();
+		};
+		new MutationObserver((records) => {
+			records.forEach((record) => {
+				record.addedNodes.forEach((node) => {
+					if (node.classList && node.classList.contains("aa-DetachedOverlay")) openOverlay(node);
+				});
+				record.removedNodes.forEach((node) => {
+					if (node.classList && node.classList.contains("aa-DetachedOverlay")) closeOverlay();
+				});
+			});
+		}).observe(document.body, { childList: true });
+
+		// Listing categories: Quarto emits <div> elements with a click handler, so
+		// Tab never reaches them and a screen reader does not call them controls.
+		// Give them a button role, a place in the Tab order and Enter or Space.
+		// Quarto re-renders listing items after a filter or a page change, so the
+		// attributes are set only on elements that do not have them yet.
+		// The categories in the list are toggles: Quarto marks the active one by
+		// its class only, so `aria-pressed` follows the class. The chips on each
+		// item set the filter and do not toggle it, so they take no pressed state.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15067
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: a role, a tab stop, and a pressed state are attributes, which CSS cannot set.
+		const categorySelector = ".quarto-listing-category .category, .listing-category";
+		const makeCategoriesButtons = (root) => {
+			root.querySelectorAll(categorySelector).forEach((el) => {
+				if (!el.hasAttribute("role")) {
+					el.setAttribute("role", "button");
+					el.setAttribute("tabindex", "0");
+					pressOnEnterAndSpace(el);
+				}
+				if (el.closest(".quarto-listing-category")) {
+					const pressed = el.classList.contains("active") ? "true" : "false";
+					if (el.getAttribute("aria-pressed") !== pressed) el.setAttribute("aria-pressed", pressed);
+				}
+			});
+		};
+		makeCategoriesButtons(document);
+		document.querySelectorAll(".quarto-listing, .quarto-listing-category").forEach((root) => {
+			new MutationObserver(() => makeCategoriesButtons(root)).observe(root, {
+				childList: true,
+				subtree: true,
+				attributes: true,
+				attributeFilter: ["class"],
+			});
+		});
+
+		// Title block: in a website, Quarto's #quarto-header is the banner
+		// landmark, and the title block is a second <header> outside sectioning
+		// content, so a second banner. The title block is no landmark, and its
+		// text is a region named by the title, as the partial writes it in a book.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14375
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: ARIA roles are attributes, which CSS cannot set.
+		const titleHeader = document.querySelector("body > header#title-block-header:not([role])");
+		if (titleHeader && document.getElementById("quarto-header")) {
+			const titleHeading = titleHeader.querySelector("h1");
+			const titleText = titleHeader.querySelector(":scope > .kit-title-text") ?? titleHeader;
+			titleHeader.setAttribute("role", "none");
+			if (titleHeading) {
+				if (!titleHeading.id) titleHeading.id = "kit-title";
+				titleText.setAttribute("role", "region");
+				titleText.setAttribute("aria-labelledby", titleHeading.id);
+			}
+		}
+
+		// Listing category title: Quarto writes it as an <h5>, so on a page with
+		// only its <h1> the outline skips levels. It reads as a level 2 heading,
+		// and keeps its tag, its look and the click handler that Quarto puts on it.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14384
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: a heading level is an attribute, which CSS cannot set.
+		document.querySelectorAll("h5.quarto-listing-category-title:not([aria-level])").forEach((title) => {
+			title.setAttribute("role", "heading");
+			title.setAttribute("aria-level", "2");
+		});
+
+		// Listing item titles: Quarto writes them as <h3> (default listing) or
+		// <h5> (grid listing), whatever the heading before the listing is, so on
+		// a page with only its <h1> the outline skips levels. A title that skips
+		// levels reads as the level after the last heading before the listing,
+		// and keeps its tag and its look. The category title can be hidden on a
+		// narrow screen, so it does not count. list.js detaches the items of the
+		// other pages of a paged listing and attaches them on a page change, so
+		// the titles are set again each time the listing changes.
+		// Upstream: none filed (WCAG 1.3.1)
+		// Remove when: Quarto gives the item titles the level after the heading before the listing.
+		// Not SCSS: a heading level is an attribute, which CSS cannot set.
+		const outlineHeadings = Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6")).filter(
+			(heading) =>
+				!heading.closest(".quarto-listing, .quarto-listing-category-title, #quarto-margin-sidebar, #quarto-sidebar, nav"),
+		);
+		const itemTitleLevel = (listing) => {
+			const before = outlineHeadings.filter(
+				(heading) => heading.compareDocumentPosition(listing) & Node.DOCUMENT_POSITION_FOLLOWING,
+			);
+			const last = before[before.length - 1];
+			return Math.min((last ? Number(last.tagName.slice(1)) : 1) + 1, 6);
+		};
+		document.querySelectorAll(".quarto-listing").forEach((listing) => {
+			const level = itemTitleLevel(listing);
+			const setItemTitleLevels = () => {
+				listing.querySelectorAll(":is(h1, h2, h3, h4, h5, h6).listing-title").forEach((title) => {
+					if (Number(title.tagName.slice(1)) <= level || title.getAttribute("aria-level") === String(level)) return;
+					title.setAttribute("role", "heading");
+					title.setAttribute("aria-level", String(level));
+				});
+			};
+			setItemTitleLevels();
+			new MutationObserver(setItemTitleLevels).observe(listing, { childList: true, subtree: true });
+		});
+
+		// Listing category list: it sits in the margin column, a plain <div>
+		// outside every landmark. Wrap the title and the list in a complementary
+		// landmark named by the text of the title. The name is not a reference
+		// to an id, as Quarto clones the margin column, with its ids, into the
+		// toggle that replaces it when content overlaps it.
+		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/14377
+		// Remove when: Quarto puts the listing category list inside a landmark.
+		// Not SCSS: a wrapper element and a role are DOM changes, which CSS cannot make.
+		const listingLandmarks =
+			'main, [role="main"], aside, [role="complementary"], nav, [role="navigation"], section[aria-label], section[aria-labelledby]';
+		document.querySelectorAll(".quarto-listing-category-title").forEach((title) => {
+			const list = title.nextElementSibling;
+			if (!list?.classList.contains("quarto-listing-category") || title.parentElement.closest(listingLandmarks)) return;
+			const landmark = document.createElement("div");
+			landmark.setAttribute("role", "complementary");
+			landmark.setAttribute("aria-label", title.textContent.trim());
+			title.before(landmark);
+			landmark.append(title, list);
+		});
+
+		// The bar that replaces the sidebar on narrow screens is a nav element,
+		// but its links, if any, are in the breadcrumbs nav inside it. Remove its
+		// landmark role and its label.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14868
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: ARIA roles are attributes, which CSS cannot set.
+		document.querySelectorAll("nav.quarto-secondary-nav").forEach((bar) => {
+			bar.setAttribute("role", "none");
+			bar.removeAttribute("aria-label");
+		});
+
+		// The click area of the narrow-screen bar and the backdrop of the open
+		// sidebar are also collapse triggers for the sidebar, and Bootstrap writes
+		// aria-expanded on every trigger when it opens or closes. Neither element
+		// has a role, which does not allow the attribute. The sidebar button next
+		// to the click area keeps it. Remove it from the other two each time,
+		// while they have no role.
+		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15229
+		// Remove when: the minimum Quarto version includes the fix.
+		// Not SCSS: removing an attribute is a DOM change, which CSS cannot make.
+		const expandedObserver = new MutationObserver((records) => {
+			records.forEach((record) => record.target.removeAttribute("aria-expanded"));
+		});
+		document
+			.querySelectorAll(
+				'nav.quarto-secondary-nav a[data-bs-toggle="collapse"]:not([href]):not([role]), #quarto-sidebar-glass:not([role])',
+			)
+			.forEach((element) => {
+				element.removeAttribute("aria-expanded");
+				expandedObserver.observe(element, { attributes: true, attributeFilter: ["aria-expanded"] });
+			});
+
+		// Wide tables: Quarto puts a table straight in the page, so a table wider
+		// than the window makes the whole page scroll sideways. Wrap each table
+		// in a box that scrolls on its own. While the box scrolls, it is a named
+		// group in the Tab order, so the keyboard can scroll it (WCAG 2.1.1), as
+		// Quarto does for code. A group adds no landmark for each wide table. A
+		// table with links or other focusable content needs no tab stop, as that
+		// content scrolls the box. The box keeps its tab stop while it has focus,
+		// so focus does not move from under the user.
+		// Upstream: none filed (Quarto gives code and cell output a scroll box,
+		// but not a Markdown table).
+		// Remove when: Quarto gives every table a scroll box.
+		// Not SCSS: a wrapper element, a tab stop and a name are DOM changes, which CSS cannot make.
+		// The name of a box with no caption has no number: Quarto numbers only the
+		// cross-referenced tables, so a number here could repeat one of theirs.
+		const tableLabel = labels["kit-table-scroll"] || "Scrollable table";
+		// The elements that Quarto's scrollable-regions.js (quarto-cli 1.12) counts as focusable.
+		const focusable = ':is(a[href], button, input, select, textarea, [tabindex]):not([tabindex="-1"]):not(:disabled)';
+		// Sub-pixel layout can leave scrollWidth one pixel over clientWidth.
+		const syncTableBox = (box) => {
+			const scrolls = box.scrollWidth - box.clientWidth > 1 && box.clientHeight > 1;
+			const needsTabStop = scrolls && !box.querySelector(`table ${focusable}`);
+			if (needsTabStop === box.hasAttribute("tabindex")) return;
+			if (needsTabStop) {
+				const table = tableOfBox.get(box);
+				const caption =
+					table.querySelector(":scope > caption") ??
+					table.closest("figure.quarto-float-tbl")?.querySelector(":scope > figcaption");
+				box.setAttribute("tabindex", "0");
+				box.setAttribute("role", "group");
+				if (caption) {
+					if (!caption.id) caption.id = `kit-table-caption-${box.dataset.kitTableIndex}`;
+					box.setAttribute("aria-labelledby", caption.id);
+				} else {
+					box.setAttribute("aria-label", tableLabel);
+				}
+			} else if (box !== document.activeElement) {
+				box.removeAttribute("tabindex");
+				box.removeAttribute("role");
+				box.removeAttribute("aria-labelledby");
+				box.removeAttribute("aria-label");
+			}
+		};
+		// A Bootstrap `table-responsive-*` box scrolls only below its
+		// breakpoint, so it does not count, even when the page loads narrow.
+		const inScrollBox = (table) => {
+			for (let node = table.parentElement; node && !node.matches("main"); node = node.parentElement) {
+				if ([...node.classList].some((name) => name.startsWith("table-responsive-"))) continue;
+				if (/auto|scroll/.test(getComputedStyle(node).overflowX)) return true;
+			}
+			return false;
+		};
+		// The observer reports each box once when it starts, which syncs it. A
+		// late web font widens the table but not the box, so watch both.
+		const boxOfTable = new Map();
+		const tableOfBox = new Map();
+		const tableBoxes = new ResizeObserver((entries) => {
+			new Set(entries.map((entry) => boxOfTable.get(entry.target) ?? entry.target)).forEach(syncTableBox);
+		});
+		let tableCount = 0;
+		document.querySelectorAll("main table").forEach((table) => {
+			// A Bootstrap `table-responsive` box around the table scrolls at every
+			// width, so it is the box of the table, and of the first table only
+			// when it holds more than one.
+			let box = table.closest("main .table-responsive");
+			if (box) {
+				boxOfTable.set(table, box);
+				tableBoxes.observe(table);
+				if (tableOfBox.has(box)) return;
+			} else {
+				if (inScrollBox(table)) return;
+				box = document.createElement("div");
+				box.className = "kit-table-scroll";
+				table.before(box);
+				box.append(table);
+				boxOfTable.set(table, box);
+				tableBoxes.observe(table);
+			}
+			tableOfBox.set(box, table);
+			box.dataset.kitTableIndex = ++tableCount;
+			box.addEventListener("focusout", () => syncTableBox(box));
+			tableBoxes.observe(box);
+		});
+
+		// Wide equations: `content.scss` lets the span around a display equation
+		// scroll on its own. While it scrolls, it is a named group in the Tab
+		// order, as the box of a table is. MathJax draws the equation later, so
+		// its size is watched too.
+		// Upstream: none filed (WCAG 1.4.10, 2.1.1)
+		// Remove when: Quarto gives a display equation a scroll box.
+		// Not SCSS: a tab stop and a name are DOM changes, which CSS cannot make.
+		const equationLabel = labels["kit-math-scroll"] || "Scrollable equation";
+		const syncEquationBox = (box) => {
+			const scrolls = box.scrollWidth - box.clientWidth > 1;
+			if (scrolls === box.hasAttribute("tabindex")) return;
+			if (scrolls) {
+				box.setAttribute("tabindex", "0");
+				box.setAttribute("role", "group");
+				box.setAttribute("aria-label", equationLabel);
+			} else if (box !== document.activeElement) {
+				["tabindex", "role", "aria-label"].forEach((name) => box.removeAttribute(name));
+			}
+		};
+		const equationSizes = new ResizeObserver((entries) => {
+			new Set(entries.map((entry) => entry.target.closest("span.math.display"))).forEach((box) => {
+				if (box) syncEquationBox(box);
+			});
+		});
+		document.querySelectorAll("main span.math.display").forEach((box) => {
+			const watch = () => [box, ...box.children].forEach((element) => equationSizes.observe(element));
+			watch();
+			new MutationObserver(watch).observe(box, { childList: true });
+			box.addEventListener("focusout", () => syncEquationBox(box));
+		});
+
+		// Print shows every tab panel, under the name of its tab, which
+		// `print.scss` reads from this attribute.
+		// Not SCSS: CSS cannot read the text of the tab.
+		document.querySelectorAll(".tab-pane[aria-labelledby]").forEach((pane) => {
+			const tab = document.getElementById(pane.getAttribute("aria-labelledby"));
+			if (tab) pane.dataset.kitTab = tab.textContent.trim();
+		});
+
+		// Listing filter: a category or a filter text changes the items with no
+		// message, so a screen reader says nothing. A status region gives the
+		// number of items that are left. list.js fires no DOM event, so the
+		// region follows the items and the "no match" message of Quarto.
+		// Upstream: none filed (WCAG 4.1.3)
+		// Remove when: Quarto announces the result of a listing filter.
+		// Not SCSS: a live region is a DOM change, which CSS cannot make.
+		const listingLabel = labels["kit-listing-count"] || "Matching items: {n}";
+		document.querySelectorAll(".quarto-listing").forEach((listing) => {
+			const list = window["quarto-listings"]?.[listing.id];
+			if (!list) return;
+			const status = document.createElement("div");
+			status.className = "kit-listing-status visually-hidden";
+			status.setAttribute("role", "status");
+			listing.after(status);
+			const total = list.matchingItems.length;
+			let shown = total;
+			list.on("updated", () => {
+				if (list.matchingItems.length === shown) return;
+				shown = list.matchingItems.length;
+				status.textContent = listingLabel.replace("{n}", shown);
+			});
+		});
+	});
+</script>

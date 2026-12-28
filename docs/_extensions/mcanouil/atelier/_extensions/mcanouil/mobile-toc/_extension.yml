@@ -1,9 +1,9 @@
 title: Mobile TOC
 author: Mickaël Canouil
-version: 0.3.0
+version: 0.3.1
 quarto-required: ">=1.11"
 contributes:
   filters:
     - mobile-toc.lua
-source: mcanouil/quarto-mobile-toc@0.3.0
+source: mcanouil/quarto-mobile-toc@0.3.1
 source-type: github

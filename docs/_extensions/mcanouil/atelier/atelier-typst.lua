@@ -7,18 +7,17 @@
 --- @description Quarto compiles no Sass for Typst, so this filter reads the
 --- colours from `palette.lua` and writes them, with the fonts of the preset,
 --- the five report switches, the depth of the chapter contents,
---- the authors of `common/lua/authors.lua`, the corner motif of
---- `common/lua/motifs.lua` and the logo of `logo.lua`, into the
+--- the authors of `_vendor/quarto-kit/authors.lua`, the corner motif of
+--- `_vendor/quarto-kit/motifs.lua` and the logo of `logo.lua`, into the
 --- `atelier-typst-data` metadata. The `typst/data.typ` partial writes that
 --- value in front of the template, so every partial can read it. The common
 --- labels go into `kit-labels`, which the template defines before the common
 --- partials; the abstract and keywords labels take the Quarto labels of the
 --- document language when the `language` metadata does not set them. The DOI and the keywords go into `atelier-doi` and
 --- `atelier-keywords` as Typst strings.
---- The filter also marks each callout with its type and appearance, marks
---- the chapters, the parts and the nested level-1 headings with
---- `common/lua/chapters.lua`, and writes inline code with no language with
---- the Atelier code colours.
+--- The filter also writes the `<footer>` that ends a block quote as the
+--- attribution of the quote, and marks the chapters, the parts and the nested level-1 headings with
+--- `_vendor/quarto-kit/chapters.lua`. `atelier-typst-code.lua` writes the inline code.
 
 local atelier = require(quarto.utils.resolve_path('kit.lua'):gsub('%.lua$', ''))
 local ctx = atelier.ctx
@@ -31,11 +30,9 @@ local fonts = loader.common('fonts')
 local motifs = require(quarto.utils.resolve_path('motifs.lua'):gsub('%.lua$', ''))
 local common_motifs = loader.common('motifs')
 local chapters = loader.common('chapters')
-local typst_pdfua = loader.common('typst-pdfua')
 local logo = loader.common('logo')
 local authors = loader.common('authors')
 local escape = loader.common('escape')
-local terminal = loader.common('terminal')
 local icons = require(quarto.utils.resolve_path('icons.lua'):gsub('%.lua$', ''))
 local furniture = require(quarto.utils.resolve_path('furniture.lua'):gsub('%.lua$', ''))
 local slots = loader.common('slots')
@@ -215,7 +212,7 @@ local function logo_code(meta, dark)
   if resolved == nil then
     return 'none'
   end
-  return logo.typst(resolved, dark and 'dark' or 'light')
+  return logo.typst(resolved, dark and 'dark' or 'light', ctx) or 'none'
 end
 
 --- The block geometry of a preset, as a Typst dictionary of lengths: the CSS
@@ -286,35 +283,6 @@ local function publish_strings(meta)
   meta['atelier-keywords'] = pandoc.RawInline('typst', typst_array(items))
 end
 
---- Kit labels that take the Quarto label: `labels` of the metadata, which
---- follows `abstract-title` and `keywords-title`, then the Quarto language.
-local QUARTO_LABELS = {
-  ['kit-abstract'] = { field = 'abstract', language = 'section-title-abstract' },
-  ['kit-keywords'] = { field = 'keywords', language = 'title-block-keywords' },
-}
-
---- Answer the common labels for Typst. A `language` value wins; otherwise the
---- abstract and keywords labels are the Quarto labels, so a language that
---- Quarto translates and the common labels lack keeps its own text.
---- @param meta pandoc.Meta
---- @return table<string, string>
-local function typst_labels(meta)
-  local all = atelier.labels()
-  local language = quarto.doc.language or {}
-  local quarto_labels = meta.labels or {}
-  for key, source in pairs(QUARTO_LABELS) do
-    if type(language[key]) ~= 'string' then
-      local value = quarto_labels[source.field]
-      if value ~= nil then
-        all[key] = pandoc.utils.stringify(value)
-      elseif type(language[source.language]) == 'string' then
-        all[key] = language[source.language]
-      end
-    end
-  end
-  return all
-end
-
 --- Answer the default slots of a Typst page: the title and the chapter in
 --- the header; the first affiliation of the first author, the rights and the
 --- logo in the footer. The affiliation is no slot field, so it is text.
@@ -344,12 +312,12 @@ local function publish_furniture(meta, people, has_logo)
   for _, part in ipairs(slots.PARTS) do
     resolved[part] = {}
     for _, slot in ipairs(slots.SLOTS) do
-      resolved[part][slot] = furniture.content(chosen[part][slot], resolve)
+      resolved[part][slot] = slots.content(chosen[part][slot], resolve)
     end
   end
   local page_line = not (slots.names_field(chosen.header, 'page') or slots.names_field(chosen.footer, 'page'))
   if page_line and #resolved.footer.centre == 0 then
-    resolved.footer.centre = furniture.content({ kind = 'field', value = 'page' }, resolve)
+    resolved.footer.centre = slots.content({ kind = 'field', value = 'page' }, resolve)
     page_line = false
   end
   for _, part in ipairs(slots.PARTS) do
@@ -364,10 +332,36 @@ local function publish_furniture(meta, people, has_logo)
   meta['atelier-page-line'] = page_line
 end
 
+--- Give the icons of the document the foreground colour, unless the document
+--- sets `extensions.iconify.color`. An icon with no colour is drawn in black,
+--- which is unreadable on a dark page.
+--- @param meta table
+--- @param colour string The colour as a hex string.
+local function publish_icon_colour(meta, colour)
+  local extensions = meta.extensions
+  if extensions == nil or pandoc.utils.type(extensions) ~= 'table' then
+    extensions = {}
+  end
+  local iconify = extensions.iconify
+  if iconify == nil or pandoc.utils.type(iconify) ~= 'table' then
+    iconify = {}
+  end
+  if iconify.color == nil and iconify.colour == nil then
+    iconify.color = colour
+  end
+  extensions.iconify = iconify
+  meta.extensions = extensions
+end
+
 --- Write the document data into `atelier-typst-data`.
 --- @param meta table
 --- @return table
 local function publish(meta)
+  -- Quarto numbers headings `1.1.a` when `number-sections` is set, and HTML
+  -- numbers every level with figures. A numbering of the document wins.
+  if meta['section-numbering'] and pandoc.utils.stringify(meta['section-numbering']) == '1.1.a' then
+    meta['section-numbering'] = pandoc.MetaString('1.1.1')
+  end
   local options = core.read_options(meta)
   local scheme = palette.document_scheme(meta)
   local painted = palette.painted_scheme(scheme)
@@ -403,10 +397,54 @@ local function publish(meta)
     '#let atelier-block-icons = ' .. block_icons_code(),
   }
   meta['atelier-typst-data'] = pandoc.MetaBlocks({ pandoc.RawBlock('typst', table.concat(lines, '\n')) })
-  meta['kit-labels'] = pandoc.RawInline('typst', escape.typst_literal(typst_labels(meta)))
+  meta['kit-labels'] = pandoc.RawInline('typst', escape.typst_literal(atelier.loader.common('labels').typst(atelier.labels, meta)))
   publish_strings(meta)
+  publish_icon_colour(meta, palette.hex(tokens.fg, tokens.bg))
   publish_furniture(meta, people, logo_typst ~= 'none')
   return meta
+end
+
+--- Answer inlines with each `<cite>` span as emphasis and no other change.
+--- @param inlines pandoc.Inlines
+--- @return pandoc.Inlines
+local function cite_as_emphasis(inlines)
+  local result = pandoc.Inlines({})
+  local cited = nil
+  for _, inline in ipairs(inlines) do
+    local tag = inline.t == 'RawInline' and inline.format == 'html' and inline.text or nil
+    if tag == '<cite>' then
+      cited = pandoc.Inlines({})
+    elseif tag == '</cite>' and cited ~= nil then
+      result:insert(pandoc.Emph(cited))
+      cited = nil
+    elseif cited ~= nil then
+      cited:insert(inline)
+    else
+      result:insert(inline)
+    end
+  end
+  if cited ~= nil then
+    result:extend(cited)
+  end
+  return result
+end
+
+--- Write a block quote that ends with a `<footer>` as a Typst quote with the
+--- content of the footer as its attribution.
+--- @param quote pandoc.BlockQuote
+--- @return pandoc.Blocks|nil
+local function quote_attribution(quote)
+  local attribution, body = atelier.loader.common('quote').attribution(quote, ctx)
+  if attribution == nil then
+    return nil
+  end
+  local head = pandoc.Inlines({ pandoc.RawInline('typst', '#quote(block: true, attribution: [') })
+  head:extend(cite_as_emphasis(attribution))
+  head:insert(pandoc.RawInline('typst', '])['))
+  local result = pandoc.Blocks({ pandoc.Plain(head) })
+  result:extend(body)
+  result:insert(pandoc.RawBlock('typst', ']'))
+  return result
 end
 
 --- Mark the parts, the nested level-1 headings and the chapters. Atelier
@@ -420,22 +458,10 @@ local function mark_chapters(doc)
   return doc
 end
 
---- Write inline code with the Atelier code colours. Code with a language
---- that Pandoc highlights keeps that highlighting, in the same box.
---- @param code pandoc.Code
---- @return pandoc.RawInline|pandoc.Inlines
-local function inline_code(code)
-  if terminal.highlighted(code) then
-    return pandoc.Inlines({ pandoc.RawInline('typst', '#atelier-inline-box['), code, pandoc.RawInline('typst', ']') })
-  end
-  return pandoc.RawInline('typst', '#atelier-inline-code(' .. typst_string(code.text) .. ')')
-end
-
 return {
   { Meta = ctx.guard(publish) },
   {
-    Callout = typst_pdfua.mark_callout,
-    Code = inline_code,
+    BlockQuote = ctx.guard(quote_attribution),
   },
   { Pandoc = mark_chapters },
 }

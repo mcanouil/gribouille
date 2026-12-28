@@ -434,6 +434,7 @@ local function render_typst(icon, set, default_label, decorative, kwargs, meta)
     set = set,
     icon = icon,
     query = typst.build_query(params),
+    follow_text = str.is_empty(colour),
     size_value = size_value,
     inline = str.is_empty(inline) or inline ~= 'false',
     alt = alt,

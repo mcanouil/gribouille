@@ -18,8 +18,12 @@
 
 /*-- scss:rules --*/
 
-.atelier-table-scroll {
-  overflow-x: auto;
+.theorem .theorem-title strong {
+  color: var(--atelier-accent-text);
+}
+
+.proof .proof-title em {
+  color: var(--atelier-muted);
 }
 
 $_atelier-callout-hues: (
@@ -168,7 +172,7 @@ html .callout > .callout-header a {
   }
 }
 
-// Authors of the title block, from `authors.html` of `common/lua/authors.lua`:
+// Authors of the title block, from `authors.html` of `_vendor/quarto-kit/authors.lua`:
 // a grid of cards, each with the photo, the name, the ORCID badge, the email,
 // the affiliations and the note.
 #title-block-header.kit-title-block .kit-byline {
@@ -223,13 +227,15 @@ html .callout > .callout-header a {
     list-style: none;
   }
 
+  $_atelier-orcid-cap-centre-nudge: -0.04em;
+
   .kit-orcid {
     display: inline-grid;
     place-items: center;
     width: 24px;
     height: 24px;
     border-radius: var(--bs-border-radius-sm);
-    translate: 0 -0.04em;
+    translate: 0 $_atelier-orcid-cap-centre-nudge;
 
     &:hover {
       background: var(--atelier-surface-strong);
@@ -248,17 +254,6 @@ html .callout > .callout-header a {
       fill: var(--atelier-bg);
     }
   }
-}
-
-// The group label of the authors: `Authors`, or `Instructors` on a workshop
-// page, as `atelier-html-parts.lua` writes it.
-#title-block-header.kit-title-block .kit-byline > .kit-meta-group > .quarto-title-meta-heading {
-  margin: 0 0 0.35rem;
-  color: var(--atelier-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
 }
 
 // On a banner, the muted text of the byline takes the text colour of the
@@ -335,7 +330,7 @@ body.nav-sidebar #title-block-header.kit-title-banner {
 }
 
 // The title bar of a code window in the Atelier look: the size of
-// `common/scss/code.scss`, in the monospace face and the muted ink.
+// `_vendor/quarto-kit/code.scss`, in the monospace face and the muted ink.
 html .code-with-filename .code-with-filename-file {
   min-height: 2.25rem;
   font-family: var(--bs-font-monospace);
@@ -357,14 +352,14 @@ html .code-with-filename .code-with-filename-file .code-with-filename-lines {
   border-color: var(--atelier-code-border);
 }
 
-// The copy button of `common/scss/code.scss` in the Atelier look: a control
+// The copy button of `_vendor/quarto-kit/code.scss` in the Atelier look: a control
 // border and the accent ink of the page.
 html .code-copy-button {
   --kit-line: var(--atelier-control-border);
   --kit-accent-text: var(--atelier-accent-ink);
 }
 
-// The line band of `common/scss/code.scss` in the Atelier look: the accent
+// The line band of `_vendor/quarto-kit/code.scss` in the Atelier look: the accent
 // tint that `html/highlighting.scss` holds the syntax colours against, and the
 // code accent mark.
 html pre.sourceCode code > span.kit-line-highlight,
@@ -838,14 +833,6 @@ table.quarto-listing-table th a.sort.desc::after {
   mask-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 2.5a.5.5 0 0 0-1 0v8.793l-1.146-1.147a.5.5 0 0 0-.708.708l2 1.999.007.007a.497.497 0 0 0 .7-.006l2-2a.5.5 0 0 0-.707-.708L3.5 11.293V2.5zm3.5 1a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5zM7.5 6a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1h-5zm0 3a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1h-3zm0 3a.5.5 0 0 0 0 1h1a.5.5 0 0 0 0-1h-1z"/></svg>');
 }
 
-// Quarto removes the underline from every link in a table listing, including
-// links in running text, so colour alone marks them. Underline them again.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15173
-// Remove when: the minimum Quarto version includes the fix.
-html table.quarto-listing-table a {
-  text-decoration: underline;
-}
-
 #quarto-appendix.default {
   padding-top: 1rem;
   font-size: 0.88rem;
@@ -918,4 +905,43 @@ html table.quarto-listing-table a {
 #quarto-appendix.default section *[role="doc-endnotes"],
 #quarto-appendix.default section > *:not(a) {
   opacity: 1;
+}
+
+// A collapsed callout has a frame as wide as its title, closed just below it,
+// and grows to the full width when it opens.
+html {
+  interpolate-size: allow-keywords;
+}
+
+html div.callout.callout:has(> .callout-header[data-bs-toggle="collapse"]) {
+  width: 100%;
+  max-width: 100%;
+}
+
+html div.callout.callout:has(> .callout-header[aria-expanded="false"]) {
+  width: fit-content;
+  padding-bottom: 0;
+
+  > .callout-body-container {
+    // The hidden body does not count in the width of the frame.
+    contain: inline-size;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+// The same space above and below a title, on one line or more, so the frame
+// closes at the same distance and the top line crosses the first line.
+html div.callout.callout > .callout-header:has(> .callout-btn-toggle) > .callout-title-container {
+  padding-block: calc((24px - 1cap) / 2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html div.callout.callout {
+    transition: width 0.35s ease, padding 0.35s ease;
+  }
+}
+
+figure figcaption {
+  text-align: center;
 }

@@ -106,7 +106,6 @@ body.quarto-dark .code-with-filename .code-with-filename-file {
 }
 
 /* Code block content area */
-.code-with-filename .sourceCode,
 .code-with-filename div.sourceCode,
 .code-with-filename .code-copy-outer-scaffold {
   margin: 0;
@@ -117,9 +116,17 @@ body.quarto-dark .code-with-filename .code-with-filename-file {
 .code-with-filename .sourceCode pre,
 .code-with-filename div.sourceCode pre,
 .code-with-filename .code-copy-outer-scaffold pre {
-  margin: 0;
+  margin-block: 0;
+  margin-right: 0;
   border: none;
   border-radius: 0;
+}
+
+/* Quarto draws line numbers in the left margin of pre.numberSource. */
+.code-with-filename .sourceCode pre:not(.numberSource),
+.code-with-filename div.sourceCode pre:not(.numberSource),
+.code-with-filename .code-copy-outer-scaffold pre:not(.numberSource) {
+  margin-left: 0;
 }
 
 /* Plain code blocks (unknown language without sourceCode wrapper) */

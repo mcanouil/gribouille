@@ -9,7 +9,7 @@
 --- reach its contrast goal. HTML and Reveal.js get the tokens as `--kit-*`
 --- custom properties in the `kit-tokens` dependency; Typst gets them in the
 --- `kit-tokens`, `kit-scheme` and `kit-preset` metadata, which
---- `common/typst/tokens.typ` reads.
+--- `_vendor/quarto-kit/tokens.typ` reads.
 
 local palette = require(quarto.utils.resolve_path('palette.lua'):gsub('%.lua$', ''))
 local atelier = require(quarto.utils.resolve_path('kit.lua'):gsub('%.lua$', ''))

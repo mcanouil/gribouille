@@ -46,6 +46,12 @@
     outline-offset: -2px;
   }
 
+  // An inline link is taller than its line, so a crumb that clips both axes
+  // cuts the top and the bottom of the focus ring.
+  .breadcrumb-item {
+    overflow: clip visible;
+  }
+
   .breadcrumb-item:not(:last-child) {
     flex-shrink: 1000;
   }
@@ -464,7 +470,13 @@ body.floating .sidebar.sidebar-navigation {
   }
 }
 
+// Quarto puts the toggle at the top of the side column it replaces, as a tab
+// with no top border. The toggle takes the place of a side card, so it keeps
+// the gap and the four borders of the card.
 #quarto-content .quarto-sidebar-toggle {
+  margin-top: var(--atelier-side-card-gap);
+  border-top-width: 1px;
+  border-radius: $border-radius;
   border-color: var(--atelier-toc-border);
   background: var(--atelier-toc-bg);
 }
@@ -518,7 +530,7 @@ body.floating .sidebar.sidebar-navigation {
   text-underline-offset: 3px;
 }
 
-// The contents card of `common/scss/content.scss` in the Atelier look: the
+// The contents card of `_vendor/quarto-kit/content.scss` in the Atelier look: the
 // colours of the contents tokens.
 #quarto-margin-sidebar #TOC.kit-toc-card {
   --kit-card: var(--atelier-toc-bg);
@@ -550,7 +562,7 @@ body.floating .sidebar.sidebar-navigation {
     text-transform: uppercase;
   }
 
-  // The meta row holds the reading time of `common/html/toc-card.html` and
+  // The meta row holds the reading time of `_vendor/quarto-kit/toc-card.html` and
   // the update date of `html/scripts/toc-early.html`, one under the other.
   .kit-toc-meta {
     display: flex;
@@ -994,6 +1006,9 @@ footer.footer .nav-footer {
   }
 
   .toc-actions a.toc-action {
+    // `min-height` does nothing on an inline box.
+    display: inline-flex;
+    align-items: center;
     min-height: 24px;
     color: var(--atelier-navbar-muted);
 
@@ -1101,14 +1116,6 @@ $atelier-icon-reader: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000
   padding-block: 0.4rem;
 }
 
-// The title of that bar is an h6, which takes the heading ink and so reads
-// dark on a dark bar. It takes the ink of the bar.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15306
-// Remove when: the minimum Quarto version includes the fix.
-#quarto-embed-header h6 {
-  color: inherit;
-}
-
 // Glightbox paints the backdrop at 0.7 black from a rule of the same weight, so the
 // selector is one element heavier.
 body .goverlay {
@@ -1170,4 +1177,37 @@ body:not(.glightbox-mobile) div.gslide-description :is(.gslide-title, .gslide-de
   @include atelier-chrome-logo(dark-content, light-content);
 } @else if $atelier-chrome == light {
   @include atelier-chrome-logo(light-content, dark-content);
+}
+
+// Quarto keeps its header fixed in a window of any height, so a short window
+// has no room for the page. It keeps no fixed header there.
+// Upstream: none filed (WCAG 1.4.10)
+// Remove when: Quarto releases its header in a short window.
+@media (max-height: 30rem) {
+  header#quarto-header.fixed-top {
+    position: static !important;
+    transform: none !important;
+  }
+
+  body.nav-fixed {
+    padding-top: 0 !important;
+  }
+}
+
+// The entries of the two navigation bars are targets of 24 px or more
+// (WCAG 2.5.8).
+// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15096
+// Remove when: the minimum Quarto version includes the fix.
+.navbar .nav-link,
+#quarto-sidebar .sidebar-item-container > a {
+  min-height: 24px;
+}
+
+#quarto-sidebar .sidebar-item-section > .sidebar-item-container > a {
+  padding-block: 0.1rem;
+}
+
+.quarto-page-breadcrumbs a {
+  display: inline-block;
+  min-height: 24px;
 }

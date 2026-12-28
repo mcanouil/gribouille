@@ -5,59 +5,57 @@
 -->
 <script id="atelier-course" type="text/javascript">
 	(function () {
-		// A listed workshop page keeps its ticked objectives with the course
-		// progress. Any other page keeps them under its own key.
+		// The boxes of the same objective share one tick. A listed workshop page
+		// keeps the ticks with the course progress, so they hold on every page of
+		// the course. Any other page keeps them under its own key.
 		(function () {
 			var boxes = document.querySelectorAll(".kit-ws-objectives input[data-kit-objective]");
 			if (!boxes.length) return;
 
 			var course = window.atelierCourse;
-			var shared = Boolean(course && course.mode === "workshop" && course.storageKey);
-			var key = shared && course.current !== -1 ? course.pages[course.current].href : location.pathname;
-			var ownKey = "atelier-objectives:" + location.pathname;
-			var warned = false;
-			function warn(error) {
-				if (warned) return;
-				warned = true;
-				console.warn("Atelier: the ticked objectives cannot be stored in this browser.", error);
+			var shared = Boolean(course && course.storageKey);
+			var store = shared
+				? course.store
+				: window.atelierStore("atelier-objectives:" + location.pathname, function (stored) {
+					return Array.isArray(stored) ? stored : [];
+				}, "the list of ticked objectives");
+
+			function ticksOf(value) {
+				return shared ? value.objectives : value;
 			}
 
-			var stored;
-			if (shared) {
-				stored = course.progress.objectives[key];
-			} else {
-				try {
-					stored = JSON.parse(localStorage.getItem(ownKey) || "null");
-				} catch (error) {
-					warn(error);
-				}
+			function show() {
+				var ticks = ticksOf(store.value);
+				boxes.forEach(function (box) {
+					box.checked = ticks.indexOf(box.getAttribute("data-kit-objective")) !== -1;
+				});
 			}
-			var ids = Array.prototype.map.call(boxes, function (box) {
-				return box.getAttribute("data-kit-objective");
-			});
-			var ticked = (Array.isArray(stored) ? stored : []).filter(function (value) {
-				return ids.indexOf(value) !== -1;
-			});
+
+			function refresh() {
+				store.reload();
+				show();
+			}
 
 			boxes.forEach(function (box) {
-				var id = box.getAttribute("data-kit-objective");
-				box.checked = ticked.indexOf(id) !== -1;
 				box.addEventListener("change", function () {
-					ticked = ticked.filter(function (value) { return value !== id; });
-					if (box.checked) ticked.push(id);
-					ticked.sort();
-					if (shared) {
-						course.progress.objectives[key] = ticked.slice();
-						course.save();
-						return;
-					}
-					try {
-						localStorage.setItem(ownKey, JSON.stringify(ticked));
-					} catch (error) {
-						warn(error);
-					}
+					var id = box.getAttribute("data-kit-objective");
+					store.update(function (value) {
+						var ticks = ticksOf(value);
+						var position = ticks.indexOf(id);
+						if (box.checked && position === -1) ticks.push(id);
+						if (!box.checked && position !== -1) ticks.splice(position, 1);
+					});
+					show();
 				});
 			});
+
+			// The browser can restore an old state of the boxes on Back, and another
+			// tab can change the ticks. A full clear of the storage has a null key.
+			window.addEventListener("pageshow", refresh);
+			window.addEventListener("storage", function (event) {
+				if (event.key === null || event.key === store.key) refresh();
+			});
+			show();
 		})();
 
 		// In workshop mode, the components of this script show the course from
@@ -97,9 +95,7 @@
 				return;
 			}
 
-			var key = course.current !== -1 ? course.pages[course.current].href : location.pathname;
-			var stored = course.progress.read[key];
-			var read = (Array.isArray(stored) ? stored : []).filter(function (href) {
+			var read = course.readHeadings().filter(function (href) {
 				return headings.some(function (heading) { return heading.href === href; });
 			});
 			var inModule = course.currentModule !== -1;
@@ -154,8 +150,7 @@
 				pending = true;
 				requestAnimationFrame(function () {
 					pending = false;
-					course.progress.read[key] = read;
-					course.save();
+					course.markRead(read);
 					render();
 				});
 			}

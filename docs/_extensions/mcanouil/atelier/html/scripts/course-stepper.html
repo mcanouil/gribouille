@@ -78,6 +78,57 @@
 			progress.appendChild(fill);
 			summary.appendChild(progress);
 			menu.parentNode.insertBefore(summary, menu);
+
+			// Without a storage key, a reload already clears the progress.
+			if (course.storageKey) menu.after(resetControl(course));
 		});
+
+		function button(className, text) {
+			var node = element("button", className, text);
+			node.type = "button";
+			return node;
+		}
+
+		function resetControl(course) {
+			var control = element("div", "atelier-course-reset");
+			var open = button("atelier-course-reset-button");
+			open.setAttribute("aria-haspopup", "dialog");
+			var icon = element("i", "bi bi-arrow-counterclockwise");
+			icon.setAttribute("aria-hidden", "true");
+			open.appendChild(icon);
+			open.appendChild(element("span", "", course.label("workshop-reset")));
+			control.appendChild(open);
+
+			var dialog = null;
+			open.addEventListener("click", function () {
+				if (!dialog) {
+					dialog = resetDialog(course);
+					document.body.appendChild(dialog);
+				}
+				dialog.showModal();
+			});
+			return control;
+		}
+
+		function resetDialog(course) {
+			var dialog = element("dialog", "atelier-reset-dialog");
+			dialog.setAttribute("aria-labelledby", "atelier-reset-title");
+			dialog.setAttribute("aria-describedby", "atelier-reset-text");
+			var title = element("h2", "", course.label("workshop-reset-title"));
+			title.id = "atelier-reset-title";
+			var text = element("p", "", course.label("workshop-reset-text"));
+			text.id = "atelier-reset-text";
+
+			var keep = button("btn btn-outline-secondary atelier-reset-keep", course.label("workshop-reset-keep"));
+			keep.autofocus = true;
+			keep.addEventListener("click", function () { dialog.close(); });
+			var confirm = button("btn btn-outline-secondary atelier-reset-confirm", course.label("workshop-reset"));
+			confirm.addEventListener("click", course.reset);
+
+			var actions = element("div", "atelier-reset-actions");
+			actions.append(keep, confirm);
+			dialog.append(title, text, actions);
+			return dialog;
+		}
 	})();
 </script>

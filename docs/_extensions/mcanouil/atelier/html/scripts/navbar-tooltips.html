@@ -62,11 +62,6 @@
 		// A tool is an <a class="quarto-navigation-tool">, not a nav-link. The colour
 		// scheme toggle has its own tooltip below.
 		var linkSelector = "#quarto-header .navbar a:is(.nav-link, .quarto-navigation-tool):not(.quarto-color-scheme-toggle)";
-		// Quarto opens a navbar link with `target="_blank"` in a new tab and gives
-		// no sign of it to assistive technology, so the name of the link gets a suffix.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15440
-		// Remove when: the minimum Quarto version includes the fix.
-		var newTabSuffix = labels["opens-in-new-tab"] || "";
 
 		document.querySelectorAll(linkSelector).forEach(function (link) {
 			var icon = glyphOf(link);
@@ -86,11 +81,7 @@
 				icon.removeAttribute("aria-label");
 			}
 			if (!visibleText && label) {
-				var ariaLabel = label;
-				if (newTabSuffix && link.target === "_blank" && !/new tab/i.test(ariaLabel) && ariaLabel.slice(-newTabSuffix.length) !== newTabSuffix) {
-					ariaLabel += newTabSuffix;
-				}
-				link.setAttribute("aria-label", ariaLabel);
+				link.setAttribute("aria-label", label);
 				bind(link, label);
 			} else if (visibleText && !link.getAttribute("aria-label")) {
 				link.setAttribute("aria-label", visibleText);

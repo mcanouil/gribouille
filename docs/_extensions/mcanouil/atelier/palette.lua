@@ -4,8 +4,8 @@
 --- @copyright 2026 Mickaël Canouil
 --- @author Mickaël Canouil
 --- @brief The resolved Atelier colour tokens for one preset and one scheme.
---- @description The common resolver `common/lua/palette.lua` gives the `kit`
---- tokens of each scheme: from `common/presets/<name>.yml` for the `quarto`
+--- @description The common resolver `_vendor/quarto-kit/palette.lua` gives the `kit`
+--- tokens of each scheme: from `_vendor/quarto-kit/<name>.yml` for the `quarto`
 --- and `terminal` presets, and from the brand base colours for the `default`
 --- preset. This module answers them, and the Atelier tokens that the common
 --- set has no name for. `M.KIT_NAMES` lists the Atelier tokens that take a
@@ -35,7 +35,7 @@ local EXTENSION_NAME = 'atelier'
 
 local HERE = debug.getinfo(1, 'S').source:match('^@(.*[/\\])') or './'
 
-local loader = dofile(HERE .. 'common/lua/loader.lua')
+local loader = dofile(HERE .. '_vendor/quarto-kit/loader.lua')
 local colour_mod = loader.vendor('colour')
 local kit = loader.common('palette')
 local presets = loader.common('presets')
@@ -201,7 +201,7 @@ local function mix_rendered(c1, c2, weight)
   return rendered(M.mix(c1, c2, weight))
 end
 
---- The relative luminance, as Quarto's `luminance()` computes it.
+--- The WCAG relative luminance, as `atelier-luminance()` computes it.
 --- @param c Colour
 --- @return number
 local function luminance(c)
@@ -215,7 +215,7 @@ local function luminance(c)
   return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
 end
 
---- Quarto's `quarto-contrast()`: the WCAG contrast ratio of two colours.
+--- The WCAG contrast ratio of two colours, as `atelier-ratio()` computes it.
 --- @param a Colour
 --- @param b Colour
 --- @return number
@@ -339,7 +339,7 @@ local function on(fill, bg, fg, goal)
 end
 
 local function hue_border(hue, bg)
-  return M.mix(hue, bg, 0.6)
+  return contrast(M.mix(hue, bg, 0.6), bg, 3)
 end
 
 local function hue_ink(hue, fg, bg)
@@ -347,7 +347,7 @@ local function hue_ink(hue, fg, bg)
 end
 
 --- The presets that `html/presets.scss` accepts. `quarto` and `terminal`
---- read their colours from `common/presets/<name>.yml`.
+--- read their colours from `_vendor/quarto-kit/<name>.yml`.
 --- @type table<string, boolean>
 local PRESETS = { default = true, quarto = true, terminal = true }
 

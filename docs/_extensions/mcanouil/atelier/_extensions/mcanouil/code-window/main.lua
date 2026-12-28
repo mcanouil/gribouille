@@ -74,8 +74,9 @@ end
 --- itself: with no derived name to build, both window paths return before they
 --- read the label, so the pass would rewrite a class for nobody again.
 --- A block can also draw no title inside a render that does, through
---- "code-window-no-auto-filename" or "code-window-enabled". Nothing reads its
---- label either, so it is left alone whatever "auto-filename" says. A block
+--- "code-window-no-auto-filename", "code-window-enabled" or the
+--- "visually-hidden" class. Nothing reads its label either, so it is left
+--- alone whatever "auto-filename" says. A block
 --- with a filename of its own still gets a title, so it still takes the pass.
 --- A block that carries "code-window-auto-label" asks for a window by itself,
 --- so it takes the pass whatever "auto-filename" says. Without it, a block in
@@ -90,7 +91,8 @@ local function normalise_language(block)
   -- schema check here would report each of its warnings twice per block.
   local enabled = (block.attributes['code-window-enabled'] or ''):lower()
   local no_auto_filename = (block.attributes['code-window-no-auto-filename'] or ''):lower()
-  local refuses_derived_name = no_auto_filename == 'true' and block.attributes['filename'] == nil
+  local refuses_derived_name = (no_auto_filename == 'true' or code_window.is_visually_hidden(block))
+    and block.attributes['filename'] == nil
   if enabled == 'false' or refuses_derived_name then
     return nil
   end
@@ -105,7 +107,7 @@ end
 -- ============================================================================
 
 --- Load optional skylighting hot-fix module from sibling file.
---- @return table Module table with .filters and .set_wrapper, or empty table
+--- @return table Module table with .filters and .configure, or empty table
 local function load_skylighting_hotfix_module()
   local ok, result = pcall(require,
     quarto.utils.resolve_path('_modules/hotfix/skylighting-typst-fix.lua'):gsub('%.lua$', ''))
@@ -153,8 +155,8 @@ for _, subfilter in ipairs(skylighting_mod.filters or {}) do
       if not cfg.hotfix_skylighting then
         return nil
       end
-      if skylighting_mod.set_wrapper then
-        skylighting_mod.set_wrapper(cfg.typst_wrapper)
+      if skylighting_mod.configure then
+        skylighting_mod.configure(cfg)
       end
       return handler(...)
     end

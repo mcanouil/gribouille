@@ -75,7 +75,7 @@ $_atelier-brand-primary: atelier-meta.variable-exists(primary) and $primary != n
 }
 
 // The colours of `quarto` and `terminal` are the values of
-// `common/presets/<name>.yml`, which `palette.lua` reads. Sass cannot read
+// `_vendor/quarto-kit/<name>.yml`, which `palette.lua` reads. Sass cannot read
 // those files, and Bootstrap bakes these colours in at compile time, so this
 // file repeats them for the compile-time colours; `palette.KIT_NAMES` tokens
 // take the `--kit-*` tokens at run time. A unit test compares the two.

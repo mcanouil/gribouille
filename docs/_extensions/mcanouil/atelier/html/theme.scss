@@ -278,7 +278,7 @@ button:focus-visible,
   border-radius: 2px;
 }
 
-// The ring of `common/scss/a11y.scss` in the Atelier focus colour, which is
+// The ring of `_vendor/quarto-kit/a11y.scss` in the Atelier focus colour, which is
 // `Highlight` in forced colours.
 a:focus-visible,
 button:focus-visible,
@@ -287,7 +287,7 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline-color: var(--atelier-focus);
+  outline-color: var(--kit-focus, var(--atelier-focus));
 }
 
 @include kit-forced-colours {
@@ -778,6 +778,14 @@ html .code-with-filename {
   border-radius: $border-radius-sm;
 }
 
+// Quarto pads the first block of a callout body, and moves that space to the
+// margin for its own code scaffold only. The window draws its frame, so the
+// padding would show inside the frame, above the title bar.
+.callout.callout-style-default .callout-body > .code-with-filename:first-child {
+  margin-top: 0.5rem;
+  padding-top: 0;
+}
+
 html .code-with-filename .code-with-filename-file {
   border-bottom-color: var(--atelier-code-border);
 }
@@ -1006,7 +1014,7 @@ body.docked {
 
 // Quarto puts page links 23.8 px apart, below the 24 px target size of WCAG
 // 2.5.8, so add enough space between items to put links 24 px apart.
-// `common/scss/a11y.scss` sizes the section toggles.
+// `_vendor/quarto-kit/a11y.scss` sizes the section toggles.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15096
 // Remove when: the minimum Quarto version includes the fix.
 .sidebar-navigation .sidebar-item {
@@ -1015,23 +1023,6 @@ body.docked {
 
 #quarto-back-to-top {
   border: 1px solid var(--atelier-border);
-}
-
-// Quarto hides the back-to-top pill with its stylesheet before the first
-// scroll, and with an inline `display: none` after it, and focus cannot reach
-// a hidden element. Keep the pill in the layout, but transparent and out of
-// reach of the pointer, until it has focus. The rule matches only these two
-// hidden states, and only after `html/scripts/a11y-fixes.html` has put the
-// pill in the Tab order, so any other display that Quarto sets wins.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15187
-// Remove when: the minimum Quarto version includes the fix.
-#quarto-back-to-top[data-atelier-focusable]:is(:not([style*="display"]), [style*="display: none"]) {
-  display: inline-block !important;
-
-  &:not(:focus-visible) {
-    opacity: 0;
-    pointer-events: none;
-  }
 }
 
 .navbar {
@@ -1260,35 +1251,14 @@ $atelier-icon-moon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/s
 
 // Quarto places the floating toggle 1em from the top of the document, under the
 // fixed header that holds the announcement bar. With `top: auto`, the toggle
-// starts where a11y-fixes.html puts its container: after the header, below the
-// body padding for the header. The toggle then stays 1em below the bar.
+// starts where `_vendor/quarto-kit/a11y-document.html` puts its container: after the
+// header, below the body padding for the header. The toggle then stays 1em
+// below the bar.
 // Upstream: https://github.com/quarto-dev/quarto-cli/issues/15294
 // Remove when: the minimum Quarto version includes the fix.
 .top-right.quarto-color-scheme-toggle {
   top: auto;
   margin-top: 1em;
-}
-
-// The toggle that a11y-fixes.html moves into the title row loses the
-// floating position and colour above.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14838 (focus order)
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15294 (announcement bar)
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/1918 (toggle position)
-// Remove when: the minimum Quarto version includes all three fixes.
-.atelier-title-tools .top-right.quarto-color-scheme-toggle {
-  position: static;
-  margin-top: 0;
-  color: inherit;
-}
-
-// In the sidebar tools row, Quarto sizes the tool icons from the font size of
-// the row, but the toggle glyph from the root font size, so the toggle is
-// larger than the icons beside it. Size the glyph from the row instead.
-// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15179
-// Remove when: the minimum Quarto version includes the fix.
-.sidebar-navigation .quarto-color-scheme-toggle .bi::before {
-  width: 1em;
-  height: 1em;
 }
 
 $scrollbar-track: body-mix(94%);
@@ -1486,6 +1456,48 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
   }
 }
 
+// A printer drops the backgrounds, or keeps them all, at the choice of the
+// reader. So each surface that holds light text, on a page of either scheme,
+// prints white with the ink of a light page.
+@media print {
+  // A banner takes any colour, so it resets on a light page too.
+  #title-block-header.kit-title-banner {
+    --kit-on-ground-text: #{$atelier-print-ink} !important;
+    --kit-on-ground-title: #{$atelier-print-ink} !important;
+    --kit-on-ground-accent: #{$atelier-print-link} !important;
+
+    background: #fff !important;
+    color: $atelier-print-ink !important;
+  }
+
+  // The number of a legend sits on a filled mark, so it takes the ink itself.
+  .atelier-legend ol > li::before,
+  dl.code-annotation-container-grid dt,
+  html code.sourceCode .code-annotation-anchor {
+    background: transparent !important;
+    border: 1px solid $atelier-print-ink;
+    color: $atelier-print-ink !important;
+  }
+
+  .kit-ws > .kit-ws-head.kit-ws-head {
+    background: #fff !important;
+    color: $atelier-print-ink !important;
+    border-bottom: 1px solid $atelier-print-border;
+
+    * {
+      color: $atelier-print-ink !important;
+    }
+  }
+
+  #quarto-appendix.default {
+    background: #fff !important;
+  }
+
+  #quarto-appendix.default .quarto-appendix-heading {
+    color: $atelier-print-ink !important;
+  }
+}
+
 @if tone($atelier-chrome-bg) == "dark" or tone($body-bg) == "dark" {
   @media print {
     :root {
@@ -1498,16 +1510,9 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
     }
 
     footer.footer,
-    footer.footer .nav-footer,
-    #title-block-header.kit-title-banner {
+    footer.footer .nav-footer {
       background: #fff !important;
       color: $atelier-print-ink !important;
-    }
-
-    #title-block-header.kit-title-banner {
-      --kit-on-ground-text: #{$atelier-print-ink} !important;
-      --kit-on-ground-title: #{$atelier-print-ink} !important;
-      --kit-on-ground-accent: #{$atelier-print-link} !important;
     }
   }
 }
@@ -1536,6 +1541,11 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
     body {
       background: #fff;
       color: $atelier-print-ink;
+    }
+
+    #quarto-appendix.default,
+    #quarto-appendix.default :not(.sourceCode, pre, code, code span) {
+      color: $atelier-print-ink !important;
     }
 
     :is(h1, h2, h3, h4, h5, h6) {
@@ -1576,13 +1586,6 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
       border-color: $atelier-print-border;
       background: transparent;
     }
-
-    // Print drops backgrounds, so the number of a legend takes the ink itself.
-    .atelier-legend ol > li::before {
-      background: transparent;
-      border: 1px solid $atelier-print-ink;
-      color: $atelier-print-ink;
-    }
   }
 }
 
@@ -1610,35 +1613,9 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
 
 // A standalone document puts its logo above the title, at the left of the
 // title block, clear of the motif in the top right corner.
-// `atelier-html-parts.lua` writes the images in the row `atelier-title-tools`,
-// which `common/html/title-block.html` puts above the title, and the colour
-// scheme shows one. The row also holds the colour scheme toggle on a page
-// with no navbar. The row is a flex box, so it sits beside the motif float.
-// An empty row takes no space, except on a page that gets the floating
-// toggle: a dark scheme and no toggle in the markup. There the row keeps one
-// line for the toggle from the first paint, so the title does not move down
-// when the script adds the toggle. Without scripts, no toggle comes, so the
-// row keeps no line.
-// Remove when: never.
-.atelier-title-tools {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  width: fit-content;
-  margin-block-end: 1rem;
-
-  &:empty {
-    display: none;
-  }
-}
-
-@media (scripting: enabled) {
-  html:has(link.quarto-color-alternate):not(:has(.quarto-color-scheme-toggle)) .atelier-title-tools:empty {
-    display: flex;
-    min-height: 1lh;
-  }
-}
-
+// `atelier-html-parts.lua` writes the images in the `kit-title-tools` row of
+// `_vendor/quarto-kit/title-block.scss`, which also holds the colour scheme toggle
+// on a page with no navbar.
 .atelier-title-logo {
   line-height: 0;
 
@@ -1650,5 +1627,29 @@ $atelier-print-link: atelier-theme-contrast($primary, #fff);
     margin: 0;
     object-fit: contain;
     object-position: left center;
+  }
+}
+
+// The "Back to top" button of Quarto floats over the end of the page, so the
+// footer keeps room for it under its links.
+// Upstream: none filed (WCAG 2.4.11)
+// Remove when: Quarto keeps its button clear of the footer.
+body:has(#quarto-back-to-top) .nav-footer {
+  padding-bottom: 5rem !important;
+}
+
+// The current contents entry and page keep a mark that is not colour.
+@include kit-forced-colours {
+  #TOC a.nav-link.active,
+  #quarto-sidebar a.sidebar-link.active {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
+
+// A long word of a title fits a narrow window, so it does not break.
+@media (max-width: 30rem) {
+  #title-block-header h1.title {
+    font-size: min(1.75rem, 7.5vw);
   }
 }

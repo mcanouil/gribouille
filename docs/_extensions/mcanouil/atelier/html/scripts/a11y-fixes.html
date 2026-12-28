@@ -71,145 +71,33 @@
 			document.querySelectorAll(".aa-DetachedSearchButton").forEach(setSearchName);
 		};
 		nameSearchInputs();
-		const searchObserver = new MutationObserver(nameSearchInputs);
+		// The overlay renders its input again on each key, so watch the open
+		// overlay too.
+		const searchObserver = new MutationObserver(() => {
+			nameSearchInputs();
+			const overlay = document.querySelector(".aa-DetachedOverlay");
+			if (overlay) searchObserver.observe(overlay, { childList: true, subtree: true });
+		});
 		searchObserver.observe(document.body, { childList: true });
 		document.querySelectorAll('[id="quarto-search"]').forEach((host) => {
 			searchObserver.observe(host, { childList: true, subtree: true });
 		});
 
-		// Search overlay: Quarto opens it as a plain <div> over the page. Screen
-		// readers and Tab still reach the page behind it, the result count is not
-		// announced, the magnifier is a Tab stop that only closes the overlay, and
-		// Esc or Cancel drops focus on <body>. Make the overlay a modal dialog:
-		// set the page behind it inert, add a status region that repeats the
-		// result header, and give focus back to the search button on close.
-		// The autocomplete library renders the overlay again on each key, so
-		// every step checks the current value before it writes.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15189
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: roles, inert, focus and a live region are DOM changes, which CSS cannot make.
-		let overlayTrigger = null;
-		let overlayObserver = null;
-		document.addEventListener(
-			"click",
-			(event) => {
-				const trigger = event.target.closest(".aa-DetachedSearchButton");
-				if (trigger) overlayTrigger = trigger;
-			},
-			true,
-		);
-		// The selection highlight follows the arrow keys only, so a result that
-		// Tab reaches looks inactive beside the highlighted one. Move the
-		// selection to the focused result with the event the library already
-		// selects on, and again when the library resets the selection.
-		const selectFocusedResult = () => {
-			const focused = document.activeElement;
-			const item = focused && focused.closest(".aa-DetachedOverlay .aa-Item");
-			if (item && item.getAttribute("aria-selected") !== "true") {
-				item.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-			}
-		};
-		document.addEventListener("focusin", selectFocusedResult);
-		const setAttributeOnce = (element, name, value) => {
-			if (element.getAttribute(name) !== value) element.setAttribute(name, value);
-		};
-		const syncOverlay = (overlay) => {
-			const container = overlay.querySelector(".aa-DetachedContainer");
-			if (!container) return;
-			setAttributeOnce(container, "role", "dialog");
-			setAttributeOnce(container, "aria-modal", "true");
-			setAttributeOnce(container, "aria-label", searchName);
-			overlay.querySelectorAll(".aa-SubmitButton").forEach((button) => {
-				setAttributeOnce(button, "tabindex", "-1");
-			});
-			let status = container.querySelector(":scope > .atelier-search-status");
-			if (!status) {
-				status = document.createElement("div");
-				status.className = "atelier-search-status visually-hidden";
-				status.setAttribute("role", "status");
-				container.appendChild(status);
-			}
-			const header = overlay.querySelector(".aa-Panel .search-result-header, .aa-Panel .quarto-search-no-results");
-			const message = header ? header.textContent.trim() : "";
-			if (status.textContent !== message) status.textContent = message;
-			nameSearchInputs();
-			selectFocusedResult();
-		};
-		const openOverlay = (overlay) => {
-			Array.from(document.body.children).forEach((child) => {
-				if (child === overlay || child.inert || child.tagName === "SCRIPT") return;
-				child.inert = true;
-				child.dataset.atelierInert = "";
-			});
-			syncOverlay(overlay);
-			overlayObserver = new MutationObserver(() => syncOverlay(overlay));
-			overlayObserver.observe(overlay, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-				attributeFilter: ["aria-selected", "aria-label"],
-			});
-		};
-		const closeOverlay = () => {
-			if (overlayObserver) overlayObserver.disconnect();
-			overlayObserver = null;
-			document.querySelectorAll("[data-atelier-inert]").forEach((child) => {
-				child.inert = false;
-				delete child.dataset.atelierInert;
-			});
-			const focusLost = !document.activeElement || document.activeElement === document.body;
-			// The keyboard shortcut opens the overlay without a click, so fall
-			// back to the search button that is on screen.
-			const trigger =
-				overlayTrigger && overlayTrigger.isConnected
-					? overlayTrigger
-					: Array.from(document.querySelectorAll(".aa-DetachedSearchButton")).find(
-							(button) => button.offsetParent !== null,
-						);
-			if (focusLost && trigger) trigger.focus();
-		};
-		new MutationObserver((records) => {
-			records.forEach((record) => {
-				record.addedNodes.forEach((node) => {
-					if (node.classList && node.classList.contains("aa-DetachedOverlay")) openOverlay(node);
-				});
-				record.removedNodes.forEach((node) => {
-					if (node.classList && node.classList.contains("aa-DetachedOverlay")) closeOverlay();
-				});
-			});
-		}).observe(document.body, { childList: true });
-
-		// The page title-block is also a <header>, which is a duplicate banner
-		// alongside the site navbar; demote it and label the site banner.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14375
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: ARIA roles and labels are attributes, which CSS cannot set.
+		// The site banner gets a name, so that a screen reader lists it with one.
+		// Remove when: never.
+		// Not SCSS: the accessible name is an attribute, which CSS cannot set.
 		const siteHeader = document.getElementById("quarto-header");
 		if (siteHeader && labels["site-banner"] && !siteHeader.getAttribute("aria-label")) {
 			siteHeader.setAttribute("aria-label", labels["site-banner"]);
 		}
-		const titleHeader = document.querySelector("header#title-block-header, header.quarto-title-block");
-		if (titleHeader) {
-			titleHeader.setAttribute("role", "presentation");
-		}
 
-		// Listing category sidebar: Quarto emits <h5>Categories</h5> after the page
-		// <h1>, breaking heading order. Re-tag to <h2> so the outline stays monotonic.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14384
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: changing the heading level is a change of tag name, which CSS cannot make.
-		document.querySelectorAll("h5.quarto-listing-category-title").forEach((h5) => {
-			const h2 = document.createElement("h2");
-			for (const attr of h5.attributes) h2.setAttribute(attr.name, attr.value);
-			h2.innerHTML = h5.innerHTML;
-			h5.replaceWith(h2);
-		});
-
-		// Wrap orphan listing landmarks so the region rule passes; skip nodes already
-		// inside a landmark, and the mobile sidebar-toggle clones (non-unique).
+		// A category list or a title meta strip outside every landmark becomes a
+		// named landmark, so the region rule passes. `_vendor/quarto-kit/a11y-document.html`
+		// already wraps a category list that follows its title, so this skips it,
+		// and it skips the copies in the sidebar toggle, which are not unique.
 		// Related upstream: https://github.com/quarto-dev/quarto-cli/issues/14377
 		// Remove when: Quarto puts the listing landmarks inside a landmark.
-		// Not SCSS: adding a wrapper element and a role is a DOM change, which CSS cannot make.
+		// Not SCSS: a role is an attribute, which CSS cannot set.
 		const insideLandmark = (el) =>
 			el &&
 			el.closest(
@@ -222,112 +110,23 @@
 			if (label && !el.getAttribute("aria-label")) el.setAttribute("aria-label", label);
 		};
 
-		document.querySelectorAll(".quarto-listing-category-title").forEach((title) => {
-			const next = title.nextElementSibling;
-			if (next && next.classList.contains("quarto-listing-category") && !insideLandmark(title.parentElement)) {
-				const wrap = document.createElement("div");
-				wrap.setAttribute("role", "complementary");
-				if (labels["listing-filters"]) wrap.setAttribute("aria-label", labels["listing-filters"]);
-				title.parentNode.insertBefore(wrap, title);
-				wrap.appendChild(title);
-				wrap.appendChild(next);
-			}
-		});
 		document.querySelectorAll(".quarto-listing-category").forEach((el) => {
 			if (inToggleClone(el)) return;
 			labelOnce(el, "complementary", labels["listing-filters"]);
 		});
 		// An empty strip (Quarto writes it with whitespace only) is hidden by SCSS and has no landmark.
+		// Quarto puts some blocks of an about page outside `main`, so each one
+		// there is a region, named by the title of the page.
+		// Upstream: none filed (WCAG 1.3.1)
+		// Remove when: Quarto puts the blocks of an about page in `main`.
+		document.querySelectorAll('[class*="quarto-about-"]').forEach((block) => {
+			if (block.closest("main, header, footer, nav, aside, [role]")) return;
+			block.setAttribute("role", "region");
+			block.setAttribute("aria-label", document.querySelector("h1.title")?.textContent.trim() || document.title);
+		});
+
 		document.querySelectorAll(".quarto-title-meta").forEach((el) => {
 			if (el.firstElementChild) labelOnce(el, "region", labels["page-metadata"]);
-		});
-
-		// Listing categories: Quarto emits <div> elements with a click handler, so
-		// Tab never reaches them and a screen reader does not call them controls.
-		// Give them a button role, a place in the Tab order and Enter or Space.
-		// Quarto re-renders listing items after a filter or a page change, so the
-		// attributes are set only on elements that do not have them yet.
-		// The categories in the list are toggles: Quarto marks the active one by
-		// its class only, so `aria-pressed` follows the class. The chips on each
-		// item set the filter and do not toggle it, so they take no pressed state.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15067
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: a role, a tab stop, and a pressed state are attributes, which CSS cannot set.
-		const categorySelector = ".quarto-listing-category .category, .listing-category";
-		const makeCategoriesButtons = (root) => {
-			root.querySelectorAll(categorySelector).forEach((el) => {
-				if (!el.hasAttribute("role")) {
-					el.setAttribute("role", "button");
-					el.setAttribute("tabindex", "0");
-				}
-				if (el.closest(".quarto-listing-category")) {
-					const pressed = el.classList.contains("active") ? "true" : "false";
-					if (el.getAttribute("aria-pressed") !== pressed) el.setAttribute("aria-pressed", pressed);
-				}
-			});
-		};
-		makeCategoriesButtons(document);
-		document.querySelectorAll(".quarto-listing").forEach((listing) => {
-			new MutationObserver(() => makeCategoriesButtons(listing)).observe(listing, {
-				childList: true,
-				subtree: true,
-			});
-		});
-		document.querySelectorAll(".quarto-listing-category").forEach((list) => {
-			new MutationObserver(() => makeCategoriesButtons(list)).observe(list, {
-				childList: true,
-				subtree: true,
-				attributes: true,
-				attributeFilter: ["class"],
-			});
-		});
-		document.addEventListener("keydown", (event) => {
-			if (event.key !== "Enter" && event.key !== " ") return;
-			if (event.ctrlKey || event.altKey || event.metaKey) return;
-			const target = event.target instanceof Element ? event.target.closest(categorySelector) : null;
-			if (!target) return;
-			event.preventDefault();
-			if (!event.repeat) target.click();
-		});
-
-		// The bar that replaces the sidebar on narrow screens is a nav element,
-		// but its links, if any, are in the breadcrumbs nav inside it. Remove its
-		// landmark role and its label.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/14868
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: ARIA roles are attributes, which CSS cannot set.
-		document.querySelectorAll("nav.quarto-secondary-nav").forEach((bar) => {
-			bar.setAttribute("role", "none");
-			bar.removeAttribute("aria-label");
-		});
-
-		// The click area of the narrow-screen bar and the backdrop of the open
-		// sidebar are also collapse triggers for the sidebar, and Bootstrap writes
-		// aria-expanded on every trigger when it opens or closes. Neither element
-		// has a role, which does not allow the attribute. The sidebar button next
-		// to the click area keeps it. Remove it from the other two each time.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15229
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: removing an attribute is a DOM change, which CSS cannot make.
-		const expandedObserver = new MutationObserver((records) => {
-			records.forEach((record) => record.target.removeAttribute("aria-expanded"));
-		});
-		document
-			.querySelectorAll('nav.quarto-secondary-nav a[data-bs-toggle="collapse"]:not([href]), #quarto-sidebar-glass')
-			.forEach((element) => {
-				element.removeAttribute("aria-expanded");
-				expandedObserver.observe(element, { attributes: true, attributeFilter: ["aria-expanded"] });
-			});
-
-		// Quarto marks the sidebar link to the current page with a class only, so
-		// a screen reader cannot tell which page is current. The copy of the
-		// sidebar that Quarto shows when content overlaps it is cloned later, and
-		// keeps the attribute.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15190
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: aria-current is an attribute, which CSS cannot set.
-		document.querySelectorAll("#quarto-sidebar .sidebar-link.active:not([aria-current])").forEach((link) => {
-			link.setAttribute("aria-current", "page");
 		});
 
 		// The accessible name of the previous and next page links is the page
@@ -361,50 +160,6 @@
 			tocTitle.setAttribute("role", "presentation");
 		}
 
-		// A link with role="button" does not react to Space as a button does.
-		// The back-to-top and dropdown toggle blocks below rely on this handler.
-		const pressOnSpace = (element) => {
-			element.addEventListener("keydown", (event) => {
-				if (event.key !== " ") return;
-				event.preventDefault();
-				element.click();
-			});
-		};
-
-		// Back to top: Quarto writes an <a> with no href and no tabindex, so the
-		// keyboard cannot reach it. Put it in the Tab order, and after it scrolls
-		// the page, start the next Tab from the top of the page. The theme keeps
-		// it visible while it has focus.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15187
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: tabindex and focus are DOM changes, which CSS cannot make.
-		const backToTop = document.getElementById("quarto-back-to-top");
-		if (backToTop && !backToTop.hasAttribute("href") && !backToTop.hasAttribute("tabindex")) {
-			backToTop.setAttribute("tabindex", "0");
-			backToTop.dataset.atelierFocusable = "";
-			backToTop.addEventListener("keydown", (event) => {
-				if (event.key === "Enter") backToTop.click();
-			});
-			pressOnSpace(backToTop);
-			backToTop.addEventListener("click", () => {
-				if (document.activeElement !== backToTop) return;
-				document.body.setAttribute("tabindex", "-1");
-				document.body.focus({ preventScroll: true });
-				document.body.removeAttribute("tabindex");
-			});
-		}
-
-		// Navbar menus: Quarto gives each dropdown toggle role="link", but the
-		// control opens a menu and goes to no page. Use the button role, as
-		// Bootstrap does.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15188
-		// Remove when: the minimum Quarto version includes the fix.
-		// Not SCSS: an ARIA role is an attribute, which CSS cannot set.
-		document.querySelectorAll('.dropdown-toggle[role="link"]').forEach((toggle) => {
-			toggle.setAttribute("role", "button");
-			pressOnSpace(toggle);
-		});
-
 		// Navigation icons: in the navbar, the sidebar and the footer, Quarto
 		// writes each `icon:` as <i role="img"> with no name, and writes empty
 		// title and aria-label attributes on a tool with no `text:`. Hide the icon
@@ -434,25 +189,5 @@
 			if (icon.getAttribute("role") === "img") icon.removeAttribute("role");
 			icon.setAttribute("aria-hidden", "true");
 		});
-
-		// Floating colour scheme toggle: on a page with no navbar and no sidebar
-		// tools, Quarto draws the toggle with an absolute position at the top
-		// right, where the announcement bar covers it, and on a narrow page it
-		// sits on the motif of the title block. When the page has a title block,
-		// move the toggle into the row that atelier-html-parts.lua writes at the
-		// start of the title, after the logo, and remove the empty container.
-		// `common/html/a11y-document.html` moves the container of a page with no
-		// title block. The toggle position in theme.scss also depends on this move.
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/15294 (announcement bar)
-		// Upstream: https://github.com/quarto-dev/quarto-cli/issues/1918 (toggle position)
-		// Remove when: the minimum Quarto version includes both fixes.
-		// Not SCSS: moving an element is a DOM change, which CSS cannot make.
-		const toggleButton = document.querySelector(".top-right.quarto-color-scheme-toggle");
-		const floatingToggle = toggleButton?.closest(".quarto-color-scheme-toggle-container");
-		const titleRow = document.querySelector("#title-block-header .atelier-title-tools");
-		if (floatingToggle && titleRow) {
-			titleRow.append(toggleButton);
-			floatingToggle.remove();
-		}
 	});
 </script>
