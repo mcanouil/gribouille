@@ -2,7 +2,9 @@
 ///!
 ///! Use these to override the default continuous axis: set `limits` to clip,
 ///! `breaks` and `labels` to control tick marks, or `transform` to apply
-///! `"log10"`, `"sqrt"`, or `"reverse"` transformations.
+///! a named transformation or one built with \@transform-custom.
+
+#import "transform.typ": resolve-transform
 
 #let _continuous-scale(
   aesthetic,
@@ -28,7 +30,7 @@
     minor-breaks: minor-breaks,
     n-minor: n-minor,
     labels: labels,
-    transform: transform,
+    transform: resolve-transform(transform),
     expand: expand,
     secondary: secondary,
   )

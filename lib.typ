@@ -160,6 +160,7 @@
 #import "src/scale/breaks.typ": (
   breaks-extended, breaks-log, breaks-pretty, breaks-quantile, breaks-width,
 )
+#import "src/scale/transform.typ": transform-custom, transform-pseudo-log
 #import "src/utils/palette.typ": brewer-palette, okabe-ito
 #import "src/utils/colour.typ": colour-mix
 #import "src/limits.typ": expand-limits

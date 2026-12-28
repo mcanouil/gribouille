@@ -10,7 +10,9 @@
 )
 #import "../utils/aes-resolve.typ": merge-mapping
 #import "../utils/late-binding.typ": is-late-binding
-#import "../scale/arguments.typ": check-transform-domain
+#import "../scale/transform.typ": (
+  check-increasing, check-transform-domain, is-custom, is-pre-stat,
+)
 #import "common.typ": _resolve-data
 
 // Collect unique levels of a column from the raw (pre-stat) data across all
@@ -43,10 +45,6 @@
   seen
 }
 
-// Continuous transforms that warp data before stats run. `reverse` and
-// `identity` stay as visual-only warps applied at mapping time.
-#let _PRE-STAT-TRANSFORMS = ("log10", "sqrt")
-
 #let _scale-pre-transforms(scales) = {
   let result = (:)
   for axis in ("x", "y") {
@@ -54,7 +52,7 @@
     if s == none { continue }
     if s.at("type", default: none) != "continuous" { continue }
     let t = s.at("transform", default: "identity")
-    if _PRE-STAT-TRANSFORMS.contains(t) {
+    if is-pre-stat(t) {
       result.insert(axis, (transform: t, scope: scope-of(s)))
     }
   }
@@ -87,7 +85,7 @@
     let v = parse-number(raw)
     // An infinite position stays as written: `_map-transform` places it on
     // the panel edge without transforming it.
-    if v == none or float.is-infinite(v) { continue }
+    if v == none or float.is-infinite(v) or float.is-nan(v) { continue }
     check-transform-domain(
       entry.scope,
       entry.aesthetic,
@@ -100,6 +98,15 @@
   new-row
 }
 
+// The usable, finite cells of a column, as numbers.
+#let _finite-cells(data, col) = {
+  data
+    .map(row => parse-number(row.at(col, default: none)))
+    .filter(v => (
+      v != none and not float.is-infinite(v) and not float.is-nan(v)
+    ))
+}
+
 #let _preprocess-data(spec) = {
   let pre = _scale-pre-transforms(spec.at("scales", default: (:)))
   if pre.len() == 0 { return spec }
@@ -110,6 +117,14 @@
     let data = _resolve-data(layer, spec.data)
     let new = layer
     new.data = data.map(row => _pre-transform-row(row, col-trans))
+    for entry in col-trans.filter(entry => is-custom(entry.transform)) {
+      check-increasing(
+        entry.scope,
+        entry.aesthetic,
+        _finite-cells(data, entry.col),
+        entry.transform,
+      )
+    }
     new.insert("data-trusted", true)
     new
   })
