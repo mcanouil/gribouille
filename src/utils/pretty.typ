@@ -79,6 +79,12 @@
   raw.map(b => b * b)
 }
 
+// The pseudo-log of `x`: near-linear within a few `sigma` of zero, and close to
+// the signed logarithm in `base` beyond.
+#let symlog(x, sigma: 1, base: 10) = {
+  calc.asinh(x / (2 * sigma)) / calc.ln(base)
+}
+
 // Breaks for an axis that is near-linear within a few `sigma` of zero and
 // logarithmic beyond: zero, then signed powers of `base`. Powers thin out as
 // the span grows, and the ones too close to zero to label drop out. `none` when
@@ -93,17 +99,16 @@
   }
   let far = calc.max(calc.abs(lo), calc.abs(hi))
   if far <= 10 * sigma { return none }
-  let decades(x) = calc.asinh(x / (2 * sigma)) / calc.ln(base)
+  let decades = symlog.with(sigma: sigma, base: base)
   let gap = (decades(hi) - decades(lo)) / 8
   let step = calc.max(1, int(calc.ceil(gap)))
   let tol = 1e-9
   let exponent = int(calc.floor(calc.log(far * (1 + tol), base: base)))
+  let power(k) = calc.pow(float(base), k)
   let powers = ()
-  let power = calc.pow(float(base), exponent)
-  while decades(power) >= gap / 2 {
-    powers.push(power)
+  while decades(power(exponent)) >= gap / 2 {
+    powers.push(power(exponent))
     exponent -= step
-    power = calc.pow(float(base), exponent)
   }
   let slack = far * tol
   enough(

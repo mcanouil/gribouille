@@ -638,7 +638,8 @@
   //     `view-pad-cm` in `apply-expand` (coord/expand.typ), the expanded
   //     view window that axis breaks and panel mapping read.
   // `integer` records that every trained value was a whole number, so the
-  // automatic breaks stay whole (`_axis-breaks`, continuous guides).
+  // automatic breaks stay whole (`_axis-breaks`, continuous guides). It is
+  // false on a pre-transformed scale, which trained on warped values.
   // `unusable` records that a cell did not parse as a number, so the oob
   // pre-pass walks the rows to drop it only when there is one to drop.
   // Read `spec` keys through `spec-attr` (utils/palette.typ), not by direct
@@ -651,7 +652,7 @@
     transform: transform,
     pre-transformed: pre-transformed,
     typst-mark: cached.typst-mark,
-    integer: integer,
+    integer: integer and not pre-transformed,
     unusable: unusable,
     edge-only: edge-only,
   )
@@ -708,14 +709,15 @@
     }
     let spec = if target != none { target.spec } else { none }
     if spec != none and spec.at("limits", default: none) != none { continue }
+    let pre-transformed = _scale-param(target, none, "pre-transformed", false)
     let entry = (
       type: "continuous",
       domain: (lo, hi),
       spec: spec,
       transform: _scale-param(target, spec, "transform", "identity"),
-      pre-transformed: _scale-param(target, none, "pre-transformed", false),
+      pre-transformed: pre-transformed,
       typst-mark: _scale-param(target, none, "typst-mark", false),
-      integer: integer == true,
+      integer: integer == true and not pre-transformed,
     )
     let temporal = _scale-param(target, spec, "temporal", none)
     if temporal != none {

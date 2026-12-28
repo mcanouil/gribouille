@@ -3,7 +3,7 @@
 // `tools/check-errors.sh` compiles this file, requires the compile to fail, and
 // requires the `error:` line to carry every phrase below.
 //
-// expect: transform-pseudo-log: sigma must be in (0, float.inf); got 0
+// expect: transform-pseudo-log: sigma must be a positive number; got 0
 
 #import "/lib.typ": *
 

@@ -3,8 +3,10 @@
 ///! Pass the result to `transform:` of \@scale-continuous, or to `x:` or `y:`
 ///! of \@coord-transform, in place of a transform name.
 
-#import "../utils/errors.typ": check, fail, fail-enum, fail-range, fail-type
-#import "../utils/pretty.typ": pretty-symlog
+#import "../utils/errors.typ": (
+  assert-number, check, fail, fail-enum, fail-range, fail-type,
+)
+#import "../utils/pretty.typ": pretty-symlog, symlog
 #import "../utils/types.typ": check-number
 
 // The names `transform:` accepts. `transform-fwd` and `transform-inv`
@@ -132,22 +134,19 @@
 /// \@see \@transform-custom, \@scale-continuous, \@scale-log10
 #let transform-pseudo-log(sigma: 1, base: 10) = {
   let scope = "transform-pseudo-log"
-  check-number(scope, "sigma", sigma)
-  if sigma <= 0 { fail-range(scope, "sigma", sigma, 0, float.inf) }
+  assert-number(scope, "sigma", sigma, positive: true)
   check-number(scope, "base", base)
   if base <= 1 { fail-range(scope, "base", base, 1, float.inf) }
-  let width = 2 * sigma
-  let unit = calc.ln(base)
   _transform(
-    x => calc.asinh(x / width) / unit,
-    x => width * calc.sinh(x * unit),
+    symlog.with(sigma: sigma, base: base),
+    x => 2 * sigma * calc.sinh(x * calc.ln(base)),
     breaks: pretty-symlog.with(sigma: sigma, base: base),
   )
 }
 
 #let _asinh = _transform(
-  x => calc.asinh(x),
-  x => calc.sinh(x),
+  calc.asinh,
+  calc.sinh,
   breaks: pretty-symlog.with(sigma: 0.5),
 )
 
@@ -220,7 +219,7 @@
   if transform == "sqrt" and v < 0 {
     fail-type(scope, name, raw, "non-negative on a sqrt scale")
   }
-  if is-custom(transform) {
+  if type(transform) == dictionary and transform.custom {
     _check-round-trip(scope, name, raw, v, transform)
   }
 }

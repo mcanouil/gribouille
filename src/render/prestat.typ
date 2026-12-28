@@ -7,6 +7,7 @@
 )
 #import "../utils/types.typ": (
   MISSING-KEY, is-discrete-column, is-missing, level-key, parse-number,
+  to-numeric,
 )
 #import "../utils/aes-resolve.typ": merge-mapping
 #import "../utils/late-binding.typ": is-late-binding
@@ -85,7 +86,7 @@
     let v = parse-number(raw)
     // An infinite position stays as written: `_map-transform` places it on
     // the panel edge without transforming it.
-    if v == none or float.is-infinite(v) or float.is-nan(v) { continue }
+    if v == none or float.is-infinite(v) { continue }
     check-transform-domain(
       entry.scope,
       entry.aesthetic,
@@ -96,15 +97,6 @@
     new-row.insert(entry.col, transform-fwd(entry.transform, v))
   }
   new-row
-}
-
-// The usable, finite cells of a column, as numbers.
-#let _finite-cells(data, col) = {
-  data
-    .map(row => parse-number(row.at(col, default: none)))
-    .filter(v => (
-      v != none and not float.is-infinite(v) and not float.is-nan(v)
-    ))
 }
 
 #let _preprocess-data(spec) = {
@@ -121,7 +113,9 @@
       check-increasing(
         entry.scope,
         entry.aesthetic,
-        _finite-cells(data, entry.col),
+        to-numeric(data.map(row => row.at(entry.col, default: none))).filter(
+          v => not float.is-infinite(v),
+        ),
         entry.transform,
       )
     }

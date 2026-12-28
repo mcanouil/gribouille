@@ -84,15 +84,8 @@
     if breaks != none { return breaks }
   }
   // A scale trained on whole numbers keeps whole breaks, so a narrow range
-  // (years, small counts, a few epoch days) never labels half-steps. A
-  // pre-transformed scale trained on warped values, which say nothing about
-  // whole numbers in data units.
-  extended(
-    lo,
-    hi,
-    m: 5,
-    integer: not pre and trained.at("integer", default: false),
-  )
+  // (years, small counts, a few epoch days) never labels half-steps.
+  extended(lo, hi, m: 5, integer: trained.at("integer", default: false))
 }
 
 // Visible domain (data space) for a trained continuous scale, mirroring the
