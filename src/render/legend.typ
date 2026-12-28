@@ -846,12 +846,14 @@
 )
 
 // The title a legend box stacks above its keys, or nothing when the guide has
-// none. Shared by every box that carries one.
-#let _box-title(g, title-style, title-w, title-h) = {
+// none. Shared by every box that carries one, and by the heading of a block of
+// keys, which draws on the `"subtitle"` role.
+#let _box-title(g, title-style, title-w, title-h, role: "title") = {
   if g.title == none { return () }
   (
     prim-title(
       g.title,
+      role: role,
       align: g.at("align", default: none),
       // The band the theme resolved, not the raw text box: a surface that turns
       // its title, or grows the gap below it, grows this with it.
@@ -875,18 +877,22 @@
 #let _block-heading(g, subtitle, follows) = {
   if subtitle == none { return () }
   let style = g.subtitle-style
-  let size-pt = style.size / 1pt
-  let box = _title-box((title: subtitle), style)
-  let heading = prim-title(
-    subtitle,
+  let headed = (..g, title: subtitle)
+  let box = _title-box(headed, style)
+  let heading = _box-title(
+    headed,
+    style,
+    box.width,
+    _legend-title-h(style, box.height),
     role: "subtitle",
-    align: g.at("align", default: none),
-    extent: (box.width, _legend-title-h(style, box.height)),
-    angle: if style.angle != none { style.angle / 1deg } else { 0 },
   )
-  if not follows { return (heading,) }
-  let space = resolve-margin-side-cm(style.margin.top, 0.6em, size-pt: size-pt)
-  (prim-spacer(space), heading)
+  if not follows { return heading }
+  let space = resolve-margin-side-cm(
+    style.margin.top,
+    0.6em,
+    size-pt: style.size / 1pt,
+  )
+  (prim-spacer(space), ..heading)
 }
 
 // The stack a swatch guide is: its title above one key grid per block, each
