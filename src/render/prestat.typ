@@ -7,10 +7,13 @@
 )
 #import "../utils/types.typ": (
   MISSING-KEY, is-discrete-column, is-missing, level-key, parse-number,
+  to-numeric,
 )
 #import "../utils/aes-resolve.typ": merge-mapping
 #import "../utils/late-binding.typ": is-late-binding
-#import "../scale/arguments.typ": check-transform-domain
+#import "../scale/transform.typ": (
+  check-increasing, check-transform-domain, is-custom, is-pre-stat,
+)
 #import "common.typ": _resolve-data
 
 // Collect unique levels of a column from the raw (pre-stat) data across all
@@ -43,10 +46,6 @@
   seen
 }
 
-// Continuous transforms that warp data before stats run. `reverse` and
-// `identity` stay as visual-only warps applied at mapping time.
-#let _PRE-STAT-TRANSFORMS = ("log10", "sqrt")
-
 #let _scale-pre-transforms(scales) = {
   let result = (:)
   for axis in ("x", "y") {
@@ -54,7 +53,7 @@
     if s == none { continue }
     if s.at("type", default: none) != "continuous" { continue }
     let t = s.at("transform", default: "identity")
-    if _PRE-STAT-TRANSFORMS.contains(t) {
+    if is-pre-stat(t) {
       result.insert(axis, (transform: t, scope: scope-of(s)))
     }
   }
@@ -110,6 +109,16 @@
     let data = _resolve-data(layer, spec.data)
     let new = layer
     new.data = data.map(row => _pre-transform-row(row, col-trans))
+    for entry in col-trans.filter(entry => is-custom(entry.transform)) {
+      check-increasing(
+        entry.scope,
+        entry.aesthetic,
+        to-numeric(data.map(row => row.at(entry.col, default: none))).filter(
+          v => not float.is-infinite(v),
+        ),
+        entry.transform,
+      )
+    }
     new.insert("data-trusted", true)
     new
   })

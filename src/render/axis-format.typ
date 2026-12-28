@@ -2,6 +2,7 @@
 // the panel-draw, extents, and canvas render submodules.
 
 #import "../scale/train.typ": transform-fwd, transform-inv
+#import "../scale/transform.typ": is-transform
 #import "../utils/colour.typ": edge-midpoints
 #import "../utils/palette.typ": spec-attr
 #import "../utils/pretty.typ": pretty-log10, pretty-sqrt
@@ -78,6 +79,10 @@
   }
   if transform == "log10" { return pretty-log10(lo, hi) }
   if transform == "sqrt" { return pretty-sqrt(lo, hi) }
+  if is-transform(transform) and transform.breaks != none {
+    let breaks = (transform.breaks)(lo, hi)
+    if breaks != none { return breaks }
+  }
   // A scale trained on whole numbers keeps whole breaks, so a narrow range
   // (years, small counts, a few epoch days) never labels half-steps.
   extended(lo, hi, m: 5, integer: trained.at("integer", default: false))

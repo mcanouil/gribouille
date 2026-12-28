@@ -78,3 +78,42 @@
   let raw = pretty(s-lo, s-hi, n: 5)
   raw.map(b => b * b)
 }
+
+// The pseudo-log of `x`: near-linear within a few `sigma` of zero, and close to
+// the signed logarithm in `base` beyond.
+#let symlog(x, sigma: 1, base: 10) = {
+  calc.asinh(x / (2 * sigma)) / calc.ln(base)
+}
+
+// Breaks for an axis that is near-linear within a few `sigma` of zero and
+// logarithmic beyond: zero, then signed powers of `base`. Powers thin out as
+// the span grows, and the ones too close to zero to label drop out. `none` when
+// the range is mostly in the near-linear part, where linear breaks read better.
+#let pretty-symlog(lo, hi, sigma: 1, base: 10) = {
+  let (lo, hi) = if lo > hi { (hi, lo) } else { (lo, hi) }
+  if lo == hi { return none }
+  let enough(breaks) = if breaks.len() >= 3 { breaks } else { none }
+  if base == 10 and lo >= sigma { return enough(pretty-log10(lo, hi)) }
+  if base == 10 and hi <= -sigma {
+    return enough(pretty-log10(-hi, -lo).rev().map(b => -b))
+  }
+  let far = calc.max(calc.abs(lo), calc.abs(hi))
+  if far <= 10 * sigma { return none }
+  let decades = symlog.with(sigma: sigma, base: base)
+  let gap = (decades(hi) - decades(lo)) / 8
+  let step = calc.max(1, int(calc.ceil(gap)))
+  let tol = 1e-9
+  let exponent = int(calc.floor(calc.log(far * (1 + tol), base: base)))
+  let power(k) = calc.pow(float(base), k)
+  let powers = ()
+  while decades(power(exponent)) >= gap / 2 {
+    powers.push(power(exponent))
+    exponent -= step
+  }
+  let slack = far * tol
+  enough(
+    (powers.map(p => -p) + (0.0,) + powers.rev()).filter(b => (
+      b >= lo - slack and b <= hi + slack
+    )),
+  )
+}

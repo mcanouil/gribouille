@@ -59,8 +59,9 @@
 ///   break value returning a string or content (the `format-*` helpers return
 ///   such a function), or `auto` (default) to format each break.
 ///
-/// \@param transform `"identity"` (default), `"log10"`, `"sqrt"`, or
-///   `"reverse"`. `x`/`y` only.
+/// \@param transform `"identity"` (default), `"log10"`, `"sqrt"`, `"asinh"`,
+///   `"pseudo-log"`, `"reverse"`, or the result of \@transform-pseudo-log
+///   or \@transform-custom. `x`/`y` only.
 ///
 /// \@param expand Padding around the domain as a ratio (`5%`), a length
 ///   (`5pt`), a `relative`, or a `(lo, hi)` pair whose sides may each be
@@ -97,7 +98,7 @@
 /// )
 /// ```
 ///
-/// \@see \@scales, \@scale-discrete, \@scale-binned
+/// \@see \@scales, \@scale-discrete, \@scale-binned, \@transform-pseudo-log, \@transform-custom
 #let scale-continuous(..args) = _stub("continuous", args)
 
 /// Discrete scale for any categorical aesthetic.

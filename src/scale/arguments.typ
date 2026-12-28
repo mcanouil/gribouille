@@ -19,10 +19,9 @@
 #import "../utils/viridis.typ" as viridis-mod
 #import "../utils/palette.typ": brewer-palettes
 #import "expansion.typ": normalise-expansion
+#import "transform.typ": check-transform, check-transform-domain
 
-// Accepted `transform` names, mirrored by `transform-fwd`/`transform-inv` in
-// train.typ, and accepted `oob` modes, mirrored by `_checker` in oob.typ.
-#let _TRANSFORMS = ("identity", "reverse", "log10", "sqrt")
+// Accepted `oob` modes, mirrored by `_checker` in oob.typ.
 #let _OOB-MODES = ("drop", "squish")
 
 // The families whose `palette` is a ColorBrewer name, not a gradient or an
@@ -106,8 +105,8 @@
   if "oob" in named and named.oob not in _OOB-MODES {
     fail-enum(scope, "oob", named.oob, _OOB-MODES)
   }
-  if "transform" in named and named.transform not in _TRANSFORMS {
-    fail-enum(scope, "transform", named.transform, _TRANSFORMS)
+  if "transform" in named {
+    check-transform(scope, "transform", named.transform)
   }
   if (
     "missing-translate" in named and type(named.at("missing-translate")) != bool
@@ -198,17 +197,6 @@
   if "expand" in named {
     // The call only checks the value, so its result is dropped.
     let _ = normalise-expansion(named.expand, "continuous", scope: scope)
-  }
-}
-
-// Fail when `v`, the parsed form of the user value `raw`, lies outside the
-// domain of `transform`. The message prints `raw`, as the user wrote it.
-#let check-transform-domain(scope, name, raw, v, transform) = {
-  if transform == "log10" and v <= 0 {
-    fail-type(scope, name, raw, "positive on a log10 scale")
-  }
-  if transform == "sqrt" and v < 0 {
-    fail-type(scope, name, raw, "non-negative on a sqrt scale")
   }
 }
 

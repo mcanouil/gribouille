@@ -1,7 +1,9 @@
 ///! Coordinate-level transformation via `coord_transform()`.
 
-#import "../scale/arguments.typ": _TRANSFORMS
-#import "../utils/errors.typ": fail-enum
+#import "../scale/transform.typ": (
+  check-increasing, check-transform, check-transform-domain, is-custom,
+  resolve-transform,
+)
 #import "contract.typ": coord-base
 #import "expand.typ": apply-expand
 
@@ -14,6 +16,12 @@
     let entry = trained.at(axis, default: none)
     if entry == none or entry.type != "continuous" { continue }
     if entry.at("pre-transformed", default: false) { continue }
+    if is-custom(t) {
+      for bound in entry.domain {
+        check-transform-domain("coord-transform", axis, bound, bound, t)
+      }
+      check-increasing("coord-transform", axis, entry.domain, t)
+    }
     let new-entry = entry
     new-entry.insert("transform", t)
     trained.insert(axis, new-entry)
@@ -24,8 +32,8 @@
 /// Transform the displayed coordinates after statistics have run.
 ///
 /// Sets the per-axis `transform` so the trained scale's view is warped at
-/// mapping time. Accepts the same keywords as `scale-continuous`'s
-/// `transform:` parameter: `"identity"`, `"log10"`, `"sqrt"`, `"reverse"`.
+/// mapping time. Accepts the same values as `transform:` on
+/// a \@scale-continuous scale.
 ///
 /// When a positional scale already sets `transform:`, `coord-transform`
 /// overrides it for that axis.
@@ -33,9 +41,11 @@
 /// \@category Coord
 /// \@stability stable
 ///
-/// \@param x Transformation keyword for the x axis.
+/// \@param x Transform for the x axis: `"identity"`, `"log10"`, `"sqrt"`,
+///   `"asinh"`, `"pseudo-log"`, `"reverse"`, or the result
+///   of \@transform-pseudo-log or \@transform-custom.
 ///
-/// \@param y Transformation keyword for the y axis.
+/// \@param y Transform for the y axis, with the same values as `x`.
 ///
 /// \@returns Coordinate dictionary consumed by \@plot.
 ///
@@ -57,10 +67,12 @@
 /// )
 /// ```
 ///
-/// \@see \@plot, \@scale-continuous
+/// \@see \@plot, \@scale-continuous, \@transform-pseudo-log, \@transform-custom
 #let coord-transform(x: "identity", y: "identity") = {
-  if x not in _TRANSFORMS { fail-enum("coord-transform", "x", x, _TRANSFORMS) }
-  if y not in _TRANSFORMS { fail-enum("coord-transform", "y", y, _TRANSFORMS) }
+  check-transform("coord-transform", "x", x)
+  check-transform("coord-transform", "y", y)
+  let x = resolve-transform(x)
+  let y = resolve-transform(y)
   (
     coord-base("transform")
       + (

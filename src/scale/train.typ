@@ -12,6 +12,7 @@
 )
 #import "../utils/typst-markup.typ": is-typst-markup
 #import "../utils/errors.typ": fail, fail-type
+#import "transform.typ": is-pre-stat
 #import "../utils/late-binding.typ": (
   after-scale-source, is-late-binding, late-binding-name,
 )
@@ -321,10 +322,12 @@
   fallback
 }
 
-// Forward axis transformation for `log10` and `sqrt`: warps coordinates so
-// equal visual distances correspond to equal multiplicative or square-root
-// steps. `reverse` is handled separately by swapping the range endpoints.
+// Forward axis transformation: warps coordinates so equal visual distances
+// correspond to equal steps in transformed space. `name` is a transform name or
+// a transform dictionary (scale/transform.typ). `reverse` is handled separately
+// by swapping the range endpoints.
 #let transform-fwd(name, x) = {
+  if type(name) == dictionary { return (name.forward)(x) }
   if name == none or name == "identity" or name == "reverse" { return x }
   // Runs once per row on transformed scales; build the failure message only
   // on the error path rather than eagerly via `check`.
@@ -350,6 +353,7 @@
 // data space. Used to back-translate a padded view range so axis breaks
 // can be picked in data units.
 #let transform-inv(name, x) = {
+  if type(name) == dictionary { return (name.inverse)(x) }
   if name == none or name == "identity" or name == "reverse" { return x }
   if name == "log10" { return calc.pow(10, x) }
   if name == "sqrt" {
@@ -500,7 +504,7 @@
   // Domain values cached above are already in stat space when the renderer's
   // preprocess pass has run for this transform.
   let pre-transformed = (
-    scale-type == "continuous" and (transform == "log10" or transform == "sqrt")
+    scale-type == "continuous" and is-pre-stat(transform)
   )
   if (
     pre-transformed
@@ -634,7 +638,8 @@
   //     `view-pad-cm` in `apply-expand` (coord/expand.typ), the expanded
   //     view window that axis breaks and panel mapping read.
   // `integer` records that every trained value was a whole number, so the
-  // automatic breaks stay whole (`_axis-breaks`, continuous guides).
+  // automatic breaks stay whole (`_axis-breaks`, continuous guides). It is
+  // false on a pre-transformed scale, which trained on warped values.
   // `unusable` records that a cell did not parse as a number, so the oob
   // pre-pass walks the rows to drop it only when there is one to drop.
   // Read `spec` keys through `spec-attr` (utils/palette.typ), not by direct
@@ -647,7 +652,7 @@
     transform: transform,
     pre-transformed: pre-transformed,
     typst-mark: cached.typst-mark,
-    integer: integer,
+    integer: integer and not pre-transformed,
     unusable: unusable,
     edge-only: edge-only,
   )
@@ -704,14 +709,15 @@
     }
     let spec = if target != none { target.spec } else { none }
     if spec != none and spec.at("limits", default: none) != none { continue }
+    let pre-transformed = _scale-param(target, none, "pre-transformed", false)
     let entry = (
       type: "continuous",
       domain: (lo, hi),
       spec: spec,
       transform: _scale-param(target, spec, "transform", "identity"),
-      pre-transformed: _scale-param(target, none, "pre-transformed", false),
+      pre-transformed: pre-transformed,
       typst-mark: _scale-param(target, none, "typst-mark", false),
-      integer: integer == true,
+      integer: integer == true and not pre-transformed,
     )
     let temporal = _scale-param(target, spec, "temporal", none)
     if temporal != none {

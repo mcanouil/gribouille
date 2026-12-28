@@ -38,8 +38,8 @@ Run the survey command at the bottom before extending the table.
 | Term      | Expansion          | Notes                                                            |
 | --------- | ------------------ | ---------------------------------------------------------------- |
 | `trained` | scale-trained dict | `ctx.trained.<aes>`; carries `type`, `domain`, `level-index`, `spec`, `transform`, `pre-transformed`, `typst-mark`, `integer` (+ optional `temporal`/`date-format`, `reverse`, `view-transform`/`view-index`/`view-pad-cm` added by render/domain.typ). Built by `_train-entry` (scale/train.typ). Read `spec` keys via `spec-attr`. |
-| `fwd`     | forward transform  | data → transformed value (`transform-fwd`).                      |
-| `inv`     | inverse transform  | transformed value → data (`transform-inv`).                      |
+| `fwd`     | forward transform  | data → transformed value (`transform-fwd`); `forward` in a transform dictionary (src/scale/transform.typ). |
+| `inv`     | inverse transform  | transformed value → data (`transform-inv`); `inverse` in a transform dictionary. |
 | `sec`     | secondary axis     | `sec-axis()` config bound to the primary scale.                  |
 | `ref`     | mapping reference  | `mapping-ref` annotation (e.g., `as-factor()` forced-discrete).  |
 | `family`  | scale family       | the scale-stub concept naming one internal builder, stored under the stub's `name:` key. `bind-scale` dispatches on `(aesthetic, name)`. |

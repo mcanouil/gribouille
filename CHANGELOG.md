@@ -4,6 +4,7 @@
 
 ### Changes
 
+- feat: `transform:` on `scale-continuous()`, and `x:` and `y:` on `coord-transform()`, accept `"asinh"` and `"pseudo-log"`, log-like axes that take zero and negative values. `transform-pseudo-log(sigma:, base:)` tunes the pseudo-log, and `transform-custom(forward:, inverse:)` builds an axis from your own pair of functions. (#438)
 - feat: `guide-legend(groups:)` splits the keys of a discrete legend into blocks, each under its own subtitle. The new `legend-subtitle` theme element, also `theme-sub-legend(subtitle:)`, styles the subtitles. (#437)
 
 ## 0.11.0 (2026-12-14)
