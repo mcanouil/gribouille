@@ -6,9 +6,10 @@
 ///! `position` / `direction` / `order`.
 
 #import "../utils/errors.typ": (
-  assert-halign, assert-nonnegative-length, fail, fail-enum, fail-type,
+  assert-halign, assert-nonnegative-length, check, fail, fail-enum, fail-type,
   quote-each,
 )
+#import "../utils/types.typ": level-key
 
 #let _VALID-SIDES = ("none", "top", "right", "bottom", "left")
 
@@ -99,6 +100,55 @@
   )
 }
 
+// Check `groups` and turn each level into the key a trained domain holds.
+#let _normalise-groups(groups) = {
+  if groups == none { return none }
+  if type(groups) != dictionary {
+    fail-type(
+      "guide-legend",
+      "groups",
+      groups,
+      "`none` or a dictionary of subtitle to an array of levels",
+    )
+  }
+  let seen = ()
+  let out = (:)
+  for (subtitle, levels) in groups {
+    let name = "groups." + subtitle
+    if type(levels) != array {
+      fail-type(
+        "guide-legend",
+        name,
+        levels,
+        "an array of levels",
+        hint: "An array of one level needs a trailing comma: `(\"a\",)`.",
+      )
+    }
+    let keys = ()
+    for level in levels {
+      if level != none and type(level) not in (str, int, float, decimal) {
+        fail-type(
+          "guide-legend",
+          "a level of " + name,
+          level,
+          "a string, a number, or `none` for the missing level",
+        )
+      }
+      let key = level-key(level)
+      check(
+        key not in seen,
+        "guide-legend",
+        "groups names the level " + repr(level) + " more than once",
+        hint: "Put each level in one group.",
+      )
+      seen.push(key)
+      keys.push(key)
+    }
+    out.insert(subtitle, keys)
+  }
+  out
+}
+
 /// Customise the legend (swatch) for an aesthetic.
 ///
 /// The returned spec carries customisation only; it is bound to an aesthetic
@@ -127,6 +177,8 @@
 /// \@param align Horizontal alignment of the legend as a Typst alignment (`left`, `center`, `right`), applied to both the entry labels and the legend title, or `none` to use the per-direction default (horizontal legends centre, vertical legends left). Overrides the `legend-text` theme alignment for labels and the `legend-title` theme alignment for the title. Pass the alignment value `left`, not the string `"left"`.
 ///
 /// \@param key-size Diameter of the swatch key glyph as a Typst length (e.g. `0.3cm`); `none` keeps the theme `legend-key` value. Applies to discrete (swatch) legends; a continuous colourbar or size-ladder legend ignores it because its glyph encodes the scale.
+///
+/// \@param groups Dictionary of subtitle to an array of levels, such as `(Cars: ("compact", "midsize"), Trucks: ("pickup",))`, that splits the keys into blocks, each under its subtitle; `none` keeps one block. Blocks follow the order of the dictionary, and the keys of a block follow the order of the scale, which `reverse` turns inside each block. Levels in no group come first, without a subtitle, and a level that the scale does not have is ignored. `nrow`, `ncolumn` and `byrow` lay out each block on its own, and the blocks stack downward in both directions. Style the subtitles with the `legend-subtitle` theme element. Applies to discrete (swatch) legends; a continuous colourbar or size-ladder legend ignores it.
 ///
 /// \@returns Guide dictionary tagged `kind: "guide"`, consumed by \@guides.
 ///
@@ -235,7 +287,28 @@
 /// )
 /// ```
 ///
-/// \@see \@guides, \@plot
+/// \@examples Split the keys into blocks with a subtitle each. A level that no
+/// group names, `"2seater"` here, comes first.
+/// ```
+/// //| alt: "Scatter chart of highway mileage against engine displacement coloured by vehicle class, whose legend lists 2seater first, then the other classes in two blocks subtitled Cars and Trucks."
+/// #plot(
+///   data: mpg,
+///   mapping: aes(x: "displ", y: "hwy", colour: "class"),
+///   layers: (geom-point(size: 2pt),),
+///   guides: guides(
+///     colour: guide-legend(
+///       groups: (
+///         Cars: ("subcompact", "compact", "midsize"),
+///         Trucks: ("minivan", "suv", "pickup"),
+///       ),
+///     ),
+///   ),
+///   width: 12cm,
+///   height: 8cm,
+/// )
+/// ```
+///
+/// \@see \@guides, \@plot, \@theme-sub-legend
 #let guide-legend(
   title: none,
   nrow: none,
@@ -247,6 +320,7 @@
   byrow: false,
   align: none,
   key-size: none,
+  groups: none,
 ) = {
   assert-halign("guide-legend", align)
   if key-size != none {
@@ -272,6 +346,7 @@
     reverse: reverse,
     align: align,
     key-size: key-size,
+    groups: _normalise-groups(groups),
     placement: _normalise-position(
       position,
       direction,

@@ -34,6 +34,8 @@
 // The same part beside a legend resolves the legend surfaces instead.
 #assert.eq(surface-for(legend, "text"), "legend-text")
 #assert.eq(surface-for(legend, "title"), "legend-title")
+#assert.eq(surface-for(legend, "subtitle"), "legend-subtitle")
+#assert.eq(surface-for(axis-x, "subtitle"), none)
 #assert.eq(surface-for(legend, "ticks"), "legend-ticks")
 #assert.eq(surface-for(legend, "background"), "legend-background")
 #assert.eq(surface-for(legend, "bar"), "legend-bar")
@@ -99,6 +101,6 @@
   (surface: none, len: 0.0, gap: 0.0),
 )
 
-#assert.eq(ROLES.len(), 8)
+#assert.eq(ROLES.len(), 9)
 
 Guide-surface tests passed.

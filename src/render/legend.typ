@@ -276,6 +276,26 @@
   none
 }
 
+// The blocks a discrete legend stacks, each a subtitle and the indices of its
+// levels. The levels that no group names lead, under no subtitle, and a group
+// without a level is dropped. No groups at all is one block of every level.
+#let _level-blocks(groups, levels) = {
+  let named = if groups == none { (:) } else { groups }
+  let indices-of(wanted) = range(levels.len()).filter(i => (
+    wanted(levels.at(i))
+  ))
+  let grouped = named.values().flatten()
+  (
+    (subtitle: none, indices: indices-of(level => level not in grouped)),
+    ..named
+      .pairs()
+      .map(((subtitle, keys)) => (
+        subtitle: subtitle,
+        indices: indices-of(level => level in keys),
+      )),
+  ).filter(block => block.indices.len() > 0)
+}
+
 // True when both candidates describe the same underlying scale and so should
 // collapse into a single merged guide. See plan §1 for the predicate.
 #let _can-merge(a, b) = {
@@ -291,7 +311,9 @@
   if a.t.type == "discrete" {
     if a.levels != b.levels { return false }
     if a.labels != b.labels { return false }
-    return true
+    return (
+      _level-blocks(a.groups, a.levels) == _level-blocks(b.groups, b.levels)
+    )
   }
   if a.domain != b.domain { return false }
   if a.transform != b.transform { return false }
@@ -302,7 +324,8 @@
 // Cross-panel merge predicate used by `compose()` on the final guide dicts
 // returned by `guides-for`. Two guides are equivalent across panels when they
 // share kind, title, aesthetic mix, and the user-visible content (levels +
-// labels for swatches; domain + breaks + labels for ladders and colourbars).
+// labels + blocks for swatches; domain + breaks + labels for ladders and
+// colourbars).
 // Placement and per-panel grid shape (`nrow`/`ncolumn`) are deliberately ignored
 // because compose forces a single shared side and grid shape on its own.
 // Custom guides never hoist (no scale to compare).
@@ -315,7 +338,9 @@
   }
   if a.aesthetics != b.aesthetics { return false }
   if a.kind == "swatch" {
-    return a.levels == b.levels and a.labels == b.labels
+    return (
+      a.levels == b.levels and a.labels == b.labels and a.blocks == b.blocks
+    )
   }
   a.domain == b.domain and a.breaks == b.breaks and a.labels == b.labels
 }
@@ -410,6 +435,7 @@
   let reverse = _pick("reverse", false)
   let align = _pick("align", none)
   let key-size = _pick("key-size", none)
+  let groups = _pick("groups", none)
 
   let cand = (
     aes: aes-name,
@@ -420,6 +446,7 @@
     reverse: reverse,
     align: align,
     key-size: key-size,
+    groups: groups,
     placement: placement,
     contributors: contributors,
     column: _column-for(spec, aes-name),
@@ -560,6 +587,12 @@
 #let _legend-text-style(theme) = _text-style(
   if theme == none { default-theme } else { theme },
   "legend-text",
+)
+
+// The `legend-subtitle` surface the heading of a block of keys is measured on.
+#let _legend-subtitle-style(theme) = _text-style(
+  if theme == none { default-theme } else { theme },
+  "legend-subtitle",
 )
 
 // Box (cm) the title occupies, turned by the surface `angle` the draw applies.
@@ -836,21 +869,42 @@
   g.placement.direction == "horizontal"
 ) { _title-resolved-align(g, title-style) } else { none }
 
-// The stack a swatch guide is: its title above its key grid. Each column sizes
-// to its own widest label, so one long level does not pad the rest.
+// The heading of one block of keys, or nothing for a block without a subtitle.
+// `follows` says that another block sits above, which this one clears by the
+// top margin of the surface.
+#let _block-heading(g, subtitle, follows) = {
+  if subtitle == none { return () }
+  let style = g.subtitle-style
+  let size-pt = style.size / 1pt
+  let box = _title-box((title: subtitle), style)
+  let heading = prim-title(
+    subtitle,
+    role: "subtitle",
+    align: g.at("align", default: none),
+    extent: (box.width, _legend-title-h(style, box.height)),
+    angle: if style.angle != none { style.angle / 1deg } else { 0 },
+  )
+  if not follows { return (heading,) }
+  let space = resolve-margin-side-cm(style.margin.top, 0.6em, size-pt: size-pt)
+  (prim-spacer(space), heading)
+}
+
+// The stack a swatch guide is: its title above one key grid per block, each
+// under its subtitle. Each column sizes to its own widest label, so one long
+// level does not pad the rest.
 #let _swatch-node(g, style, title-style, title-w, title-h, gctx) = {
   let size-pt = style.size / 1pt
   let diam = g.key-diam-cm
   let entries = _swatch-entries(g, style)
-  let shape = _guide-shape(g, g.levels.len())
   let line-h = _swatch-stride-cm(diam, size-pt)
   // One lead serves the metric and the column sizing: the room a column
   // reserves before its label is the room the metric spends on the glyph.
   let lead = _swatch-lead-cm(diam, size-pt)
-  compose-stack(
-    .._box-title(g, title-style, title-w, title-h),
+  let keys-of(block) = {
+    let rows = block.indices.map(i => entries.at(i))
+    let shape = _guide-shape(g, rows.len())
     prim-keys(
-      entries: entries,
+      entries: rows,
       shape: shape,
       byrow: g.placement.byrow,
       key: g.at("key", default: "rect"),
@@ -863,22 +917,36 @@
         label-lead: diam + _KEY-LABEL-LEAD,
       ),
       columns: column-widths(
-        entries.len(),
-        i => entries.at(i).width,
+        rows.len(),
+        i => rows.at(i).width,
         shape,
         g.placement.byrow,
         lead,
       ),
       rows: row-overflows(
-        entries.len(),
-        i => (entries.at(i).lines - 1) * line-h,
+        rows.len(),
+        i => (rows.at(i).lines - 1) * line-h,
         shape,
         g.placement.byrow,
       ),
       angle: if style.angle != none { style.angle / 1deg } else { 0 },
       label-align: _label-align(g, style.align),
-      justify: _grid-justify(g, title-style),
-    ),
+      justify: _grid-justify(
+        g,
+        if block.subtitle == none { title-style } else { g.subtitle-style },
+      ),
+    )
+  }
+  compose-stack(
+    .._box-title(g, title-style, title-w, title-h),
+    ..g
+      .blocks
+      .enumerate()
+      .map(((i, block)) => (
+        .._block-heading(g, block.subtitle, i > 0),
+        keys-of(block),
+      ))
+      .flatten(),
   )
 }
 
@@ -1110,6 +1178,7 @@
   let title = _title-box(g, title-style)
   let out = g
   out.insert("title-h", _legend-title-h(title-style, title.height))
+  out.insert("subtitle-style", _legend-subtitle-style(theme))
   // The one place a guide kind decides anything: which builder makes its
   // stack. Everything downstream reads the record that stack laid out, so a new
   // kind is a builder and an entry here rather than an arm at every site that
@@ -1268,6 +1337,7 @@
         title: first.title,
         levels: levels,
         labels: labels,
+        blocks: _level-blocks(first.groups, levels),
         nrow: first.nrow,
         ncolumn: first.ncolumn,
         key: key-kind,

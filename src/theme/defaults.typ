@@ -51,6 +51,7 @@
   axis-title: element-text(size: 100%),
   legend-text: element-text(size: (8 / 9) * 100%),
   legend-title: element-text(size: (8 / 9) * 100%),
+  legend-subtitle: element-text(size: 100%),
   strip-text: element-text(size: (8 / 9) * 100%),
   plot-title: element-text(size: (12 / 9) * 100%, weight: "bold"),
   plot-subtitle: element-text(size: 100%),

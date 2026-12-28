@@ -29,10 +29,12 @@
 )
 
 // What a part asks for. `ticks-mid` and `ticks-minor` are the sub-decade tiers
-// a log axis draws; `bar` is the colour-bar body.
+// a log axis draws; `bar` is the colour-bar body; `subtitle` heads a block of
+// legend keys.
 #let ROLES = (
   "text",
   "title",
+  "subtitle",
   "line",
   "ticks",
   "ticks-mid",
@@ -74,7 +76,9 @@
   } else {
     if role == "text" { "legend-text" } else if role == "title" {
       "legend-title"
-    } else if role == "line" { "legend-line" } else if role == "ticks" {
+    } else if role == "subtitle" { "legend-subtitle" } else if (
+      role == "line"
+    ) { "legend-line" } else if role == "ticks" {
       "legend-ticks"
     } else if role == "background" { "legend-background" } else if (
       role == "bar"

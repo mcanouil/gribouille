@@ -42,9 +42,14 @@
 #assert.eq(partial.at("axis-line", default: none), none)
 #assert.eq(partial.at("axis-ticks", default: none), none)
 
-#let tlg = theme-sub-legend(text: red-text, title: red-text)
+#let tlg = theme-sub-legend(
+  text: red-text,
+  title: red-text,
+  subtitle: red-text,
+)
 #assert.eq(tlg.at("legend-text"), red-text)
 #assert.eq(tlg.at("legend-title"), red-text)
+#assert.eq(tlg.at("legend-subtitle"), red-text)
 
 #let tp = theme-sub-panel(grid: element-blank(), background: red-rect)
 #assert.eq(tp.at("panel-grid").kind, "element-blank")
