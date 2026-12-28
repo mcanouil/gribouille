@@ -29,10 +29,12 @@
 )
 
 // What a part asks for. `ticks-mid` and `ticks-minor` are the sub-decade tiers
-// a log axis draws; `bar` is the colour-bar body.
+// a log axis draws; `bar` is the colour-bar body; `subtitle` heads a block of
+// legend keys.
 #let ROLES = (
   "text",
   "title",
+  "subtitle",
   "line",
   "ticks",
   "ticks-mid",
@@ -46,6 +48,18 @@
 // label.
 #let LEGEND-TICK-LEN = 0.1
 #let LEGEND-TICK-GAP = 0.08
+
+// The surface each role names on a legend. A legend has no sub-decade tick tiers,
+// so those two roles are absent.
+#let _LEGEND-SURFACES = (
+  text: "legend-text",
+  title: "legend-title",
+  subtitle: "legend-subtitle",
+  line: "legend-line",
+  ticks: "legend-ticks",
+  background: "legend-background",
+  bar: "legend-bar",
+)
 
 // The theme surface a role resolves to, or `none` when this context has no
 // such surface. A part that gets `none` draws nothing and measures nothing.
@@ -72,16 +86,7 @@
       "axis-ticks-minor-" + gctx.axis
     } else if role == "background" { "panel-background" } else { none }
   } else {
-    if role == "text" { "legend-text" } else if role == "title" {
-      "legend-title"
-    } else if role == "line" { "legend-line" } else if role == "ticks" {
-      "legend-ticks"
-    } else if role == "background" { "legend-background" } else if (
-      role == "bar"
-    ) { "legend-bar" } else {
-      // A legend has no sub-decade tick tiers.
-      none
-    }
+    _LEGEND-SURFACES.at(role, default: none)
   }
 }
 

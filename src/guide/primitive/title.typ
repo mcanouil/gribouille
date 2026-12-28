@@ -15,7 +15,15 @@
 #import "../surface.typ": surface-for
 #import "common.typ": NOTHING, measured, primitive
 
-#let prim-title(body, angle: 0, align: none, extent: (0.0, 0.0)) = {
+// `role` is the theme surface the text is drawn on: `"title"`, or `"subtitle"`
+// for the heading of one block of legend keys.
+#let prim-title(
+  body,
+  role: "title",
+  angle: 0,
+  align: none,
+  extent: (0.0, 0.0),
+) = {
   // `left`, `center`, `right` or `none`. Routed through the shared helper so a
   // string such as `"left"` fails by name rather than quietly left-aligning.
   assert-halign("guide-title", align)
@@ -29,6 +37,7 @@
     "title",
     entries: (),
     body: body,
+    role: role,
     angle: angle,
     align: align,
     extent: extent,
@@ -44,7 +53,7 @@
 // even when a theme grows the band past the turned text.
 #let measure(prim, gctx, entries: auto) = {
   if prim.at("body", default: none) == none { return NOTHING }
-  if surface-for(gctx, "title") == none { return NOTHING }
+  if surface-for(gctx, prim.role) == none { return NOTHING }
   let (w, h) = prim.at("extent", default: (0.0, 0.0))
   if w == 0.0 and h == 0.0 { return NOTHING }
   if gctx.axes.along == "x" {
@@ -70,7 +79,7 @@
 #let draw(prim, gctx, entries: auto) = {
   let body = prim.at("body", default: none)
   if body == none { return }
-  let surface = surface-for(gctx, "title")
+  let surface = surface-for(gctx, prim.role)
   if surface == none { return }
   let place = gctx.place
   if place == none { return }

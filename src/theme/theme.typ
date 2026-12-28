@@ -22,6 +22,7 @@
     "axis-title": "text",
     "legend-text": "text",
     "legend-title": "text",
+    "legend-subtitle": "legend-title",
     "strip-text": "text",
     "plot-title": "text",
     "plot-subtitle": "text",

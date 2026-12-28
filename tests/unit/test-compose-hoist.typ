@@ -124,6 +124,7 @@
   aesthetics: ("colour",),
   levels: ("a", "b"),
   labels: ("a", "b"),
+  blocks: ((subtitle: none, indices: (0, 1)),),
   key-diam-cm: 0.24,
   nrow: none,
   ncolumn: none,
@@ -138,6 +139,12 @@
 #assert(not can-merge-cross-panel(swatch, swatch + (aesthetics: ("fill",))))
 #assert(not can-merge-cross-panel(swatch, swatch + (levels: ("a",))))
 #assert(not can-merge-cross-panel(swatch, swatch + (labels: ("a", "c"))))
+#assert(
+  not can-merge-cross-panel(
+    swatch,
+    swatch + (blocks: ((subtitle: "Both", indices: (0, 1)),)),
+  ),
+)
 #assert(
   not can-merge-cross-panel(
     swatch + (kind: "custom"),

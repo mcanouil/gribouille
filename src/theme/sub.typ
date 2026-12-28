@@ -323,7 +323,7 @@
   ticks: none,
 ) = _axis-sub("-y-right", title, text, line, ticks)
 
-/// Shortcut for legend text and title.
+/// Shortcut for legend text, title and subtitles.
 ///
 /// \@category Themes
 /// \@subcategory Sub-theme accessors
@@ -332,6 +332,10 @@
 /// \@param text \@element-text or \@element-typst for `legend-text`.
 ///
 /// \@param title Same for `legend-title`.
+///
+/// \@param subtitle Same for `legend-subtitle`, the heading of each block of
+///   \@guide-legend's `groups`; it inherits what it leaves unset from
+///   `legend-title`.
 ///
 /// \@param position Global legend placement for `legend-position`; accepts the
 ///   same values as \@guide-legend's `position` and is overridden by any
@@ -354,9 +358,15 @@
 /// ```
 ///
 /// \@see \@theme
-#let theme-sub-legend(text: none, title: none, position: none) = theme(
+#let theme-sub-legend(
+  text: none,
+  title: none,
+  subtitle: none,
+  position: none,
+) = theme(
   legend-text: text,
   legend-title: title,
+  legend-subtitle: subtitle,
   legend-position: position,
 )
 
