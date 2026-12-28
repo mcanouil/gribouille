@@ -4,7 +4,7 @@
 
 ### Changes
 
-- feat: `guide-legend(groups:)` splits the keys of a discrete legend into blocks, each under its own subtitle. The new `legend-subtitle` theme element, also `theme-sub-legend(subtitle:)`, styles the subtitles.
+- feat: `guide-legend(groups:)` splits the keys of a discrete legend into blocks, each under its own subtitle. The new `legend-subtitle` theme element, also `theme-sub-legend(subtitle:)`, styles the subtitles. (#437)
 
 ## 0.11.0 (2026-12-14)
 
