@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.12.0 (2026-12-30)
+
 ### Changes
 
 - feat: `transform:` on `scale-continuous()`, and `x:` and `y:` on `coord-transform()`, accept `"asinh"` and `"pseudo-log"`, log-like axes that take zero and negative values. `transform-pseudo-log(sigma:, base:)` tunes the pseudo-log, and `transform-custom(forward:, inverse:)` builds an axis from your own pair of functions. (#438)

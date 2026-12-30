@@ -9,5 +9,5 @@ authors:
 repository-code: "https://github.com/mcanouil/gribouille"
 url: "https://m.canouil.dev/gribouille/"
 license: "MIT"
-date-released: "2026-12-14"
-version: 0.11.0
+date-released: "2026-12-30"
+version: 0.12.0
